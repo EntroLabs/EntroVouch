@@ -1,13 +1,13 @@
 # ENTROVOUCH Cryptographic Bill of Materials: ❌ BROKEN-CRYPTO
 
 - **Target:** `entrovouch/examples/sample_service`
-- **Scanned:** 2026-10-25T04:57:29.930192+00:00  ·  **Files:** 6
+- **Scanned:** 2026-10-28T09:35:33.234014+00:00  ·  **Files:** 6
 - **Components:** 13  ·  **By PQ status:** BROKEN 2, GROVER-REDUCED 2, REVIEW 2, SAFE 5, VULNERABLE 1, WEAK-RNG 1
 - **Signature:** UNSIGNED - content hash only, origin NOT attested: this CBOM does NOT attest its own origin
-- **Findings digest (reproduces):** `4ffa7155986baf4120d342151712eef7e96f19f748f57c8ef71757ecbd7a2511`
+- **Findings digest (reproduces):** `918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02`
 - **Subject digest (binds the files this inventory read):** `0855e8da6d88266811290678063bc7e21d53a1460c74a3b451a7c029a78313df`
 - **Not Python, not read:** 2 file(s)
-- **Content hash (this issuance only, does NOT reproduce):** `e1173a2972848603ab22b380c295d2c3…`
+- **Content hash (this issuance only, does NOT reproduce):** `7af61bc4cb4e81f7f42110e9263b46a5…`
 
 > **Scope:** Static analysis of Python source names the cryptographic primitives a codebase REFERENCES; it cannot prove a referenced primitive is reached at runtime, cannot always infer a dynamically-computed key SIZE, cannot see crypto behind obfuscation, and reads no language but Python. It is an inventory of the primitives this tool knows plus a post-quantum status, NOT a proof of cryptographic soundness. NOTHING-VULNERABLE-FOUND means nothing vulnerable came to this tool's attention in the files it read; REVIEW-NEEDED means nothing was classified vulnerable or broken and at least one component (a library whose algorithm is chosen at the call, a mode, a switch) needs a person to classify it, or a Python file would not parse and is listed in files_not_parsed; NOT-ANALYSED means no file was read.
 

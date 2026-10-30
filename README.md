@@ -29,7 +29,7 @@ python -m entrovouch.no_egress_auditor examples/sample_service --label entrovouc
 ```
 
 Compare the `findings_digest` it prints with the table in [examples/README.md](examples/README.md). To install
-the tools instead, without the examples: `python -m pip install "entrovouch @ git+https://github.com/EntroLabs/EntroVouch@v1.1.4"`.
+the tools instead, without the examples: `python -m pip install "entrovouch @ git+https://github.com/EntroLabs/EntroVouch@v1.1.5"`.
 
 The label names what was audited and is covered by the digest: pass ours to reproduce our value, and your own
 (`org/repo@commit`) for your own code.
@@ -37,11 +37,11 @@ The label names what was audited and is covered by the digest: pass ours to repr
 The tools need Python 3.11 or later and nothing else. The test suite needs `pytest`:
 
 ```bash
-python -m pytest -q      # 4116 tests, pytest only, exit 0
+python -m pytest -q      # 4137 tests, pytest only, exit 0
 ```
 
 Some tests skip where the machine lacks something, such as `jsonschema`. 27 more need the optional extras:
-run `pip install -e ".[test]"`, then re-run for 4143. A test asserts both counts.
+run `pip install -e ".[test]"`, then re-run for 4169. A test asserts both counts.
 
 `no_egress_auditor` reports the shipped package, `entrovouch/`, as `CLEAN`. The demo tree, the test programs and the
 test workflow produce findings on purpose, and `cbom` and `key_provenance` report the package's own search strings
@@ -175,9 +175,8 @@ Each tool was run on public Python repositories drawn from public search results
 that say the same thing about the same kind of line form one claim. At least one site of each claim was read to
 answer one question (is what it says about that line true?), and that verdict applies to all its findings. A finding
 defensible either way is counted both ways. The figures are for sets no fix was made from, measured on earlier
-builds of this line; the `no_egress_auditor` and `cbom` sets, and `key_provenance` on set 50, were re-run on 1.1.1 and 1.1.3 with the
-same findings, and `key_provenance` on set 45 stands as measured on 2026-10-08. This release's new rules (programs
-started through a bound name, `executable=` or an alias; containers the file builds) were not re-measured on those sets, and their precision on public repositories is not measured. Every set is in
+builds of this line; the `no_egress_auditor` and `cbom` sets, and `key_provenance` on set 50, were re-run on 1.1.1, 1.1.3 and 1.1.5 with the
+same findings (on 1.1.5, three repositories of sets 44 and 46 did not check out on Windows and were not re-run), and `key_provenance` on set 45 stands as measured on 2026-10-08. The rules added in 1.1.4 and 1.1.5 report nothing new on those sets, so their precision on public repositories is not measured. Every set is in
 [PRECISION_CORPUS.md](PRECISION_CORPUS.md).
 
 | Tool | Sets | Findings | False | Either way | Precision |

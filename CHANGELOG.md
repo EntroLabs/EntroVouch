@@ -5,6 +5,37 @@ report on some tree can change, so two reports of one version came from the same
 1.0.0 came from several revisions of the code and can differ. Each entry says what can make a report differ from the
 version before.
 
+## 1.1.5
+
+Every report's `findings_digest` differs from 1.1.4's on every tree, because the digest covers `tool_version`; the
+findings themselves differ only on argv lines that start with a wrapper (`sudo`, `env`, `nohup`, `timeout` and the
+others in `ARGV_WRAPPERS`), in four ways.
+
+**A bare number where the program goes is the program.** 1.1.4 read a number such as `4` after a wrapper as one of
+the wrapper's own words, for every wrapper, and took the next word as the program: `sudo 4 curl URL`,
+`stdbuf 7 wget URL` and `nohup 8 bash -c ...` were reported as running `curl`, `wget` and a shell. Only a wrapper
+with an argument of its own reads a number that way (`timeout 5 cmd`); `env 4`, `nohup 4`, `nice 4` and
+`stdbuf -o0 4` each run a program named `4` (GNU coreutils 8.32), and sudo stops at its first operand the same way.
+A number that is an option's value (`sudo -u 4 cmd`, `nice -n 5 cmd`) is still skipped.
+
+**`sudo -h` is read as sudo's parser reads it.** 1.1.4 read a bare `-h` both as taking the next word and as taking
+none, so `sudo -h -g bash -c ls` was reported as running a shell and `sudo -h curl URL` as possibly running curl. In
+sudo's `parse_args.c` a bare `-h` takes the next word as the host when that word does not start with `-` and is not
+a `NAME=value` setting, and is help otherwise; help with a command is a usage error. 1.1.5 reads the host case as
+before (`sudo -h myhost curl URL` runs curl) and the help case as running nothing, and a cluster ending in `-h`
+(`-nh`) as help.
+
+**An option with which a wrapper runs nothing counts wherever it stands.** 1.1.4 excused such an option (`sudo -e`,
+`sudo -l`) after any word on the line whose meaning was not settled, so `sudo x -g strace -e curl` was reported as
+running curl. 1.1.5 excuses it only right after that word, where it may be the word's value (`sudo x -l curl` is
+still reported).
+
+**Other readings are read when the first one runs nothing.** When the reading that follows each wrapper's syntax
+ran no program, 1.1.4 stopped there. A word the line does not spell out may be an option, and read that way the line
+may run a program: `chroot x timeout xargs x x curl URL` runs nothing if x is the new root (timeout's duration would
+be `xargs`), and runs curl if x is `--skip-chdir`. 1.1.5 reports such a line as `unresolved-call`, as it reports the
+other lines whose program depends on how the options are read.
+
 ## 1.1.4
 
 Every report's `findings_digest` differs from 1.1.3's on every tree, because the digest covers `tool_version`; the

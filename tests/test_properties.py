@@ -137,7 +137,10 @@ def test_findings_digest_ignores_issuance_but_label_still_binds(label_tree, labe
 # ---------------------------------------------------------------------------
 # The same tree gives the same report, however it reached the disk.
 # ---------------------------------------------------------------------------
-_NAMES = st.text(alphabet="abcdefghijklmnopqrstuvwxyz_", min_size=1, max_size=8)
+# Windows reserves these device names (with any extension) in every folder, so a tree using one cannot be written there.
+_WINDOWS_DEVICE_NAMES = {"con", "prn", "aux", "nul"}
+_NAMES = st.text(alphabet="abcdefghijklmnopqrstuvwxyz_", min_size=1, max_size=8).filter(
+    lambda n: n not in _WINDOWS_DEVICE_NAMES)
 _LINES = st.sampled_from([
     "import json", "import socket", "import requests", "x = 1", "print('hello')", "",
     "import subprocess", "subprocess.run(['curl', 'https://h.example/x'])", "# a comment",

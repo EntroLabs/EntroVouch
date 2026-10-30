@@ -16,10 +16,10 @@ Then compare **one value** per report:
 
 | Report | Value to compare | Expected |
 |---|---|---|
-| `reports/egress.json` | `findings_digest` | `6fa9c3709015d36df6c10e0caf272994d7cbd28c1e7ca70cece560f345272b55` |
+| `reports/egress.json` | `findings_digest` | `9979bb77b0fabfdc61d2cff8495b96384c19c423b030d7ee5a1b14d78071c2cd` |
 | `reports/egress.json` | `subject_digest` | `0b1c519d12ce52b1801691b769d9eb3dbeda3f1d5c88d47da5b9174f9c113b2f` |
-| `reports/cbom.json` | `findings_digest` | `4ffa7155986baf4120d342151712eef7e96f19f748f57c8ef71757ecbd7a2511` |
-| `reports/sbom.json` | `findings_digest` | `72cad7cde8c755eff795a686832e3f3bffc74537803454e6944100ff380a3ec4` |
+| `reports/cbom.json` | `findings_digest` | `918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02` |
+| `reports/sbom.json` | `findings_digest` | `71ff00b9a717eaa14131cf0de1424557c8a77a04d211e757cc2c9245d789ca5e` |
 
 ```bash
 python -c "import json;print(json.load(open('examples/reports/egress.json'))['findings_digest'])"

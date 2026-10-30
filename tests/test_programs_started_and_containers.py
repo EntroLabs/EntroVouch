@@ -305,12 +305,12 @@ def test_a_module_name_rebound_by_for_with_or_a_parameter_is_not_that_module(tmp
     ('["timeout", "-s", user, "5", "curl", URL]', "subprocess-net-binary"),
     ('["watch", "-d", "curl", URL]', "subprocess-net-binary"),
     ('["watch", "-d", "git", "fetch"]', "git-remote"),
-    ('["sudo", "-h", "curl", URL]', "unresolved-call"),   # -h: a host before a command, or help
+    ('["sudo", "-h", user, "curl", URL]', "subprocess-net-binary"),   # a bare -h takes the next word as the host
     ('["chroot", "/srv", "curl", URL]', "subprocess-net-binary"),
 ])
 def test_the_program_after_a_wrapper_option_with_an_unspelled_value_is_read(tmp_path, argv, kind):
     """The value of a wrapper's option is skipped whether or not it is a literal, and the program after it is the one
-    that runs. `watch -d` and `sudo -h` take no separate word; `chroot` takes its new root before the program."""
+    that runs. `watch -d` takes no separate word, a bare `sudo -h` takes the next word as the host (sudo's parse_args.c); `chroot` takes its new root before the program."""
     for src in (f'import subprocess, sys\nuser = sys.argv[1]\nURL = "{URL}"\nsubprocess.run({argv})\n',
                 f'import subprocess, sys\nuser = sys.argv[1]\nURL = "{URL}"\ncmd = {argv}\nsubprocess.run(cmd)\n'):
         rep = _audit(tmp_path, src)
@@ -780,3 +780,67 @@ def test_an_option_of_unknown_arity_may_take_a_wrappers_own_argument_and_options
     `timeout 5`); after `--` every word is an operand (`chroot -- -- wget`: the root is `--`)."""
     src = f'import subprocess\nx = input()\nsubprocess.run({argv})\n'
     assert [f["kind"] for f in _audit(tmp_path, src).findings] == ["unresolved-call"]
+
+
+# ---------------------------------------------------------------- sudo -h, a bare number, and readings after "nothing runs"
+_NET = {"subprocess-net-binary", "unresolved-call", "subprocess-shell"}
+
+
+@pytest.mark.parametrize("argv,runs", [
+    # sudo's parse_args.c: a bare -h takes the next word as the host only if it does not start with `-` and is not a
+    # NAME=value setting; otherwise it is help, and help with a command is a usage error: nothing runs
+    ('["sudo", "-h", "-g", "bash", "-c", "ls", "file.txt"]', False),
+    ('["sudo", "-h", "-u", "bob", "curl", URL]', False),
+    ('["sudo", "-h", "A=1", "curl", URL]', False),
+    ('["sudo", "-nh", "curl", URL]', False),               # a cluster ending in h is help: the host rule needs `-h`
+    ('["sudo", "-h", "curl", URL]', False),                # curl is the host; no program named curl runs
+    ('["sudo", "-h", "myhost", "curl", URL]', True),       # the neighbour: host, then the program
+    ('["sudo", "-hmyhost", "curl", URL]', True),
+    ('["sudo", "-h", x, "curl", URL]', True),              # x may be the host
+])
+def test_sudo_h_is_read_as_sudo_reads_it(tmp_path, argv, runs):
+    src = f'import subprocess\nx = input()\nURL = "{URL}"\nsubprocess.run({argv})\n'
+    assert bool(set(_kinds(tmp_path, src)) & _NET) is runs, src
+
+
+@pytest.mark.parametrize("argv,runs", [
+    # measured on GNU coreutils 8.32: `env 4`, `nohup 4`, `nice 4`, `stdbuf -o0 4` each try to run a program named 4
+    ('["sudo", "4", "curl", URL]', False),
+    ('["env", "4", "curl", URL]', False),
+    ('["nohup", "4", "curl", URL]', False),
+    ('["sudo", "4", x, "-g", "strace", "-e", "curl"]', False),
+    ('["timeout", "5", "curl", URL]', True),               # the neighbour: a duration is timeout's own argument
+    ('["sudo", "-u", "4", "curl", URL]', True),            # and a number that is an option's value is skipped
+    ('["nice", "-n", "5", "curl", URL]', True),
+])
+def test_a_bare_number_is_the_program_of_a_wrapper_with_no_argument_of_its_own(tmp_path, argv, runs):
+    src = f'import subprocess\nx = input()\nURL = "{URL}"\nsubprocess.run({argv})\n'
+    assert bool(set(_kinds(tmp_path, src)) & _NET) is runs, src
+
+
+@pytest.mark.parametrize("argv,runs", [
+    # an unsettled word excuses a no-run option only right after it (the option may be its value)
+    ('["sudo", x, "-g", "strace", "-e", "curl", URL]', False),
+    ('["sudo", x, "-l", "curl", URL]', True),              # right after: -l may be x's value
+    ('["sudo", "-l", "curl", URL]', False),
+])
+def test_a_no_run_option_is_excused_only_right_after_an_unsettled_word(tmp_path, argv, runs):
+    src = f'import subprocess\nx = input()\nURL = "{URL}"\nsubprocess.run({argv})\n'
+    assert bool(set(_kinds(tmp_path, src)) & _NET) is runs, src
+
+
+@pytest.mark.parametrize("argv", [
+    # the principal reading runs nothing (timeout's duration would be `xargs`), but x may be `--skip-chdir` or
+    # `--groups`, and then xargs runs curl
+    '["chroot", x, "timeout", "xargs", x, x, "curl", URL]',
+    '["chroot", "--userspec", x, x, "timeout", "xargs", x, x, "curl", URL]',
+])
+def test_other_readings_are_read_when_the_principal_one_runs_nothing(tmp_path, argv):
+    src = f'import subprocess\nx = input()\nURL = "{URL}"\nsubprocess.run({argv})\n'
+    assert _kinds(tmp_path, src) == ["unresolved-call"]
+
+
+def test_a_line_that_runs_nothing_on_every_reading_stays_clean(tmp_path):
+    for argv in ('["sudo", "-l", "curl", URL]', '["timeout", "git", "fetch"]', '["chroot", "/srv", "timeout", "git"]'):
+        src = f'import subprocess\nURL = "{URL}"\nsubprocess.run({argv})\n'
+        assert not set(_kinds(tmp_path, src)) & _NET, argv

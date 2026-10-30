@@ -113,6 +113,7 @@ def test_readme_test_count_is_current():
         loaded += _collect_suite("tests/test_properties.py")
     if have_js:
         loaded += _collect_suite("tests/test_cyclonedx_schema.py")
+        loaded += _collect_suite("tests/test_cyclonedx_17_schema.py")
         loaded += _collect_suite("tests/test_sarif_schema.py")
     expected = base_n + loaded
     assert actual == expected, (
@@ -140,6 +141,7 @@ def test_optional_suites_are_not_silently_empty():
     OPTIONAL = [
         ("tests/test_properties.py", _hypothesis_available()),
         ("tests/test_cyclonedx_schema.py", _jsonschema_available() and _module_usable("import referencing")),
+        ("tests/test_cyclonedx_17_schema.py", _jsonschema_available() and _module_usable("import referencing")),
         ("tests/test_sarif_schema.py", _jsonschema_available()),
     ]
     if not any(ok for _s, ok in OPTIONAL):

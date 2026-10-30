@@ -362,10 +362,13 @@ _WRAPPER_VALUE_OPTIONS = {
     "exec": {"-a"}, "ionice": {"-c", "-n", "-p", "-P", "-u", "--class", "--classdata", "--pid", "--pgid", "--uid"},
     "time": {"-o", "-f", "--output", "--format"}, "chroot": {"--userspec", "--groups"},
 }
-# Options whose meaning depends on what follows: `sudo -h` is help alone and a host before a command (listed above,
-# so the principal reading takes the host). The other way is read too (`_program_parses`). (`watch -d` takes its
-# optional value only attached, `-d=permanent`, so `watch -d cmd` runs `cmd`: it is a flag below.)
-_WRAPPER_OPTIONAL_VALUE = {"sudo": {"-h"}}
+# Options whose value may follow as the next word or not, both readings taken (`_program_parses`). None is listed
+# now. `sudo -h` was, read as help alone or a host before a command; sudo's own parser (`parse_args.c`) settles it:
+# a bare `-h` takes the next word as the host when that word does not start with `-` and is not a NAME=value
+# setting, and is help otherwise, and help with a command is a usage error (`_sudo_help`). Either way the word after
+# `-h` is never the program. (`watch -d` takes its optional value only attached, `-d=permanent`, so `watch -d cmd`
+# runs `cmd`: it is a flag below.)
+_WRAPPER_OPTIONAL_VALUE: dict[str, set[str]] = {}
 # Options with which the wrapper runs no program: the words after them are not a command (`sudo -l cmd` lists whether
 # cmd is allowed, `sudo -e file` edits a file, `command -v name` describes a name, `ionice -p PID` sets a process).
 _WRAPPER_NO_RUN = {"sudo": {"-l", "--list", "-e", "--edit", "-V", "--version", "-K", "--remove-timestamp", "-v",
@@ -489,6 +492,32 @@ class _DurationForm:
 
 _WRAPPER_POSITIONAL_FORM = {"timeout": _DurationForm}
 _DURATION_RE = re.compile(r"[\d.]+[smhd]?")
+
+
+def _sudo_help(name: str, word: str, after: list[str]) -> bool:
+    """`sudo -h` read as sudo's parser reads it (`parse_args.c`, short options `h::`): a bare `-h` is help unless the
+    next word exists, does not start with `-` and is not a NAME=value setting (then it is the host), and a cluster
+    ending in `-h` (`-nh`) is help, since the host rule looks only at a word that is exactly `-h`. Help with a command
+    is a usage error, so on this reading no program runs."""
+    if name != "sudo" or word.startswith("--") or not word.startswith("-") or not word.endswith("h") \
+            or _ARGV_VALUE in word:
+        return False
+    if word != "-h":
+        flags = _WRAPPER_FLAGS.get("sudo", set())
+        return len(word) > 2 and all("-" + c in flags for c in word[1:-1])
+    if not after:
+        return True
+    nxt = after[0]
+    if _is_hole(nxt):
+        return False                                 # a word the line does not spell out may be the host
+    return nxt.startswith("-") or ("=" in nxt and not nxt.startswith(("/", "=")))
+
+
+def _bare_number(word: str) -> bool:
+    """A number with no dash (`4`, `5s`). Only a wrapper with an argument of its own (`timeout DURATION`) reads one as
+    its word; to every other wrapper it is the program, measured on GNU coreutils 8.32: `env 4`, `nohup 4`, `nice 4`
+    and `stdbuf -o0 4` each try to run a program named `4` (sudo stops at its first operand the same way)."""
+    return re.fullmatch(r"[\d.]+[smhd]?", word) is not None
 
 
 def _duration_like(name: str, word: str) -> bool:
@@ -5331,8 +5360,10 @@ def _option_like(word: str) -> bool:
 
 def _wrapper_word(name: str, word: str) -> bool:
     """`word` belongs to wrapper `name` rather than to its program: a documented option (a cluster of documented
-    letters too), a VAR=value setting, a number or `--`."""
-    if word == "--" or "=" in word and not word.startswith("-") or _duration_like(name, word):
+    letters too), a VAR=value setting, a number in a wrapper's own-argument place (`timeout 5`) or `--`. (A number
+    is any other wrapper's program, `_bare_number`.)"""
+    if word == "--" or "=" in word and not word.startswith("-") or (
+            _WRAPPER_POSITIONALS.get(name, 0) and _duration_like(name, word)):
         return True
     known = _WRAPPER_VALUE_OPTIONS.get(name, set()) | _WRAPPER_FLAGS.get(name, set())
     if word in known or word.split("=", 1)[0] in known:
@@ -5417,10 +5448,13 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
         rest = seq[1:]
         split_done = False
         uncertain = False                               # a word before this one whose meaning is not settled
+        after_unsettled = False                         # the word just before this one is such a word
         while rest:
             word = _full_long(name, rest[0])
+            just_after, after_unsettled = after_unsettled, False
             if _unsettled_option(name, word) and not (name == "env" and _env_split_string(word, rest) is not None):
                 uncertain = True                         # an option whose arity its start does not settle
+                after_unsettled = True
                 rest = rest[1:]
                 continue
             if word in (_ARGV_HOLE, _ARGV_SPLIT_HOLE):
@@ -5433,6 +5467,7 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
                 if not _is_hole(after) and (_wrapper_word(name, after) or (
                         name == "env" and word == _ARGV_HOLE and not _option_like(after))):
                     rest = rest[1:]
+                    after_unsettled = True                # (the next word may be its value)
                     if own and not _duration_like(name, after):
                         # it is the wrapper's own argument (a number after it would be that argument instead), which
                         # ends the options: the program follows, after a `--` if one is written
@@ -5448,8 +5483,11 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
                             break
                     continue
                 break
-            if _no_run_option(name, word) and not uncertain:
-                return None, False                       # (after an unsettled word it may be that word's value)
+            if (_no_run_option(name, word) or _sudo_help(name, word, rest[1:])) and not just_after:
+                # (right after an unsettled word it may be that word's value; further on it is an option again:
+                # `sudo x -g strace -e curl` edits files whichever way x is read. Until 2026-10-28 any unsettled word
+                # earlier on the line excused it, and that line was read as running curl.)
+                return None, False
             if name == "env":                            # a -S among the words is read too
                 split = _env_split_string(word, rest)   # its words are read again, settings and options too
                 if split is _ENV_REJECTED:
@@ -5479,6 +5517,8 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
                         return None, False       # `timeout 5 -- cmd` runs `--`, which fails: nothing runs
                     break
                 continue
+            if not own and _bare_number(word):
+                break                                    # `sudo 4 cmd`, `env 4`: the number is the program
             if not _option_like(word):
                 form = _WRAPPER_POSITIONAL_FORM.get(name)
                 if own and form is not None and _spelled(word) and not form.fullmatch(word) and not uncertain:
@@ -5486,6 +5526,7 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
                 break
             if not _wrapper_word(name, word) and _ARGV_VALUE not in word:
                 uncertain = True                         # an option no manual lists: its arity is not known
+                after_unsettled = True
             if _ARGV_VALUE in word:                      # a settled start: its value is attached
                 rest = rest[1:]
                 continue
@@ -5540,8 +5581,8 @@ def _program_parses(holed: list[str]) -> list[list[str]]:
                     out.exhausted = True
                 return
             word = rest[0] if over else _full_long(name, rest[0])
-            if not over and _no_run_option(name, word) and not maybe_value:
-                return                           # `sudo -lu root cmd`: no program runs on this reading
+            if not over and (_no_run_option(name, word) or _sudo_help(name, word, rest[1:])) and not maybe_value:
+                return                           # `sudo -lu root cmd`, `sudo -h -u x cmd`: no program runs
             if name == "env" and not over:
                 split = _env_split_string(word, rest)
                 if split is _ENV_REJECTED:
@@ -5578,6 +5619,10 @@ def _program_parses(holed: list[str]) -> list[list[str]]:
                     walk(rest[1:], False, own_args, k + 1)   # it, and options go on (`env -u -- -v cmd`)
             elif own_args and _duration_like(name, word):   # `timeout 5`
                 own_done(rest[1:], own_args, k)
+                if maybe_value:                          # or the value of an option of unknown arity before it
+                    walk(rest[1:], False, own_args, k + 1)
+            elif not own_args and _bare_number(word):    # `sudo 4 cmd`: the number is the program
+                parse(rest, depth + 1, k + 1)
                 if maybe_value:                          # or the value of an option of unknown arity before it
                     walk(rest[1:], False, own_args, k + 1)
             elif _option_like(word):
@@ -5773,8 +5818,14 @@ def _argv_findings_marked(rel: str, lineno: int, caller: str, elts: list[str],
     lead = holed[_first_spelled(holed)] if _first_spelled(holed) < len(holed) else ""
     wrapped = _argv_basename(lead) in ARGV_WRAPPERS     # `os.execv(path, ["sudo", ...])`: after the path
     lits, unknown = _principal_reading(marked)
-    if lits is None:                                    # `sudo -l cmd`, `command -v cmd`: no program runs
-        return []
+    no_program = lits is None                           # `sudo -l cmd`, `command -v cmd`: no program runs
+    if no_program:
+        if not wrapped:
+            return []
+        # on this reading; the readings that take an option of unknown arity the other way are still read below.
+        # (Until 2026-10-28 the line ended here: `chroot --userspec x x timeout xargs x x curl URL` was clean, though
+        # x may be `--skip-chdir`, and then xargs runs curl.)
+        lits, unknown = [], False
     if lits and URL_RE.search(lits[0]) and not unknown:   # an address where the program would be: unknown program
         lits, unknown = lits, True
     out: list[Finding] = []
@@ -5818,7 +5869,7 @@ def _argv_findings_marked(rel: str, lineno: int, caller: str, elts: list[str],
                                    f"({found[0].kind}{' in the code it is handed' if deep else ''})"))
                 break
         else:
-            if all(f.kind == "external-url" for f in out) and getattr(parses, "exhausted", False):
+            if all(f.kind == "external-url" for f in out) and getattr(parses, "exhausted", False) and not no_program:
                 # too many readings to settle the program: each literal word that could start a command is read as
                 # the program, unless a wrapper's manual makes it the value of the option before it
                 tried, scope = 0, None                  # `scope`: the wrapper whose options the words now are

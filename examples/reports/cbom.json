@@ -1,8 +1,8 @@
 {
   "tool": "ENTROVOUCH CBOM generator",
-  "tool_version": "1.1.4",
+  "tool_version": "1.1.5",
   "target": "entrovouch/examples/sample_service",
-  "scanned_at_utc": "2026-10-25T04:57:29.930192+00:00",
+  "scanned_at_utc": "2026-10-28T09:35:33.234014+00:00",
   "files_scanned": 6,
   "verdict": "BROKEN-CRYPTO",
   "summary": {
@@ -136,8 +136,8 @@
   ],
   "subject_digest": "0855e8da6d88266811290678063bc7e21d53a1460c74a3b451a7c029a78313df",
   "tree_listing_digest": "2bb4dea5c99d961c720f507e2ae697793c8642d69c9e1157bcd49d5bd78aaaf5",
-  "findings_digest": "4ffa7155986baf4120d342151712eef7e96f19f748f57c8ef71757ecbd7a2511",
-  "content_hash": "e1173a2972848603ab22b380c295d2c32efa399f9f2ed4a7344af543643be785",
+  "findings_digest": "918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02",
+  "content_hash": "7af61bc4cb4e81f7f42110e9263b46a5b921226fcc461d5f18d5a0a57cc7af13",
   "integrity_tag": "",
   "self_scan_suppressed": false,
   "parser_python": "3.14",

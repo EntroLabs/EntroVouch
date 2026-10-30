@@ -23,8 +23,10 @@ validates against the official `bom-1.6.schema.json` with **zero errors**. The s
 its SHA-256, and the test also runs the validator against six deliberately malformed documents, which
 it must reject. Test: `tests/test_cyclonedx_schema.py`.
 
-**Conformance to CycloneDX 1.7 is NOT claimed**: nothing here has been run against that
-revision's schema. 1.7 (ECMA-424, 2nd edition) adds a standard list of algorithm families and
+**Conformance to CycloneDX 1.7 is NOT claimed.** The same CBOM and SBOM output also validates against the
+published 1.7 schema with zero errors, and that validator rejects five malformed documents
+(`tests/test_cyclonedx_17_schema.py`, schemas from CycloneDX/specification tag 1.7). That makes the documents valid
+under 1.7's schema, not 1.7 documents: they still declare `specVersion` 1.6. 1.7 (ECMA-424, 2nd edition) adds a standard list of algorithm families and
 elliptic curves for cryptographic assets. This emitter writes `assetType: algorithm` only, because the
 tool finds algorithms, not certificates or protocols.
 
@@ -163,6 +165,11 @@ refuses a used leaf, and a state file that moved backwards while the key is load
 still bring a used leaf back. No CAVP or other validation has been run. Reports are signed with the Lamport-Merkle
 construction above, which claims conformance to no standard, and nothing in the report format uses this module.
 
+
+Vector revision (checked 2026-10-29): the vendored sigVer file is byte-identical to the newest one in ACVP-Server
+(git blob `f3e956b9`, last changed by commit `2972def`, RELEASE/v1.1.0.43). That release adds a `messageLength`
+registration property and a Q-uniqueness check for LMS; the sigVer file carries no `messageLength` field.
+
 <sub>Named in: `README.md`, `entrovouch/lms.py`, `docs/SIGNING.md`</sub>
 
 
@@ -183,6 +190,12 @@ are also verified against the published roots. The directory follows C2SP tlog-t
 `x`-prefixed path groups, partial tiles at `.p/<W>`, entry bundles with big-endian uint16 length prefixes) and the
 checkpoint follows C2SP tlog-checkpoint and signed-note. No conformance suite for any C2SP specification has been
 run. Test: `tests/test_tlog.py`.
+
+The specification read is C2SP `tlog-tiles.md` as of commit `b2dd989` (2026-10-07), re-read 2026-10-29. Changes made
+2026-10-01 and 2026-10-07 removed the requirement that the log signature be Ed25519 (#293), allowed several URL
+prefixes (#359), and spelled out pruning and partial tiles (#371). This log does not prune, keeps older partial tiles
+where they are (`_write_new`), so a partial tile stays available for every tree size a checkpoint was signed at, as
+the 2026-10-01 text requires, and writes no empty tile. C2SP had not re-tagged these specifications when read.
 
 The checkpoint is signed with this package's signer, which claims conformance to no standard. signed-note reserves the
 signature type byte 0xff for types it assigns no identifier and recommends following it with a longer identifier
