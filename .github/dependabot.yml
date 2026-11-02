@@ -1,7 +1,11 @@
-# The tools have no runtime dependencies. This keeps the commit-pinned actions in the test workflow current.
+# The tools have no runtime dependencies. This file covers the commit-pinned actions in the test workflow.
+# Version-update pull requests are off (a limit of 0): before each release the pins are checked against each action's
+# newest release and updated in that release, so version updates open no branch on this repository. This setting
+# does not change security-update pull requests.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: monthly
+    open-pull-requests-limit: 0
