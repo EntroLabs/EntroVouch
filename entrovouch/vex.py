@@ -71,11 +71,30 @@ CWE_MAP: dict[str, tuple[int, str, str]] = {
                    "is the migration obligation and the harvest-now-decrypt-later exposure, "
                    "which is a timeline question rather than a present compromise."),
 }
-# key_provenance findings map to a different class entirely.
+# key_provenance findings map to the hard-coded-credential classes (CWE 5.0, read at cwe.mitre.org 2026-11-15).
+# CWE-321 is the child of CWE-798 for a cryptographic key; CWE-798's own mapping notes ask for the child where it
+# applies. A private key recognised in a file, armour or JSON Web Key, a literal a key class is built with, and a key
+# the source holds reaching the key argument of a MAC, signer or cipher are cryptographic keys: CWE-321. Everything
+# else is CWE-798: a literal bound to a name, a default, a keyword or an environment variable may be a password or an
+# API token as well as a key, which the source does not settle; a file named like key material in which no private
+# key was recognised (a certificate, a public key) holds no secret the tool saw; the password of a key-derivation call
+# is a password; a key derived from a function parameter is not held by the source.
+CWE_HARDCODED_KEY = (321, "Use of Hard-coded Cryptographic Key",
+                     "A cryptographic key that originates in the source tree is reproducible by "
+                     "anyone holding the source. Whether that is a defect depends on who receives "
+                     "the artifact, which source cannot show.")
 CWE_HARDCODED = (798, "Use of Hard-coded Credentials",
-                 "Key material that originates in the source tree is reproducible by anyone "
+                 "A credential that originates in the source tree is reproducible by anyone "
                  "holding the source. Whether that is a defect depends on who receives the "
                  "artifact, which source cannot show.")
+
+
+def hardcoded_class(finding: dict) -> tuple[int, str, str]:
+    """CWE-321 for a finding the key-provenance report marks as a cryptographic key the source holds
+    (`cryptographic_key`), CWE-798 for every other finding. Decided by the finding's fields, never by its wording."""
+    if finding.get("kind") != "derived-from-parameter" and finding.get("cryptographic_key") is True:
+        return CWE_HARDCODED_KEY
+    return CWE_HARDCODED
 
 _STATE = "in_triage"
 _JUSTIFICATION_NOTE = (
@@ -143,19 +162,19 @@ def to_vex(cbom_dict: dict, *, key_findings: list | None = None) -> dict:
                             "value": f"{primitive} ({len(hits)} site(s) in {len(files)} file(s))"}],
         })
 
-    for f in (key_findings or []):
-        cwe, title, detail = CWE_HARDCODED
+    # one statement per class, not one per site: CWE-321 for the cryptographic keys, CWE-798 for the rest
+    for cwe, title, detail in sorted({hardcoded_class(f) for f in (key_findings or []) if isinstance(f, dict)}):
+        what = "cryptographic key" if cwe == CWE_HARDCODED_KEY[0] else "key material or credential"
         vulns.append({
             "bom-ref": f"cwe-{cwe}-key-provenance",
             "id": f"CWE-{cwe}",
             "cwes": [cwe],
-            "description": f"{title}: key material originating in the source tree",
+            "description": f"{title}: {what} originating in the source tree",
             "detail": f"{detail}\n\n{_JUSTIFICATION_NOTE}",
             "analysis": {"state": _STATE},
             "affects": [{"ref": subject_ref}],
-            "properties": [{"name": "entrovouch:sites", "value": "key material in source"}],
+            "properties": [{"name": "entrovouch:sites", "value": f"{what} in source"}],
         })
-        break   # one statement for the class, not one per site
 
     return {
         "bomFormat": "CycloneDX",
@@ -186,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("cbom", type=Path, help="a CBOM produced by `python -m entrovouch.cbom --json`")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--key-provenance", type=Path, default=None,
-                    help="optional key_provenance JSON, to add a CWE-798 statement")
+                    help="optional key_provenance JSON, to add CWE-321 and CWE-798 statements")
     args = ap.parse_args(argv)
     if getattr(args, 'out', None) is not None:
         clash = missing_folder(args.out, inputs=(args.cbom, args.key_provenance))

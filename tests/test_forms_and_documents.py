@@ -377,7 +377,7 @@ def test_reports_are_written_with_lf_line_endings(tmp_path):
 # ---------------------------------------------------------------- package URLs for conda
 def test_a_conda_package_url_keeps_the_name_as_conda_writes_it(tmp_path):
     """conda keeps `.` and `_` in a package name; its package URL is the name lowercased, nothing else changed.
-    A pip entry inside the same file keeps the PyPI rule (`_` becomes `-`, `.` stays). conda's `=4.8.0` matches
+    A pip entry inside the same file keeps the PyPI rule (each run of `-`, `_` and `.` becomes one `-`). conda's `=4.8.0` matches
     any 4.8.0.x, so it names no exact version; `==` does."""
     _write(tmp_path, "environment.yml", "dependencies:\n  - ruamel.yaml==0.17.21\n  - Typing_Extensions=4.8.0\n"
                                         "  - pip:\n    - typing_extensions==4.8.0\n")

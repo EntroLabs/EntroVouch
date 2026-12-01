@@ -132,7 +132,7 @@ def test_identifiers_are_cwe_never_cve():
 
 def test_safe_primitives_produce_no_statement():
     """A clean CBOM must yield an empty VEX document, not a reassuring one."""
-    doc = vx.to_vex(_cbom("SAFE", "GROVER-REDUCED", "REVIEW"))
+    doc = vx.to_vex(_cbom("SAFE", "112-BIT", "PQ-PENDING", "REVIEW"))
     assert doc["vulnerabilities"] == []
 
 
@@ -153,6 +153,44 @@ def test_key_provenance_adds_one_hardcoded_credential_statement():
     doc = vx.to_vex(_cbom("SAFE"), key_findings=[{"kind": "literal-key"}, {"kind": "literal-key"}])
     ids = [v["id"] for v in doc["vulnerabilities"]]
     assert ids == ["CWE-798"], "one statement for the class, not one per site"
+
+
+@pytest.mark.parametrize("finding, cwe", [
+    # a cryptographic key the source holds, as key_provenance marks it: CWE-321, Use of Hard-coded Cryptographic Key
+    # (a child of CWE-798)
+    ({"kind": "key-file-in-tree", "detail": "-----BEGIN " + "RSA PRIVATE KEY----- inside Python source",
+      "cryptographic_key": True}, 321),
+    ({"kind": "literal-key", "detail": "hmac.new() keyed by key argument is a literal - reproducible by anyone "
+                                       "holding the source; proves integrity, NOT origin", "cryptographic_key": True}, 321),
+    ({"kind": "derived-from-constant", "detail": "AES.new() keyed by key is K, a module-level literal - "
+                                                 "reproducible by anyone holding the source", "cryptographic_key": True},
+     321),
+    ({"kind": "literal-key", "detail": "AESGCM(...) is constructed with a literal key", "cryptographic_key": True}, 321),
+    # a password, a token or any credential the source does not settle: CWE-798
+    ({"kind": "literal-key", "detail": "hashlib.pbkdf2_hmac() keyed by key argument is a literal - reproducible",
+      "cryptographic_key": False}, 798),
+    ({"kind": "literal-key", "detail": "API_TOKEN is assigned a literal in source", "cryptographic_key": False}, 798),
+    ({"kind": "literal-key", "detail": "environment variable SECRET_KEY is set to a literal in source"}, 798),
+    ({"kind": "derived-from-literal", "detail": "token is sha256(<string literal in source>)"}, 798),
+    # the class is read from the fields, never from the wording
+    ({"kind": "literal-key", "detail": "hmac.new() keyed by key argument is a literal", "cryptographic_key": False}, 798),
+    ({"kind": "key-file-in-tree", "detail": "a file named like key material is in the tree (no private key was "
+                                            "recognised in its contents)", "cryptographic_key": False}, 798),
+    ({"kind": "derived-from-parameter", "detail": "hmac.new() keyed by sha3_256(user)", "cryptographic_key": True}, 798),
+    ({"kind": "literal-key", "detail": "any wording at all", "cryptographic_key": True}, 321),
+])
+def test_a_hardcoded_cryptographic_key_is_cwe_321_and_any_other_credential_cwe_798(finding, cwe):
+    assert vx.hardcoded_class(finding)[0] == cwe
+    doc = vx.to_vex(_cbom("SAFE"), key_findings=[finding, finding])
+    assert [v["id"] for v in doc["vulnerabilities"]] == [f"CWE-{cwe}"]
+
+
+def test_keys_and_credentials_together_are_one_statement_each():
+    doc = vx.to_vex(_cbom("SAFE"), key_findings=[
+        {"kind": "key-file-in-tree", "detail": "id_rsa", "cryptographic_key": True},
+        {"kind": "literal-key", "detail": "PASSWORD is assigned"},
+        {"kind": "key-file-in-tree", "detail": "server.key", "cryptographic_key": True}])
+    assert [v["id"] for v in doc["vulnerabilities"]] == ["CWE-321", "CWE-798"]
 
 
 def test_vex_validates_against_the_pinned_cyclonedx_schema():

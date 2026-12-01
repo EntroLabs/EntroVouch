@@ -47,9 +47,10 @@ WHAT IT CLAIMS, AND WHAT IT DOES NOT
   `IssuanceLog.create` refuses a key file that already exists unless given `reuse_key=True`.
 - The tree hashes are checked against the published RFC 6962 test roots for trees of 1 to 8 entries, from
   transparency-dev/merkle `testonly/constants.go` as of commit 77f1b57d7aa25fcd2e51273166b6b2b0e74923b1, and the
-  empty tree against SHA-256 of the empty string, as RFC 9162 Section 2.1.1 defines it (`tests/test_tlog.py`). No
-  published inclusion or consistency proof vectors have been run: proofs are compared with a reference written in
-  the test. No conformance suite for C2SP tlog-tiles or signed-note has been run.
+  empty tree against SHA-256 of the empty string, as RFC 9162 Section 2.1.1 defines it (`tests/test_tlog.py`). The
+  verifiers are run against the inclusion and consistency proof vectors transparency-dev/merkle publishes
+  (`tests/test_tlog_published_vectors.py`; CONFORMANCE.md gives the counts and the one case answered differently).
+  No conformance suite for C2SP tlog-tiles or signed-note has been run.
 - The log is files in one directory. It is append-only in the sense that this module never rewrites or removes a
   file a checkpoint covers, and never signs a checkpoint smaller than, or inconsistent with, the one it replaces.
   Before it signs, it reads the new tree back from the directory and refuses to sign unless every file it wrote
@@ -294,6 +295,129 @@ def _bundle_name(n: int, width: int) -> str:
     return base if width == _TILE_WIDTH else f"{base}.p/{width}"
 
 
+def _read_note(path: Path) -> str:
+    """A checkpoint file's text exactly as stored. `Path.read_text` turns CR LF and CR into LF, which would let a
+    file every signed-note reader refuses (a checkout that wrote CR LF) pass this package's own checks."""
+    return path.read_bytes().decode("utf-8")
+
+
+_TILE_NAME_RE = re.compile(r"tile/(entries|0|[1-9][0-9]*)/((?:x[0-9]{3}/)*[0-9]{3})(?:\.p/([1-9][0-9]*))?")
+
+
+def _tile_files(directory: Path):
+    """(name, level or "entries", index, width) for every tile and entry bundle under `directory`, in path order."""
+    tiles = directory / "tile"
+    if not tiles.is_dir():
+        return
+    for p in sorted(tiles.rglob("*")):
+        if not p.is_file():
+            continue
+        name = p.relative_to(directory).as_posix()
+        m = _TILE_NAME_RE.fullmatch(name)
+        if m is None:
+            continue
+        n = int(m.group(2).replace("x", "").replace("/", ""))
+        yield name, m.group(1), n, int(m.group(3)) if m.group(3) else _TILE_WIDTH
+
+
+def _count_at(size: int, level: str) -> int:
+    return size if level == "entries" else _level_count(size, int(level))
+
+
+def _past(size: int, level: str, n: int, width: int) -> bool:
+    """Does this tile or bundle hold a position past a tree of `size` leaves?"""
+    return width <= _TILE_WIDTH and n * _TILE_WIDTH + width > _count_at(size, level)
+
+
+def _files_under(path: Path):
+    """Every file under `path` (or `path` itself), listed folder by folder."""
+    if path.is_file():
+        yield path
+    elif path.is_dir():
+        for child in sorted(path.iterdir()):
+            yield from _files_under(child)
+
+
+_INDEX_GROUP_RE = re.compile(r"(x?)([0-9]{3})(\.p)?")
+
+
+def _uncommitted_files(directory: Path, size: int, from_checkpoint: bool = False) -> list[str]:
+    """Tiles and entry bundles under `directory` that hold a position past a tree of `size` leaves: left by an append
+    that stopped before it signed. No checkpoint covers them, and tlog-tiles names are immutable, so they may not be
+    served: a client that falls back to a full tile (as the spec allows) would get hashes from a tree that was never
+    signed, and a later append would put other bytes under the same name.
+
+    By default the whole tree is read. With `from_checkpoint`, which is what an append uses, the tiles below the
+    checkpoint are never walked (walking every tile made each append slower than the last). Two readings are joined:
+    the folders on the path to the tile holding position `size`, each of at most a thousand indexes, which find a
+    later tile written there or in a folder beside one of them, with a gap before it or without; and each index after
+    that tile in turn while a tile or a partial tile is there, which is how an append writes them, so a run of
+    leftovers that goes on into an index with more digit groups (999999, then `x001/x000/000`), whose folder is not
+    on that path, is found too. A file put past the checkpoint anywhere else is not looked for here; `verify_log_dir`
+    reads the whole tree and refuses it."""
+    if not from_checkpoint:
+        return [name for name, level, n, width in _tile_files(directory) if _past(size, level, n, width)]
+    out = []
+    tiles = directory / "tile"
+    if not tiles.is_dir():
+        return out
+    for level in sorted(p.name for p in tiles.iterdir() if p.is_dir()):
+        if level != "entries" and not re.fullmatch(r"0|[1-9][0-9]*", level):
+            continue
+        start = _count_at(size, level) // _TILE_WIDTH
+        out += _leftover_run(directory, size, level, start)
+        groups = _tile_path(start).split("/")
+        here = tiles / level
+        later: list[Path] = []
+        for depth, group in enumerate(groups):
+            if not here.is_dir():
+                break
+            last, want = depth == len(groups) - 1, int(group.lstrip("x"))
+            for p in here.iterdir():
+                m = _INDEX_GROUP_RE.fullmatch(p.name)
+                if m is None:
+                    continue
+                if m.group(1):
+                    # a folder of longer indexes: later than every index written at this depth, and later than
+                    # the checkpoint's own folder when its number is greater
+                    if last or int(m.group(2)) > want:
+                        later.append(p)
+                elif last and int(m.group(2)) >= want:
+                    later.append(p)
+            here = here / group
+        for top in later:
+            for p in _files_under(top):
+                name = p.relative_to(directory).as_posix()
+                m = _TILE_NAME_RE.fullmatch(name)
+                if m is None:
+                    continue
+                n = int(m.group(2).replace("x", "").replace("/", ""))
+                if _past(size, level, n, int(m.group(3)) if m.group(3) else _TILE_WIDTH):
+                    out.append(name)
+    return sorted(set(out), key=lambda name: name.split("/"))
+
+
+def _leftover_run(directory: Path, size: int, level: str, n: int) -> list[str]:
+    """The tiles (or bundles) of one level past a tree of `size` leaves at index `n` and each index after it in turn,
+    stopping at the first index with neither a full tile nor a partial tile's folder: the files an append writes in
+    index order, whatever folder each index's name puts it in."""
+    out = []
+    while True:
+        base = f"tile/{level}/{_tile_path(n)}"
+        full, partials = directory / base, directory / (base + ".p")
+        found = full.is_file()
+        if found and _past(size, level, n, _TILE_WIDTH):
+            out.append(base)
+        if partials.is_dir():
+            found = True
+            for w in sorted(p.name for p in partials.iterdir()):
+                if re.fullmatch(r"[1-9][0-9]*", w) and (partials / w).is_file() and _past(size, level, n, int(w)):
+                    out.append(f"{base}.p/{w}")
+        if not found:
+            return out
+        n += 1
+
+
 def _level_count(size: int, level: int) -> int:
     """Hashes stored at tile level `level` for a tree of `size` leaves (complete subtrees of 256**level leaves)."""
     return size >> (TILE_HEIGHT * level)
@@ -321,9 +445,14 @@ def _unb64(text: str) -> bytes:
     return raw
 
 
+def _has_surrogate(text: str) -> bool:
+    """A lone surrogate is legal in JSON and cannot be encoded as UTF-8, so text holding one is refused, not encoded."""
+    return any(0xD800 <= ord(c) <= 0xDFFF for c in text)
+
+
 def _check_name(name, what: str) -> None:
     """signed-note key names and tlog origins: non-empty, at most 255 bytes, no spaces, plus signs or controls."""
-    if not isinstance(name, str) or not name or len(name.encode("utf-8")) > 255:
+    if not isinstance(name, str) or not name or _has_surrogate(name) or len(name.encode("utf-8")) > 255:
         raise TlogError(f"{what} is a non-empty string of at most 255 bytes")
     if any(c.isspace() or c == "+" or ord(c) < 0x20 or ord(c) == 0x7F for c in name):
         raise TlogError(f"{what} may not contain spaces, plus signs or control characters")
@@ -409,7 +538,14 @@ def _split_note(note: str):
         if len(fields) != 2:
             raise TlogError("a signature line is <dash> <name> <base64>")
         _check_name(fields[0], "the key name")
-        parsed.append((fields[0], _unb64(fields[1])))
+        raw = _unb64(fields[1])
+        if len(raw) < 4:
+            # signed-note: a signature is the base64 of 4+n bytes, a key ID first
+            raise TlogError("a signature is a 4-byte key ID followed by the signature")
+        if any(n == fields[0] and r[:4] == raw[:4] for n, r in parsed):
+            # tlog-checkpoint: no two signature lines with the same key name and key ID
+            raise TlogError("two signature lines carry the same key name and key ID")
+        parsed.append((fields[0], raw))
     return text, parsed
 
 
@@ -417,6 +553,8 @@ def _verify_note(note: str, vkey: str) -> str:
     """The note's text if a signature by `vkey` verifies. Signatures by other keys are ignored, as signed-note
     requires; one by this key that fails rejects the note."""
     name, kid, root = parse_vkey(vkey)
+    if not isinstance(note, str) or _has_surrogate(note):
+        raise TlogError("a signed note is text that can be encoded as UTF-8")
     text, sigs = _split_note(note)
     verified = False
     for sig_name, raw in sigs:
@@ -585,7 +723,7 @@ class IssuanceLog:
         """An existing log, whose checkpoint must verify under the key in `key_path`."""
         signer = MerkleSigner.load(Path(key_path))
         directory = Path(directory)
-        note = (directory / "checkpoint").read_text(encoding="utf-8")
+        note = _read_note(directory / "checkpoint")
         origin, _, _ = verify_checkpoint(note, encode_vkey(keyname, signer.public_root))
         return cls(directory, origin, keyname, signer)
 
@@ -595,7 +733,7 @@ class IssuanceLog:
         return encode_vkey(self.keyname, self.signer.public_root)
 
     def checkpoint(self) -> str:
-        return (self.directory / "checkpoint").read_text(encoding="utf-8")
+        return _read_note(self.directory / "checkpoint")
 
     def state(self):
         """(size, root) of the current signed checkpoint."""
@@ -644,19 +782,44 @@ class IssuanceLog:
             raise TlogError("nothing to append")
         with state_lock(self.directory / "checkpoint"):
             old_size, old_root = self.state()
+            # what an append that stopped before signing left is taken away before anything is written: no checkpoint
+            # covers it, and the bytes this append writes under those names may differ
+            self._take_away_uncommitted(old_size)
             self._written = []
             new_size = old_size + len(entries)
-            view = _Tiles(self.directory, old_size)
-            self._write_bundles(view, old_size, entries)
-            self._write_tiles(view, old_size, [leaf_hash(e) for e in entries])
-            new_view = _Tiles(self.directory, new_size)
-            new_root = new_view.mth(0, new_size)
-            self._check_written(old_size, old_root, new_view, entries)
-            proof = _subproof(new_view.mth, old_size, 0, new_size, True) if 0 < old_size else []
-            if not verify_consistency(old_size, new_size, old_root, new_root, proof):
-                raise TlogError("the new tree is not consistent with the last checkpoint; refusing to sign it")
-            self._sign_checkpoint(new_size, new_root)
+            try:
+                view = _Tiles(self.directory, old_size)
+                self._write_bundles(view, old_size, entries)
+                self._write_tiles(view, old_size, [leaf_hash(e) for e in entries])
+                new_view = _Tiles(self.directory, new_size)
+                new_root = new_view.mth(0, new_size)
+                self._check_written(old_size, old_root, new_view, entries)
+                proof = _subproof(new_view.mth, old_size, 0, new_size, True) if 0 < old_size else []
+                if not verify_consistency(old_size, new_size, old_root, new_root, proof):
+                    raise TlogError("the new tree is not consistent with the last checkpoint; refusing to sign it")
+                self._sign_checkpoint(new_size, new_root)
+            except BaseException:
+                # an append that did not sign (the key has no leaf left, a refused check) takes back what it wrote, so
+                # the directory is the last checkpoint's and can be published; when the new checkpoint is in place
+                # after all (an error reported after the rename), nothing is taken back
+                try:
+                    still_old = self.state()[0] == old_size
+                except (TlogError, OSError, UnicodeDecodeError):
+                    still_old = False
+                if still_old:
+                    self._take_away_uncommitted(old_size, quietly=True)
+                raise
         return list(range(old_size, new_size))
+
+    def _take_away_uncommitted(self, size: int, quietly: bool = False) -> None:
+        """Take away every tile and bundle holding a position past `size`, the signed checkpoint's: no checkpoint
+        covers them (see `_uncommitted_files`)."""
+        for name in _uncommitted_files(self.directory, size, from_checkpoint=True):
+            try:
+                (self.directory / name).unlink()
+            except OSError:
+                if not quietly:
+                    raise
 
     def _check_written(self, old_size: int, old_root: bytes, new_view: _Tiles, entries: list) -> None:
         """Read the new tree back before it is signed. Every file this append wrote must hold exactly the bytes
@@ -695,12 +858,10 @@ class IssuanceLog:
 
     def _write_new(self, name: str, data: bytes) -> None:
         """Write a tile or bundle. Every name written here covers at least one position past the last checkpoint,
-        so no checkpoint covers it. A file already under that name was left by an append that stopped before
-        signing: it is replaced when its bytes differ from `data` and kept when they are the same. A leftover under
-        a name this append does not write stays where it is; readers take the file named for the size they read
-        before a full one, so a leftover full tile or bundle is not read for a smaller size while the partial for
-        that size is present, and it is replaced when an append fills that tile. Older partial tiles stay where they
-        are. Every (name, bytes) is recorded so `_check_written` can read it back."""
+        so no checkpoint covers it. `append_all` has already taken away every file an append that stopped before
+        signing left past the last checkpoint, so a file found under that name here is one this append wrote (the same
+        bundle reached twice) and is kept when its bytes are the same. Older partial tiles stay where they are, as
+        tlog-tiles requires. Every (name, bytes) is recorded so `_check_written` can read it back."""
         path = self.directory / name
         self._written = getattr(self, "_written", [])
         self._written.append((name, data))
@@ -737,7 +898,7 @@ class IssuanceLog:
     def _sign_checkpoint(self, size: int, root: bytes) -> None:
         path = self.directory / "checkpoint"
         if path.exists():
-            _, last_size, last_root = verify_checkpoint(path.read_text(encoding="utf-8"), self.vkey)
+            _, last_size, last_root = verify_checkpoint(_read_note(path), self.vkey)
             if size < last_size:
                 raise TlogError(f"refusing to sign size {size}, smaller than the last checkpoint ({last_size})")
             if size == last_size and root != last_root:
@@ -805,7 +966,8 @@ def verify_bundle(bundle: dict, vkey: str, report: dict | None = None) -> dict:
         raise TlogError("the report is a dict, as the tools write it")
     origin, size, root = verify_checkpoint(bundle["checkpoint"], vkey)
     index, proof = bundle["index"], bundle["inclusion"]
-    if type(index) is not int or not isinstance(proof, list) or not isinstance(bundle["entry"], str):
+    if (type(index) is not int or not isinstance(proof, list) or not isinstance(bundle["entry"], str)
+            or _has_surrogate(bundle["entry"])):
         raise TlogError("malformed proof bundle")
     if not all(isinstance(p, str) and _HEX64.fullmatch(p) for p in proof):
         raise TlogError("an inclusion hash is 64 lower-case hex digits")
@@ -826,18 +988,28 @@ def verify_log_dir(directory, vkey: str) -> dict:
     one); raises TlogError on any difference."""
     directory = Path(directory)
     try:
-        note = (directory / "checkpoint").read_text(encoding="utf-8")
+        note = _read_note(directory / "checkpoint")
     except (OSError, UnicodeDecodeError):
         raise TlogError("no readable checkpoint") from None
     origin, size, root = verify_checkpoint(note, vkey)
+    files = list(_tile_files(directory))
+    leftover = [name for name, level, n, width in files if _past(size, level, n, width)]
+    if leftover:
+        raise TlogError(f"{leftover[0]} holds a position past the signed checkpoint ({len(leftover)} such file(s)): "
+                        "an append stopped before it signed, and the next append takes away what it left (it "
+                        "looks at the checkpoint's own tile and the indexes after it, not through the whole log; a "
+                        "file put anywhere else is not found and has to be removed). Not to be published before then")
     view = _Tiles(directory, size)
-    hashes = []
+    entries, hashes = [], []
     for n in range((size + _TILE_WIDTH - 1) // _TILE_WIDTH):
         for entry in view.entries(n):
             _parse_entry(entry)
+            entries.append(entry)
             hashes.append(leaf_hash(entry))
+    levels = []
     level = 0
     while hashes:
+        levels.append(hashes)
         for n in range((len(hashes) + _TILE_WIDTH - 1) // _TILE_WIDTH):
             if view.tile(level, n) != hashes[n * _TILE_WIDTH:(n + 1) * _TILE_WIDTH]:
                 raise TlogError(f"tile {level}/{n} does not match the entries")
@@ -846,6 +1018,28 @@ def verify_log_dir(directory, vkey: str) -> dict:
         level += 1
     if view.mth(0, size) != root:
         raise TlogError("the entries do not hash to the signed root")
+    # the partial tiles and bundles kept for clients of earlier checkpoints are served too, so each must hold what the
+    # entries give for its positions; a changed one would give such a client a root that is not its signed one
+    tiles = directory / "tile"
+    for p in (sorted(tiles.rglob("*")) if tiles.is_dir() else []):
+        # a partial tile or bundle is `<index>.p/<width>` with a width of 1 to 255 and no leading zero; a file under
+        # a `.p` folder with any other name is served to no one by this package and is not what the log wrote
+        if p.is_file() and p.parent.name.endswith(".p") and (
+                not re.fullmatch(r"[1-9][0-9]{0,2}", p.name) or int(p.name) >= _TILE_WIDTH):
+            raise TlogError(f"{p.relative_to(directory).as_posix()} is not a partial tile's name (a width of 1 to "
+                            f"{_TILE_WIDTH - 1}): it is not part of the signed history")
+    for name, lvl, n, width in files:
+        if ".p/" not in name:
+            continue          # the full ones inside the tree were read above
+        start, end = n * _TILE_WIDTH, n * _TILE_WIDTH + width
+        if lvl == "entries":
+            expected = _bundle_bytes(entries[start:end])
+        else:
+            at = int(lvl)
+            expected = b"".join(levels[at][start:end]) if at < len(levels) else None
+        if expected is None or (directory / name).read_bytes() != expected:
+            raise TlogError(f"{name} does not match the entries: a client of an earlier checkpoint would be served a "
+                            "history that is not the signed one")
     return {"origin": origin, "size": size, "root": root.hex()}
 
 

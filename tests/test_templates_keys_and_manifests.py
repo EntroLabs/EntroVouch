@@ -19,6 +19,7 @@ import pytest
 
 from entrovouch import cbom, cyclonedx, key_provenance, sbom, vex
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 
 def _write(root: Path, rel: str, body) -> Path:
@@ -103,7 +104,8 @@ def _keys(root: Path) -> list[str]:
 @pytest.mark.parametrize("prefix", [b"", b"x", b"xy", b"xyz"])
 def test_base64_armour_is_found_at_any_offset(tmp_path, prefix):
     _write(tmp_path, "secret.yaml", f"data:\n  tls.key: {base64.b64encode(prefix + _PEM.encode()).decode()}\n")
-    assert _keys(tmp_path) == ["key-file-in-tree"]
+    # the armour inside the base64 text, and the value of a member named as a key (`tls.key` reads as `tls_key`)
+    assert _keys(tmp_path) == ["key-file-in-tree", "literal-key"]
 
 
 def test_a_base64_service_account_file_is_found_and_plain_base64_is_not(tmp_path):
@@ -166,9 +168,9 @@ def test_executables_are_known_by_their_bytes(tmp_path, name, data, artifact):
 def test_the_audit_takes_time_in_proportion_to_the_number_of_files(tmp_path):
     for k in range(16000):
         _write(tmp_path, f"p{k % 50}/m{k}.py", "import os\n")
-    start = time.perf_counter()
+    start = time.process_time()
     audit(tmp_path, label="t")
-    assert time.perf_counter() - start < 60
+    assert time.process_time() - start < 60 * SLOW
 
 
 # ---------------------------------------------------------------- here-document prose
@@ -235,6 +237,8 @@ def test_system_random_is_the_operating_systems_generator(tmp_path, code, expect
 
 def test_a_hash_or_a_jwt_algorithm_named_by_string(tmp_path):
     _write(tmp_path, "a.py", "import hmac\nhmac.new(k, m, 'md5')\n")
+    assert ("MD5", "REVIEW") in _uses(tmp_path)        # the hash of an HMAC
+    _write(tmp_path, "a.py", "import hashlib\nhashlib.new('md5')\n")
     assert ("MD5", "BROKEN") in _uses(tmp_path)
     _write(tmp_path, "a.py", "import jwt\njwt.encode(p, None, algorithm='none')\n"
                              "jwt.decode(t, options={'verify_signature': False})\n")

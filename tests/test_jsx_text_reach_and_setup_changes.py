@@ -17,6 +17,7 @@ import pytest
 from entrovouch import key_provenance, no_egress_auditor, sbom
 from entrovouch.no_egress_auditor import _strip_js_comments, audit
 from entrovouch.sbom import pep440_normal
+from _speed import SLOW
 
 
 def _write(root: Path, rel: str, body) -> Path:
@@ -137,9 +138,9 @@ def test_a_removal_that_always_runs_still_removes(tmp_path):
 ], ids=["subscripts-double", "dicts-double", "six-thousand-appends"])
 def test_a_setup_py_costs_a_bounded_time(tmp_path, body):
     _write(tmp_path, "setup.py", body)
-    start = time.perf_counter()
+    start = time.process_time()
     _sbom(tmp_path)
-    assert time.perf_counter() - start < 30
+    assert time.process_time() - start < 30 * SLOW
 
 
 def test_a_setup_py_is_read_to_ten_thousand_requirements(tmp_path):

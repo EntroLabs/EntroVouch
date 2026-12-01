@@ -13,6 +13,7 @@ import pytest
 from entrovouch import cbom, key_provenance, sbom
 from entrovouch._parse import MAX_PYTHON_SOURCE, SourceTooLarge, parse_python
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -48,9 +49,9 @@ def test_markup_with_unclosed_tags_is_read_in_linear_time(tmp_path, suffix, kind
     text = {"stray": "<a" * 40000, "equals": "<a " + "x=" * 40000, "quotes": '<a x="' * 20000,
             "less-than-in-value": "<a b=" + "c<" * 40000}[kind]
     (tmp_path / ("page" + suffix)).write_text(text, encoding="utf-8")
-    start = time.monotonic()
+    start = time.process_time()
     audit(tmp_path, label="t")
-    assert time.monotonic() - start < 10
+    assert time.process_time() - start < 10 * SLOW
 
 
 # ---------------------------------------------------------------- sbom

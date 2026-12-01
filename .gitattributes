@@ -1,9 +1,9 @@
 # Vendored reference data is pinned BY HASH. Git must not touch a byte of it:
 # end-of-line conversion on checkout would change the hash the tests pin, and the
 # pin is what makes "validated against the official schema" a checkable statement.
-# `-text` disables all end-of-line conversion for these paths.
-tests/schemas/** -text
-tests/vectors/** -text
+# `-text` disables all end-of-line conversion for these paths. The lines are at the end of
+# this file because the last line that matches a path wins: placed first, `*.json` and `*.md`
+# below would set `text` on the vendored files again.
 
 # Source stays normalised so the repository reads the same on every platform.
 *.py text eol=lf
@@ -12,3 +12,7 @@ tests/vectors/** -text
 *.json text eol=lf
 *.txt text eol=lf
 *.cfg text eol=lf
+
+# Vendored reference data, last so that it wins (see the top of this file).
+tests/schemas/** -text
+tests/vectors/** -text

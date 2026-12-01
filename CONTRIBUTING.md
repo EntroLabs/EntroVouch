@@ -17,7 +17,14 @@ tree changes the version (the rule is in `entrovouch/_version.py`) and regenerat
 python -m pytest -q
 ```
 
-The suite runs on Python 3.11 to 3.15 with `pytest` alone; `pip install -e ".[test]"` adds the property-based and
-schema tests. The package itself takes no dependencies outside the standard library.
+The suite needs only `pytest`; `pip install -e ".[test]"` adds the property-based and schema tests. The workflow in
+`.github/workflows/` runs it with those extras on Linux, Windows and macOS under Python 3.11 to 3.14, and with
+`pytest` alone on Linux under Python 3.11, 3.14 and 3.15, on every push to `main` and every pull request. The
+package itself takes no dependencies outside the standard library.
+
+A test that bounds how long a reading takes measures this process's CPU time, which other programs on a busy machine
+do not add to, and multiplies its bound by `SLOW` (`tests/_speed.py`): how many times slower the processor running it
+is than the one the bounds were set on, measured once per run on a fixed piece of work, and 1 on one as fast or faster.
+A test that times a child process measures the wall clock. Set `ENTROVOUCH_TIME_SCALE` to give `SLOW` by hand.
 
 Contributions are accepted under the project's [Apache License 2.0](LICENSE).

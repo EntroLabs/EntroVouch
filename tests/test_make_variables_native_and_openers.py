@@ -234,10 +234,10 @@ def test_a_tree_of_only_unopened_archives_is_not_analysed(tmp_path):
     assert rep.verdict == "NOT-ANALYSED" and set(rep.not_scanned["archives_not_opened"]) == {"keys.zip", "b.7z"}
 
 
-def test_an_unopened_archive_beside_read_files_keeps_the_verdict(tmp_path):
+def test_an_unopened_archive_beside_read_files_is_not_a_clean_result(tmp_path):
     _write(tmp_path, "b.7z", b"7z\xbc\xaf\x27\x1c" + bytes(64))
     _write(tmp_path, "a.py", "x = 1\n")
-    assert key_provenance.scan_key_provenance(tmp_path).verdict == "NOTHING-FOUND"
+    assert key_provenance.scan_key_provenance(tmp_path).verdict == "REVIEW"
 
 
 # ---------------------------------------------------------------- wrappers with valued options, mail

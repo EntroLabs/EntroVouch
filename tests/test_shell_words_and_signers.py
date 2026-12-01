@@ -15,6 +15,7 @@ from entrovouch import cbom, key_provenance
 from entrovouch.no_egress_auditor import _subject_name, audit
 from entrovouch.sarif import to_sarif
 from entrovouch.signer import MerkleSigner
+from _speed import SLOW
 
 REPO = Path(__file__).resolve().parents[1]
 PEM = ("-----BEGIN RSA PRIVATE KEY-----\n" + "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\n" * 4
@@ -94,9 +95,9 @@ def test_escapes_are_the_dialect_of_the_file(tmp_path):
 def test_a_long_line_takes_linear_time(tmp_path):
     for name, line in (("echo.sh", "echo " + "x curl " * 30000), ("pyc.sh", "python -c 'x' " * 15000)):
         _write(tmp_path / name[:-3], name, line + "\n")
-        start = time.perf_counter()
+        start = time.process_time()
         audit(tmp_path / name[:-3], label="t")
-        assert time.perf_counter() - start < 20, name    # 200 KB; quadratic took minutes
+        assert time.process_time() - start < 20 * SLOW, name    # 200 KB; quadratic took minutes
 
 
 # ---------------------------------------------------------------- one commit, one report

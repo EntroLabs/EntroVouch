@@ -19,6 +19,7 @@ import pytest
 from entrovouch import key_provenance, manifests, sbom
 from entrovouch import _reads
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 PEM = ("-----BEGIN RSA PRIVATE KEY-----\n" + "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\n" * 4
        + "-----END RSA PRIVATE KEY-----\n")
@@ -232,10 +233,10 @@ def test_an_address_not_handed_to_a_reader_is_not_a_call(tmp_path, code):
 # ---------------------------------------------------------------- manifests: line lookup and parse errors
 def test_manifest_line_lookups_scale_with_the_file(tmp_path):
     big = "[project]\n" + "".join(f"p{i} = '1'\n" for i in range(20000))
-    start = time.perf_counter()
+    start = time.process_time()
     for i in range(0, 20000, 5):
         assert manifests._line_of_key(big, f"p{i}") == i + 2
-    assert time.perf_counter() - start < 5
+    assert time.process_time() - start < 5 * SLOW
     assert manifests._line_of("a\n# requests\nrequests\n", "requests") == 3
     assert manifests._line_of_key("[a]\nx = 1\n[b]\nx = 2\n", "x", section="b") == 4
 
@@ -336,6 +337,7 @@ def test_container_images_in_ci_files_are_declared_remote_sources(tmp_path):
     got = {(f[0], f[1]) for f in _found(tmp_path) if f[2] == "declared-remote-source"}
     assert got == {(".gitlab-ci.yml", 1), (".gitlab-ci.yml", 3), (".gitlab-ci.yml", 4), (".gitlab-ci.yml", 8),
                    (".github/workflows/ci.yml", 5), (".github/workflows/ci.yml", 8), (".github/workflows/ci.yml", 10),
+                   (".github/workflows/ci.yml", 11),    # the action `docker/build-push-action@v5`, not its input
                    (".circleci/config.yml", 5), ("compose.yaml", 2)}
 
 

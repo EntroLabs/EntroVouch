@@ -571,17 +571,18 @@ def _fail(exc):
 
 
 def test_a_failed_append_that_filled_a_tile_does_not_decide_the_next_entry(world, tmp_path, monkeypatch):
-    """A batch of 256 writes the full tile and bundle 000 before it signs. When signing fails they stay on disk and
-    no checkpoint covers them. The next append, of one other report, must enter that report: the reader takes the
-    partial file named for the size it reads, not the leftover full one."""
+    """A batch of 256 writes the full tile and bundle 000 before it signs. When signing fails the append takes them
+    back, so no file past the signed checkpoint is left to be served (tlog-tiles names are immutable). The next
+    append, of one other report, must enter that report."""
     signer, reports, entries = world["report_signer"], world["reports"], world["entries"]
     log = IssuanceLog.create(tmp_path / "log", ORIGIN, ORIGIN, tmp_path / "log.key.json", key_height=3)
     monkeypatch.setattr(IssuanceLog, "_sign_checkpoint", _fail(TlogError("the log key cannot sign")))
     with pytest.raises(TlogError):
         log.append_all(reports[:256], signer.public_root)
     monkeypatch.undo()
-    assert log.size == 0 and (log.directory / "tile" / "0" / "000").is_file()
-    assert (log.directory / "tile" / "entries" / "000").is_file()
+    assert log.size == 0 and not (log.directory / "tile" / "0" / "000").exists()
+    assert not (log.directory / "tile" / "entries" / "000").exists()
+    assert tlog.verify_log_dir(log.directory, log.vkey)["size"] == 0
     assert log.append(reports[299], signer.public_root) == 0 and log.size == 1
     assert log.entry(0) == entries[299]
     assert tlog.verify_log_dir(log.directory, log.vkey)["size"] == 1
@@ -589,7 +590,7 @@ def test_a_failed_append_that_filled_a_tile_does_not_decide_the_next_entry(world
     assert tlog.verify_bundle(bundle, log.vkey, report=reports[299])["index"] == 0
     with pytest.raises(TlogError):
         tlog.verify_bundle(bundle, log.vkey, report=reports[0])
-    # filling the tile replaces the leftover full files with the ones the log signs
+    # filling the tile writes the full files the log signs
     log.append_all(reports[1:256], signer.public_root)
     assert log.size == 256 and tlog.verify_log_dir(log.directory, log.vkey)["size"] == 256
     signed = [entries[299]] + entries[1:256]
@@ -598,8 +599,9 @@ def test_a_failed_append_that_filled_a_tile_does_not_decide_the_next_entry(world
 
 
 def test_a_failed_append_between_bundles_and_tiles_does_not_corrupt_the_next(world, tmp_path, monkeypatch):
-    """At size 10, a batch of 250 writes bundle 000 in full and then stops before any tile is written. The next
-    append must sign a log `verify_log_dir` accepts, with its own report at index 10."""
+    """At size 10, a batch of 250 writes bundle 000 in full and then stops before any tile is written. The append
+    takes the bundle back, and the next append must sign a log `verify_log_dir` accepts, with its own report at
+    index 10."""
     signer, reports, entries = world["report_signer"], world["reports"], world["entries"]
     log = IssuanceLog.create(tmp_path / "log", ORIGIN, ORIGIN, tmp_path / "log.key.json", key_height=3)
     log.append_all(reports[:10], signer.public_root)
@@ -607,7 +609,9 @@ def test_a_failed_append_between_bundles_and_tiles_does_not_corrupt_the_next(wor
     with pytest.raises(OSError):
         log.append_all(reports[10:260], signer.public_root)
     monkeypatch.undo()
-    assert log.size == 10 and (log.directory / "tile" / "entries" / "000").is_file()
+    assert log.size == 10 and not (log.directory / "tile" / "entries" / "000").exists()
+    assert (log.directory / "tile" / "entries" / "000.p" / "10").is_file()        # the signed partial stays
+    assert tlog.verify_log_dir(log.directory, log.vkey)["size"] == 10
     assert log.append(reports[299], signer.public_root) == 10 and log.size == 11
     assert tlog.verify_log_dir(log.directory, log.vkey)["size"] == 11
     assert [log.entry(i) for i in range(11)] == entries[:10] + [entries[299]]

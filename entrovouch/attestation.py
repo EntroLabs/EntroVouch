@@ -160,9 +160,12 @@ def to_statement(report_dict: dict,
 def verify_statement(statement: dict, expected_root: str | None = None) -> tuple[bool, str]:
     """Check a Statement this module wrote: the report it carries is rebuilt (the predicate, with the subject and the
     signer the `signature` field names put back) and checked as that report is. Returns `(ok, status)` with the
-    statuses of `verify_report`; `ok` only for ATTESTED."""
+    statuses of `verify_report`; `ok` only for ATTESTED. Raises ValueError when `expected_root` is given but is not a
+    str of 64 hex digits, as `verify_report` does: a malformed root is the caller's mistake, not evidence."""
     from .no_egress_auditor import (_claims_signed, _identity_matches, canonical_body, findings_digest_matches,
                                     subject_matches, verify_any)
+    from .signer import _pinned_root
+    expected_root = _pinned_root(expected_root)
     if not isinstance(statement, dict) or statement.get("_type") != STATEMENT_TYPE:
         return False, "TAMPERED"
     predicate, subject, sig = statement.get("predicate"), statement.get("subject"), statement.get("signature")
@@ -202,12 +205,11 @@ def verify_statement(statement: dict, expected_root: str | None = None) -> tuple
     report["public_root"] = sig.get("public_root", "")
     if not _identity_matches(report, sig["value"]):
         return False, "TAMPERED"
-    if isinstance(expected_root, str):
-        expected_root = expected_root.strip().lower()
-        # the same rule as `verify_report`: a root that is not 64 hex digits is the caller's mistake, not evidence
-        if len(expected_root) != 64 or any(c not in "0123456789abcdef" for c in expected_root):
-            raise ValueError("expected_root must be a public root of 64 hex digits")
-    if not verify_any(canonical_body(report), sig["value"], expected_root=expected_root):
+    try:
+        body = canonical_body(report)
+    except (TypeError, ValueError, RecursionError):      # a predicate that cannot be put in canonical form
+        return False, "TAMPERED"
+    if not verify_any(body, sig["value"], expected_root=expected_root):
         return False, "TAMPERED"
     return (True, "ATTESTED") if expected_root else (False, "UNVERIFIED")
 

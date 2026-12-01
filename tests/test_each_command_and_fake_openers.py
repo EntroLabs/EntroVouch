@@ -14,6 +14,7 @@ import pytest
 
 from entrovouch import sbom
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 
 def _write(root: Path, rel: str, body: str) -> Path:
@@ -112,9 +113,9 @@ def test_the_opener_cap_counts_only_openers(tmp_path):
 # ---------------------------------------------------------------- time, programs and their forms
 def test_a_line_of_many_launchers_takes_linear_time(tmp_path):
     _write(tmp_path, "x.ps1", "powershell -NoProfile " * 20000 + "\n")
-    start = time.perf_counter()
+    start = time.process_time()
     audit(tmp_path, label="t")
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
 
 
 @pytest.mark.parametrize("line, reported", [

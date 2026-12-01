@@ -251,7 +251,7 @@ def test_an_unopenable_archive_inside_an_archive_is_listed(tmp_path, inner):
 def test_an_archive_with_readable_members_beside_an_unopenable_one(tmp_path):
     _write(tmp_path, "outer.zip", _zip({"inner.zip": _encrypted_zip(), "notes.txt": "nothing here\n"}))
     rep = key_provenance.scan_key_provenance(tmp_path)
-    assert rep.verdict == "NOTHING-FOUND" and rep.not_scanned["archives_not_fully_read"] == ["outer.zip"]
+    assert rep.verdict == "REVIEW" and rep.not_scanned["archives_not_fully_read"] == ["outer.zip"]
 
 
 # ---------------------------------------------------------------- wrappers, forwarding, environment

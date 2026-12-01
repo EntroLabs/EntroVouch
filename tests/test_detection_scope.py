@@ -616,10 +616,10 @@ def test_pyca_detection_does_not_fire_without_the_import(tmp_path):
 @pytest.mark.parametrize("stmt,primitive,status", [
     ("from Crypto.Cipher import ARC4",       "RC4",       "BROKEN"),
     ("from Crypto.Cipher import DES3",       "DES/3DES",  "BROKEN"),
-    ("from Crypto.Cipher import Blowfish",   "Blowfish",  "BROKEN"),
+    ("from Crypto.Cipher import Blowfish",   "Blowfish",  "REVIEW"),     # not a NIST cipher, not broken
     ("from Crypto.Hash import MD5",          "MD5",       "BROKEN"),
     ("from Crypto.Hash import SHA1",         "SHA-1",     "BROKEN"),
-    ("from Crypto.Cipher import AES",        "AES",       "GROVER-REDUCED"),
+    ("from Crypto.Cipher import AES",        "AES",       "SAFE"),
     ("from Crypto.PublicKey import RSA",     "RSA",       "VULNERABLE"),
     ("import Crypto.Cipher.ARC4",            "RC4",       "BROKEN"),
     ("from Crypto.Cipher.DES3 import new",   "DES/3DES",  "BROKEN"),

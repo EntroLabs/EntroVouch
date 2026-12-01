@@ -9,10 +9,15 @@ dependencies. This is that artifact. It is not a CISA 2026-complete SBOM.
 
 WHAT THIS DOES
 --------------
-Reads pyproject.toml, requirements*.txt, setup.cfg and package.json. Emits one
-CycloneDX `library` component per declared name. Exact pins (`==1.2.3`, npm
-without a range operator) become `version` and a PURL with `@version`. Ranges
-stay in a property; we do not invent a version we did not see.
+Reads the product dependencies declared in pyproject.toml (PEP 621 and Poetry),
+requirement files (requirements*.txt, requirements*.in and the files of a
+requirements/ folder; a constraints file adds no component), setup.cfg,
+setup.py, Pipfile, conda environment files and package.json. Development
+groups, build requirements and npm devDependencies are left out, and so are
+the test environments of tox.ini and a noxfile. Emits one CycloneDX `library`
+component per declared name. Exact pins (`==1.2.3`, a conda `==1.2.3=build`,
+npm without a range operator) become `version` and a PURL with `@version`.
+Ranges stay in a property; we do not invent a version we did not see.
 
 WHAT THIS DELIBERATELY DOES NOT DO
 ----------------------------------
@@ -48,7 +53,7 @@ from . import _reads
 from ._cli import missing_folder, run, uuid_urn, write_text
 from ._version import __version__
 from .manifests import (
-    DeclaredDep, _requirement_remote, collect_manifests, tree_files,
+    DeclaredDep, _requirement_remotes, collect_manifests, tree_files,
     pinned_npm_version, pinned_pypi_version,
 )
 from .no_egress_auditor import (
@@ -131,8 +136,9 @@ def _purl(dep: DeclaredDep, version: str) -> str:
     # whatever package of that name the public index holds, which may be someone else's (dependency confusion).
     if dep.source:
         return ""                  # installed from git, a URL, a path, another index or the workspace
-    remote = _requirement_remote(dep.spec) if dep.ecosystem == "pypi" else None
-    if remote and remote[0] in ("vcs-requirement", "url-requirement"):
+    # every reading of the line, so an editable after another option (`--pre -e git+https://...`) counts
+    remotes = _requirement_remotes(dep.spec) if dep.ecosystem == "pypi" else []
+    if any(kind in ("vcs-requirement", "url-requirement") for kind, _ in remotes):
         return ""
     if dep.ecosystem == "pypi" and re.search(r"@\s*file:", dep.spec, re.IGNORECASE):
         return ""                  # a local file or folder, not the index
@@ -141,21 +147,29 @@ def _purl(dep: DeclaredDep, version: str) -> str:
         if ":" in _npm_requested(dep) or "/" in _npm_requested(dep):
             return ""              # a file, a link, a repository, a URL or an alias: not this name on the registry
         # CycloneDX / package-url: scoped packages are %40scope/name
+        # every name segment percent-encoded (purl-spec): a `#` or `?` left as it is would start a subpath or the
+        # qualifiers, so `a#b` would name the package `a`
         if name.startswith("@") and "/" in name:
             scope, pkg = name[1:].split("/", 1)
-            base = f"pkg:npm/%40{scope.lower()}/{pkg.lower()}"     # the package-url rule for npm: lowercased
+            base = f"pkg:npm/%40{quote(scope.lower(), safe='')}/{quote(pkg.lower(), safe='')}"   # lowercased for npm
         else:
-            base = f"pkg:npm/{name.lower()}"
+            base = f"pkg:npm/{quote(name.lower(), safe='')}"
         return f"{base}@{_purl_version(version)}" if version else base
     if dep.ecosystem == "conda":
         # conda names are lowercase and keep `.` and `_` (`ruamel.yaml`, `typing_extensions`); a channel written as
         # `conda-forge::numpy` is kept as the `channel` qualifier, so the URL does not point at the default channel
-        n = dep.name.strip().lower()
-        base = f"pkg:conda/{n}@{_purl_version(version)}" if version else f"pkg:conda/{n}"
+        n = quote(dep.name.strip().lower(), safe="")
+        base =f"pkg:conda/{n}@{_purl_version(version)}" if version else f"pkg:conda/{n}"
         head = dep.spec.split("::", 1)[0].strip() if "::" in dep.spec else ""
-        return f"{base}?channel={quote(head, safe='')}" if head else base
-    # the package-url rule for PyPI: lowercased, `_` written as `-` (a `.` stays: `pkg:pypi/zope.interface`)
-    base = f"pkg:pypi/{dep.name.strip().lower().replace('_', '-')}"
+        # package-url's conda qualifiers, in key order: `build` (an exact build string pinned with the version) and
+        # `channel`
+        build = _conda_build_pin(dep)
+        qualifiers = ([f"build={quote(build[1], safe='')}"] if build else []) \
+            + ([f"channel={quote(head, safe='')}"] if head else [])
+        return f"{base}?{'&'.join(qualifiers)}" if qualifiers else base
+    # the package-url rule for PyPI (purl-spec types/pypi-definition.json, PEP 503): lowercased, and each run of `-`,
+    # `_` and `.` written as one `-` (`pkg:pypi/zope-interface`)
+    base = f"pkg:pypi/{quote(re.sub(r'[-_.]+', '-', dep.name.strip().lower()), safe='')}"
     return f"{base}@{_purl_version(pep440_normal(version))}" if version else base
 
 
@@ -178,25 +192,54 @@ def pep440_normal(version: str) -> str:
     (`01.0` is `1.0`), and every other spelling it accepts written its one way (`1.0alpha1` is `1.0a1`, `1.0c1` is
     `1.0rc1`, `1.0-1` and `1.0_post1` are `1.0.post1`, `1.0-dev` is `1.0.dev0`, `1.0+Ubuntu-1` is `1.0+ubuntu.1`).
     A version PEP 440 does not accept is kept as written, apart from its case, a `v` prefix and leading zeros."""
+    try:
+        return _pep440_normal(version)
+    except _NotAVersion:
+        return version.strip()
+
+
+class _NotAVersion(ValueError):
+    """A digit run longer than `_MAX_VERSION_DIGITS`: not a version."""
+
+
+# The longest digit run read as a number in a version: Python's default integer-string limit, fixed here so that the
+# SBOM does not depend on the interpreter's setting (`PYTHONINTMAXSTRDIGITS`)
+_MAX_VERSION_DIGITS = 4300
+
+
+def _number(digits: str) -> str:
+    """A run of ASCII digits without its leading zeros (`007` is `7`), read as text so that no interpreter limit
+    applies. A run longer than `_MAX_VERSION_DIGITS` is not a version. Only ASCII digits are read as a number: which
+    other characters are decimal digits depends on the Unicode version of the interpreter, so any other run is kept as
+    written."""
+    if len(digits) > _MAX_VERSION_DIGITS:
+        raise _NotAVersion(digits[:20])
+    if not (digits.isascii() and digits.isdigit()):
+        return digits
+    return digits.lstrip("0") or "0"
+
+
+def _pep440_normal(version: str) -> str:
     v = version.strip().lower()
     m = _PEP440_RE.fullmatch(v)
     if m is None:
-        v = v[1:] if v[:1] == "v" and v[1:2].isdigit() else v
-        m = re.match(r"([\d.]*)(.*)", v, re.S)
+        v = v[1:] if v[:1] == "v" and v[1:2].isascii() and v[1:2].isdigit() else v
+        m = re.match(r"([0-9.]*)(.*)", v, re.S)
         release, rest = m.group(1), m.group(2)
         if release:
-            release = ".".join(str(int(p)) if p.isdigit() else p for p in release.split("."))
+            release = ".".join(_number(p) if p.isdigit() else p for p in release.split("."))
         return release + rest
-    out = f"{int(m.group('epoch'))}!" if m.group("epoch") and int(m.group("epoch")) else ""
-    out += ".".join(str(int(p)) for p in m.group("release").split("."))
+    epoch = _number(m.group("epoch")) if m.group("epoch") else "0"
+    out = f"{epoch}!" if epoch != "0" else ""
+    out += ".".join(_number(p) for p in m.group("release").split("."))
     if m.group("pre"):
-        out += _PEP440_PRE[m.group("pre_l")] + str(int(m.group("pre_n") or 0))
+        out += _PEP440_PRE[m.group("pre_l")] + _number(m.group("pre_n") or "0")
     if m.group("post"):
-        out += ".post" + str(int(m.group("post_n1") or m.group("post_n2") or 0))
+        out += ".post" + _number(m.group("post_n1") or m.group("post_n2") or "0")
     if m.group("dev"):
-        out += ".dev" + str(int(m.group("dev_n") or 0))
+        out += ".dev" + _number(m.group("dev_n") or "0")
     if m.group("local"):
-        out += "+" + ".".join(str(int(p)) if p.isdigit() else p for p in re.split(r"[-_.]", m.group("local")))
+        out += "+" + ".".join(_number(p) if p.isdigit() else p for p in re.split(r"[-_.]", m.group("local")))
     return out
 
 
@@ -213,10 +256,32 @@ def _npm_requested(dep: DeclaredDep) -> str:
     return dep.spec[len(prefix):] if dep.spec.startswith(prefix) else ""
 
 
+# A conda item pinned to one version and one build: `python==3.11.5=h123_0` or `python=3.11.5=h123_0`. With a build
+# string given, conda's match specification reads the version in either spelling as that exact version. A version or
+# build holding a wildcard, an operator or a `|` is a range, and does not match.
+_CONDA_BUILD_PIN = re.compile(r"[A-Za-z0-9_.-]+\s*={1,2}\s*([0-9][0-9A-Za-z.+!_]*)\s*=\s*([A-Za-z0-9_.+]+)")
+
+
+def _conda_build_pin(dep: DeclaredDep) -> tuple[str, str] | None:
+    """(version, build) of a conda item pinned to both, else None."""
+    if dep.ecosystem != "conda":
+        return None
+    m = _CONDA_BUILD_PIN.fullmatch(dep.spec.split("::", 1)[-1].strip())
+    if m is None or m.group(1).endswith("."):
+        return None
+    return m.group(1), m.group(2)
+
+
 def _version_of(dep: DeclaredDep) -> str:
     if dep.ecosystem == "npm":
         return pinned_npm_version(_npm_requested(dep)) or ""
-    return pinned_pypi_version(dep.spec) or ""
+    build = _conda_build_pin(dep)
+    if build:
+        return build[0]
+    version = pinned_pypi_version(dep.spec) or ""
+    # the component's version is the one its package URL carries: PEP 440's normal form (`01.02` is `1.2`); the
+    # declared text stays in `spec`
+    return pep440_normal(version) if version and dep.ecosystem == "pypi" else version
 
 
 def _component(dep: DeclaredDep) -> SbomComponent:
@@ -306,6 +371,18 @@ def _build_sbom(target: Path | str,
     if unread:
         rep.unknown_fields.append("manifests of ecosystems this tool does not read: " + ", ".join(unread))
         rep.verdict = "INCOMPLETE"
+    walk = tree_files(target)
+    if walk.root_unlisted:
+        # the target folder itself could not be listed: nothing was read, which is not a tree that declares nothing
+        rep.unknown_fields.append(f"the target folder could not be listed ({walk.root_unlisted}), so no manifest was "
+                                  "read")
+        rep.verdict = "INCOMPLETE"
+    unlisted = walk.unlisted
+    if unlisted:
+        # a folder the run could not list (permissions) may hold manifests the inventory does not list
+        rep.unknown_fields.append("folders that could not be listed, so the manifests under them were NOT read: "
+                                  + ", ".join(f"{rel} ({why})" for rel, why in unlisted.items()))
+        rep.verdict = "INCOMPLETE"
     if errors:
         # Parse failures are coverage gaps. Recorded, not silent.
         rep.unknown_fields.append(
@@ -345,7 +422,8 @@ def to_cyclonedx(sbom_dict: dict, serial_number: str | None = None) -> dict:
             ref += f"~{refs[ref]}"     # a bom-ref names one component: a second listing at one place gets its own
         comp: dict = {
             "type": "library",
-            "bom-ref": ref.replace("\\", "/"),
+            # the manifest's path as the report writes it (`/` between folders): a `\` is part of a file's name
+            "bom-ref": ref,
             "name": name,
             "scope": "optional" if c.get("scope") == "optional" else "required",
             "properties": [
@@ -418,7 +496,8 @@ def to_cyclonedx(sbom_dict: dict, serial_number: str | None = None) -> dict:
 
 def verify_sbom(report_dict: dict, expected_root: str | None = None) -> tuple[bool, str]:
     """Verify an SBOM. Returns `(ok, status)` with the same four statuses as `verify_report`:
-    ATTESTED / UNVERIFIED / UNSIGNED / TAMPERED. A report of another kind is TAMPERED here."""
+    ATTESTED / UNVERIFIED / UNSIGNED / TAMPERED. A report of another kind is TAMPERED here. Raises ValueError, as
+    `verify_report` does, when `expected_root` is given but is not a str of 64 hex digits."""
     return verify_report(report_dict, expected_root=expected_root, expected_tool="ENTROVOUCH SBOM")
 
 

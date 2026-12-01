@@ -14,6 +14,7 @@ import pytest
 
 from entrovouch import sbom
 from entrovouch.no_egress_auditor import _JS_NET_CALL_RE, audit
+from _speed import SLOW
 
 
 def _write(root: Path, rel: str, body: str) -> Path:
@@ -126,17 +127,17 @@ def test_a_styled_template_with_type_arguments_is_no_finding(tmp_path):
 def test_destructuring_fetch_is_read_and_stays_linear():
     assert _JS_NET_CALL_RE.search("const {fetch: f} = globalThis") and _JS_NET_CALL_RE.search("let {x, fetch} = self;")
     assert not _JS_NET_CALL_RE.search("const {fetch} = obj") and not _JS_NET_CALL_RE.search("const {a} = window; fetch")
-    start = time.perf_counter()
+    start = time.process_time()
     _JS_NET_CALL_RE.search("x = {" + "fetch " * 80_000)
-    assert time.perf_counter() - start < 2.0
+    assert time.process_time() - start < 2.0 * SLOW
 
 
 def test_prose_before_an_address_stays_linear(tmp_path):
     _write(tmp_path, "index.html", '<html><body><script>\nvar note = "' + "a" * 20_000 + ' https://example.com/x";\n'
                                    "</script></body></html>\n")
-    start = time.perf_counter()
+    start = time.process_time()
     audit(tmp_path, label="t")
-    assert time.perf_counter() - start < 10.0
+    assert time.process_time() - start < 10.0 * SLOW
 
 
 # ---------------------------------------------------------------- copies to this machine
@@ -334,7 +335,8 @@ def test_a_quote_reference_does_not_change_a_tag(tmp_path):
 
 # ---------------------------------------------------------------- package URL names
 @pytest.mark.parametrize("requirement, purl", [
-    ("zope.interface==6.1", "pkg:pypi/zope.interface@6.1"),
+    ("zope.interface==6.1", "pkg:pypi/zope-interface@6.1"),
+    ("My.PyPI_.--._Package==1.0", "pkg:pypi/my-pypi-package@1.0"),
     ("Typing_Extensions==4.12.2", "pkg:pypi/typing-extensions@4.12.2"),
     ("requests==2.31.0", "pkg:pypi/requests@2.31.0"),
 ])

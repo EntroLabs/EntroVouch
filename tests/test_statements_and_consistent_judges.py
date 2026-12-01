@@ -21,6 +21,7 @@ import pytest
 from entrovouch import attestation, cbom, key_provenance
 from entrovouch.no_egress_auditor import _compose_pulled_images, audit
 from entrovouch.signer import MerkleSigner
+from _speed import SLOW
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -268,9 +269,9 @@ def test_the_compose_scan_is_linear_and_keeps_its_answers():
     sample = ("services:\n  web:\n    image: nginx\n    ports: [80]\n  app:\n    build: .\n    image: me/app\n"
               "  db:\n    image: postgres:16\n  x: {image: redis}\n").splitlines()
     assert _compose_pulled_images(sample) == {2: "nginx", 8: "postgres:16", 9: "redis"}
-    start = time.perf_counter()
+    start = time.process_time()
     _compose_pulled_images(["services:"] + ["  image: nginx"] * 40000)
-    assert time.perf_counter() - start < 5
+    assert time.process_time() - start < 5 * SLOW
 
 
 # ---------------------------------------------------------------- task f-strings and computed module names

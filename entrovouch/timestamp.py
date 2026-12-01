@@ -149,7 +149,9 @@ def build_request(digest: bytes, *, nonce: int | None = None,
         _der_int(1),                 # version v1
         message_imprint,
         _der_int(nonce),
-        _der_bool(cert_req),
+        # `certReq BOOLEAN DEFAULT FALSE` (RFC 3161 section 2.4.1): DER leaves out a field equal to its default
+        # (X.690 section 11.5), so FALSE is written by writing nothing
+        _der_bool(True) if cert_req else b"",
     )
     return req, nonce
 
@@ -261,14 +263,44 @@ def _is_bare_token(token: bytes) -> bool:
     return bool(inner) and len(inner) == 2 and inner[0][0] == 0x06 and inner[1][0] == 0xA0
 
 
+def _response_status(token: bytes) -> int | None:
+    """The PKIStatus of a TimeStampResp (0 granted, 1 grantedWithMods, 2 rejection, 3 waiting, 4 revocationWarning,
+    5 revocationNotification), or None when the file is not a response with a readable status (a bare token)."""
+    top = _der_children(token, 0, len(token)) or []
+    if len(top) != 1 or top[0][0] != 0x30:
+        return None
+    resp = _der_children(token, top[0][1], top[0][2]) or []
+    if not resp or resp[0][0] != 0x30:
+        return None
+    info = _der_children(token, resp[0][1], resp[0][2]) or []
+    if not info or info[0][0] != 0x02 or info[0][2] == info[0][1]:
+        return None
+    return int.from_bytes(token[info[0][1]:info[0][2]], "big", signed=True)
+
+
+def _is_sha256_algorithm(token: bytes, alg: tuple[int, int, int]) -> bool:
+    """An imprint's AlgorithmIdentifier names id-sha256 (parameters absent or NULL, RFC 5754 section 2): the imprint
+    must match the request, which names SHA-256 (RFC 3161 sections 2.2 and 2.4.2)."""
+    if alg[0] != 0x30:
+        return False
+    parts = _der_children(token, alg[1], alg[2])
+    if not parts or token[parts[0][1] - 2:parts[0][2]] != _der_oid(_OID_SHA256):
+        return False
+    return len(parts) == 1 or (len(parts) == 2 and token[parts[1][1] - 2:parts[1][2]] == b"\x05\x00")
+
+
 def _signed_imprint(token: bytes) -> bytes | None:
-    """The messageImprint digest of the TSTInfo the token's signature covers, or None when there is none."""
+    """The messageImprint digest of the TSTInfo the token's signature covers, or None when there is none. An imprint
+    over another hash algorithm gives b"" (matches no digest): the request names SHA-256, and RFC 3161 section 2.4.2
+    has the token's imprint equal the request's, algorithm included."""
     fields = _signed_tst_fields(token)
     if not fields or len(fields) < 3 or fields[2][0] != 0x30:
         return None
     imprint = _der_children(token, fields[2][1], fields[2][2])
     if not imprint or len(imprint) != 2 or imprint[1][0] != 0x04:
         return None
+    if not _is_sha256_algorithm(token, imprint[0]):
+        return b""
     return token[imprint[1][1]:imprint[1][2]]
 
 
@@ -290,7 +322,7 @@ def _tst_fields(token: bytes, kids, digest: bytes):
         return _NO_TST
     imprint = _der_children(token, kids[2][1], kids[2][2])
     if not imprint or len(imprint) != 2 or imprint[0][0] != 0x30 or imprint[1][0] != 0x04 \
-            or token[imprint[1][1]:imprint[1][2]] != digest:
+            or token[imprint[1][1]:imprint[1][2]] != digest or not _is_sha256_algorithm(token, imprint[0]):
         return _NO_TST
     rest = kids[5:]
     if rest and rest[0][0] == 0x30:                  # accuracy
@@ -322,6 +354,10 @@ def token_contains_digest(token: bytes, digest: bytes) -> bool:
     if len(digest) != 32:
         raise ValueError("expected a 32-byte SHA-256 digest")
     if not _is_der_sequence(token) or _is_timestamp_request(token):
+        return False
+    if _response_status(token) not in (None, 0, 1):
+        # a response that is not granted carries no token that counts (RFC 3161 section 2.4.2: with any other status
+        # a TimeStampToken MUST NOT be present), whatever bytes it holds
         return False
     signed = _signed_imprint(token)
     if signed is not None:
@@ -373,9 +409,19 @@ def main(argv: list[str] | None = None) -> int:
         if clash and ("reads" in clash or "is a folder" in clash):   # a missing folder is named when written
             print(clash, file=sys.stderr)       # a report converted onto itself would be destroyed
             return 2
+    if args.report.is_dir():
+        print(f"error: {args.report} is a folder, not a report", file=sys.stderr)
+        return 2
     if not args.report.is_file():
         print(f"error: no such report: {args.report}", file=sys.stderr)
         return 2
+    if args.cmd == "check":
+        if args.token.is_dir():
+            print(f"error: the token {args.token} is a folder, not a timestamp response", file=sys.stderr)
+            return 2
+        if not args.token.is_file():
+            print(f"error: no such token: {args.token}", file=sys.stderr)
+            return 2
 
     raw = args.report.read_bytes()
     parsed = None
@@ -432,13 +478,26 @@ def main(argv: list[str] | None = None) -> int:
         print(f'       --data-binary @{args.out} <tsa-url> -o resp.tsr')
         return 0
 
-    token = args.token.read_bytes()
+    try:
+        token = args.token.read_bytes()
+    except OSError as exc:
+        print(f"error: could not read the token {args.token}: {exc.strerror or exc}", file=sys.stderr)
+        return 2
     if _is_timestamp_request(token):
         print(f"report digest    : {digest.hex()}")
         print(f"token            : {args.token} ({len(token)} bytes)")
         print()
         print("This file is a timestamp REQUEST (what `request` writes), not the response a Timestamp")
         print("Authority sends back. A request holds the report's digest, so it proves nothing about time.")
+        return 1
+    status = _response_status(token)
+    if status not in (None, 0, 1):
+        print(f"report digest    : {digest.hex()}")
+        print(f"token            : {args.token} ({len(token)} bytes)")
+        print(f"response status  : {status}")
+        print()
+        print("The Timestamp Authority did not grant this request (status 0 or 1 is a grant). A response with")
+        print("any other status carries no timestamp (RFC 3161 section 2.4.2), whatever else it holds.")
         return 1
     ok = token_contains_digest(token, digest)
     print(f"report digest    : {digest.hex()}")
@@ -471,6 +530,10 @@ def main(argv: list[str] | None = None) -> int:
     if not _is_der_sequence(token):
         print("This file is not a timestamp response (not one DER structure of its own length). It may be")
         print("truncated, or not a token at all.")
+        return 1
+    if _signed_imprint(token) == b"":
+        print("This token's imprint is over a hash algorithm other than SHA-256, which `request` asks for.")
+        print("An imprint must match the request, algorithm included (RFC 3161 section 2.4.2).")
         return 1
     print("This token does NOT carry this report's digest. It belongs to a")
     print("different document, or it is truncated.")

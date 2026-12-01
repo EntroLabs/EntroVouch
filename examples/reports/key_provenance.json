@@ -1,6 +1,6 @@
 {
   "tool": "ENTROVOUCH key-provenance detector",
-  "tool_version": "1.1.5",
+  "tool_version": "1.1.6",
   "target": "entrovouch/examples/sample_service",
   "files_scanned": 8,
   "findings": [
@@ -9,14 +9,16 @@
       "line": 34,
       "kind": "literal-key",
       "detail": "WEBHOOK_SIGNING_KEY is assigned a literal in source",
-      "verdict": "REVIEW"
+      "verdict": "REVIEW",
+      "cryptographic_key": false
     },
     {
       "file": "tokens.py",
       "line": 38,
       "kind": "derived-from-constant",
       "detail": "hmac.new() keyed by key is WEBHOOK_SIGNING_KEY, a module-level literal - reproducible by anyone holding the source; proves integrity, NOT origin",
-      "verdict": "REVIEW"
+      "verdict": "REVIEW",
+      "cryptographic_key": true
     }
   ],
   "files_not_parsed": [],
@@ -29,6 +31,6 @@
     "symbolic_links": 0
   },
   "verdict": "REVIEW",
-  "content_hash": "5a956f1602d051a284eb6bb6b7a3bae52ed4347c1dab21aaeb0de5c1a8e682c2",
-  "scope_statement": "Detects key material that originates in the source tree rather than in secret storage: string/bytes literals (directly or through a hex, base64 or repeat transform) bound to key-shaped names (plainly, with a type annotation, as a dataclass field default, as an attribute or configuration entry such as app.config['SECRET_KEY'], in a tuple of names, with :=, or with setattr) or to default arguments of functions and lambdas (a name bound by a for loop is not read), literal keys handed to MAC, KDF, cipher, token and JWT constructors or passed as a key-shaped keyword argument or dictionary value, a literal default for an environment variable with a key-shaped name or a literal it is set to, string literals with the published shape of a provider credential, MAC/KDF keys derived by hashing a literal, a module-level constant or a function parameter (a key hashed from an argument is exactly as secret as the least secret value any call site passes, which source cannot show), private-key files, PEM private-key armour holding a key body in any text file in the tree, this package's own signing-key files, and secrets assigned in .env and configuration files (JSON read as JSON). Static and name-based, so it is neither complete nor authoritative: a key read from a file outside the tree, an environment variable or a KMS is invisible to it (correctly), a secret assigned to an unconventionally-named variable is missed, and a password written inside a connection URL is not detected. Every finding is REVIEW, never a verdict: whether publicly-derivable key material is a defect depends on who receives the artifact, which is not knowable from source. NOTHING-FOUND means nothing came to this tool's attention in the files it read, and what it did not read (skipped directories, files over 16 MiB, what compressed archives hold, symbolic links) is listed in not_scanned; a Python file that would not parse, or JSON nested too deeply to read, is listed in files_not_parsed and makes the verdict REVIEW; NOT-ANALYSED means no file was read, or only archives this tool could not open."
+  "content_hash": "c516111f81ef8f8f19db5bb13f61ce62aed440614a0342c7f2a1f43c31d65df0",
+  "scope_statement": "Detects key material that originates in the source tree rather than in secret storage: string/bytes literals (directly or through a hex, base64 or repeat transform) bound to key-shaped names (plainly, with a type annotation, as a dataclass field default, as an attribute or configuration entry such as app.config['SECRET_KEY'], in a tuple of names, with :=, or with setattr) or to default arguments of functions and lambdas (a name bound by a for loop is not read), literal keys handed to MAC, KDF, cipher, token and JWT constructors or passed as a key-shaped keyword argument or dictionary value, a literal default for an environment variable with a key-shaped name or a literal it is set to, string literals with the published shape of a provider credential, MAC/KDF keys derived by hashing a literal, a module-level constant or a function parameter (a key hashed from an argument is exactly as secret as the least secret value any call site passes, which source cannot show), private-key files, PEM private-key armour holding a key body in any text file in the tree, this package's own signing-key files, and secrets assigned in .env and configuration files (JSON read as JSON). Static and name-based, so it is neither complete nor authoritative: a key read from a file outside the tree, an environment variable or a KMS is invisible to it (correctly), a secret assigned to an unconventionally-named variable is missed, in Python a name that is only key or token is not a key name (a value under it with a provider credential's published shape is still reported), and a password written inside a connection URL is not detected. Every finding is REVIEW, never a verdict: whether publicly-derivable key material is a defect depends on who receives the artifact, which is not knowable from source. It reads the files of the tree as they stand and not git history (.git is a skipped directory), so a key committed and removed in a later commit, or held only on another branch, is not reported. NOTHING-FOUND means nothing came to this tool's attention in the files it read, and what it did not read (skipped directories, files over 16 MiB, archives it could not open or read to the end, symbolic links) is listed in not_scanned; inside an archive only private-key armour is searched, so a secret assigned in an archived .env, configuration or Python file is not read and the archive is not listed for it; an archive not read to the end (past a size or depth limit, not opened, or too large to read) makes the verdict REVIEW; a Python file that would not parse, or a JSON file that holds text the parser refuses (a comment, a trailing comma, a cut-off file) or nests too deeply to read, is listed in files_not_parsed and makes the verdict REVIEW; NOT-ANALYSED means no file was read, or only archives this tool could not open."
 }

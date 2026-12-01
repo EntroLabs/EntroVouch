@@ -22,6 +22,7 @@ from entrovouch.no_egress_auditor import (
 )
 from entrovouch.signer import MerkleSigner, SignerError
 from entrovouch.timestamp import _der_int, _der_octet, _der_seq, report_digest
+from _speed import SLOW
 
 REPO = Path(__file__).resolve().parents[1]
 PY2 = 'import hashlib\nfrom Crypto.Cipher import DES\nprint "legacy"\nh = hashlib.md5("x")\nSIGNING_KEY = "4f2a9c1e7b3d5f60"\n'
@@ -161,9 +162,9 @@ def test_a_junction_loop_is_counted_and_not_followed(tmp_path):
     _junction(proj / "loop", proj)
     _junction(proj / "sub" / "up", proj)
     _junction(proj / "out", tmp_path / "outside")
-    start = time.monotonic()
+    start = time.process_time()
     walk = tree_files(proj)
-    assert time.monotonic() - start < 10
+    assert time.process_time() - start < 10 * SLOW
     assert [r for r, _ in walk.files] == ["a.py"] and walk.symlinks == 3
     rep = audit(proj, label="t")
     assert (rep.verdict, rep.files_scanned, rep.files_not_read) == ("CLEAN", 1, 3)
@@ -294,9 +295,9 @@ def test_blank_lines_do_not_make_the_armour_search_slow(tmp_path):
     import re
     armour = re.compile(r"-----BEGIN (?:RSA )?PRIVATE KEY-----")
     text = "-----BEGIN RSA PRIVATE KEY-----\n" + " + KEYBODY\n" + "\n" * 40000
-    start = time.monotonic()
+    start = time.process_time()
     assert armour_with_key(text, armour) is None
-    assert time.monotonic() - start < 2
+    assert time.process_time() - start < 2 * SLOW
     joined = 'KEYBODY = "' + "A" * 64 + '"\nx = "-----BEGIN RSA PRIVATE KEY-----\\n" + KEYBODY\n'
     assert armour_with_key(joined, armour) is not None
 

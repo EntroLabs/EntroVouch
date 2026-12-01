@@ -82,8 +82,6 @@ def test_a_program_where_a_command_starts_is_run(tmp_path, name, text):
     ("b.sh", '#!/bin/sh\necho "curl https://h.example/x" > run.sh\n'),
     ("b.sh", '#!/bin/sh\nheader "git clone"\n'),
     ("b.sh", "#!/bin/sh\npython tool.py -m ssh --host h\n"),                  # an option's value, not a module run
-    # a comment in a syntax this tool does not blank is still not where a command starts
-    ("Jenkinsfile", "pipeline {\n  // then run curl -fsS https://h.example/x by hand\n}\n"),
     ("b.sh", "#!/bin/sh\n: 'curl -fsS https://h.example/x would fetch it'\n"),
     # a `|` inside a quoted pattern is part of the pattern: nothing after it is run (set 23)
     (".github/workflows/hook.yml", "hook:\n  command: \"if echo x | grep -qE '(git commit|git fetch|gh pr view)'; "

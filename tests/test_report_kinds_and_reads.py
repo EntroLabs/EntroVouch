@@ -19,6 +19,7 @@ from entrovouch.no_egress_auditor import (
 )
 from entrovouch.signer import MerkleSigner
 from entrovouch.timestamp import _der_int, _der_octet, _der_seq, report_digest
+from _speed import SLOW
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -249,9 +250,9 @@ def test_stale_temporary_copies_are_matched_by_shape_not_by_pattern(tmp_path):
 def test_json_line_numbers_stay_fast_on_a_large_file(tmp_path):
     entries = ",\n".join(f'  "e{i}": {{"password": "Zq8vK2mN4pR7sT1w"}}' for i in range(6000))
     _write(tmp_path, "settings.json", "{\n" + entries + "\n}\n")
-    start = time.monotonic()
+    start = time.process_time()
     rep = key_provenance.scan_key_provenance(tmp_path, label="t")
-    assert time.monotonic() - start < 10
+    assert time.process_time() - start < 10 * SLOW
     assert sorted(f["line"] for f in rep.findings) == list(range(2, 6002))
 
 

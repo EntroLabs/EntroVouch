@@ -20,6 +20,7 @@ the indictment.
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -94,12 +95,15 @@ def test_the_only_egress_in_this_repo_is_the_deliberate_fixture():
     # Two places hold code that reaches for the network on purpose: the demo tree, and the small
     # programs the runtime check runs against a closed loopback port. Both are named here.
     # A third place is named for a different reason: the pipeline file installs the test tools,
-    # which is a command that reaches the network. Only that command is allowed there.
+    # which is a command that reaches the network, and it uses GitHub's checkout and setup-python actions, which the
+    # CI service fetches. Only those are allowed there.
     rows = [line for line in r.stdout.splitlines() if line.startswith("| `")]
     pipeline = [line for line in rows if line.startswith("| `.github/workflows/")]
-    assert pipeline and all("pip install" in line for line in pipeline), (
-        "the pipeline file may install the test tools and do nothing else on the network: "
-        + " || ".join(pipeline))
+    assert pipeline and any("pip install" in line for line in pipeline) and all(
+        "pip install" in line or ("declared-remote-source" in line and re.search(
+            r"\| uses: actions/(?:checkout|setup-python)@[0-9a-f]{40}:", line)) for line in pipeline), (
+        "the pipeline file may install the test tools, use the pinned checkout and setup-python actions, and do "
+        "nothing else on the network: " + " || ".join(pipeline))
     # A fourth: the one test helper that makes Windows junctions, through `_winapi`. Only that import is allowed there.
     junction = [line for line in rows if line.startswith("| `tests/_junction.py`")]
     assert junction and all("native-call" in line and "_winapi" in line for line in junction), (

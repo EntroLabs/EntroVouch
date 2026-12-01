@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 URL = "https://e.example/x"
 
@@ -64,17 +65,17 @@ def test_a_trees_own_queue_anywhere_keeps_no_container_exemption(tmp_path, shado
 @pytest.mark.parametrize("depth", [24])
 def test_nested_lists_are_read_in_linear_time(tmp_path, depth):
     lines = "".join(f"A{i} = [A{i + 1}[0], A{i + 1}[0]]\n" for i in range(depth)) + f"A{depth} = [1]\n"
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, "import queue\n" + lines + f"A0[0].append(1)\nq = queue.Queue()\nq.get('{URL}')\n")
-    assert time.perf_counter() - start < 10
+    assert time.process_time() - start < 10 * SLOW
 
 
 def test_many_reads_of_one_table_are_read_in_linear_time(tmp_path):
     table = "CONF = {" + ", ".join(f"'k{i}': {i}" for i in range(4000)) + "}\n"
     reads = "".join(f"x{i} = CONF['k{i}']\n" for i in range(4000))
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, table + reads)
-    assert time.perf_counter() - start < 15
+    assert time.process_time() - start < 15 * SLOW
 
 
 # ---------------------------------------------------------------- timeout's DURATION and `--`

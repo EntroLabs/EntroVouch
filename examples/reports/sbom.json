@@ -1,8 +1,8 @@
 {
   "tool": "ENTROVOUCH SBOM",
-  "tool_version": "1.1.5",
+  "tool_version": "1.1.6",
   "target": "entrovouch/examples/sample_service",
-  "scanned_at_utc": "2026-10-28T09:35:33.951525+00:00",
+  "scanned_at_utc": "2026-11-30T01:32:01.511842+00:00",
   "files_scanned": 1,
   "verdict": "DECLARED",
   "components": [
@@ -42,8 +42,8 @@
     }
   ],
   "subject_digest": "899cdc1ae105d7e57072041b1e0d3b38096d7470e01d6c500ff4621e8b1fbdc5",
-  "findings_digest": "71ff00b9a717eaa14131cf0de1424557c8a77a04d211e757cc2c9245d789ca5e",
-  "content_hash": "271436375d413b518fc3529a44fae4ffbc48eea625be682f1a5fb56f97c37571",
+  "findings_digest": "7f21656608b2415b4c81cdc1822bf4970378be8fd4b5031616682a4d470a2c1e",
+  "content_hash": "2931174b331de84817e2f9b6161da608c9f2e1a1a83d285864762281e987e2d5",
   "integrity_tag": "",
   "signature": null,
   "signature_algorithm": "UNSIGNED - content hash only, origin NOT attested",

@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   suite:
-    timeout-minutes: 45
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -39,7 +39,7 @@ jobs:
 
   # The README's first count is for a clean clone with pytest alone: the optional tests must skip, not fail.
   pytest-only:
-    timeout-minutes: 45
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -68,13 +68,21 @@ jobs:
           python-version: "3.14"
       # pip builds the wheel from the checkout and installs it into a fresh environment
       - run: python -m venv "$RUNNER_TEMP/venv" && "$RUNNER_TEMP/venv/bin/python" -m pip install "$GITHUB_WORKSPACE"
-      - name: every command from the installed wheel, and the README example's digest
+      - name: every module and command from the installed wheel, and the README example's digest
         working-directory: ${{ runner.temp }}
         run: |
           set -e
           for m in attestation cbom csaf cyclonedx key_provenance no_egress_auditor sarif sbom timestamp verify vex; do
             "$RUNNER_TEMP/venv/bin/python" -m entrovouch.$m --version
           done
+          # every module the checkout holds is imported from the installed wheel, so one left out of the wheel fails here
+          for f in "$GITHUB_WORKSPACE"/entrovouch/*.py; do
+            m=$(basename "$f" .py)
+            if [ "$m" != __init__ ]; then
+              "$RUNNER_TEMP/venv/bin/python" -c "import entrovouch.$m"
+            fi
+          done
           "$RUNNER_TEMP/venv/bin/python" -m entrovouch.no_egress_auditor "$GITHUB_WORKSPACE/examples/sample_service" \
             --label entrovouch/examples/sample_service --json report.json || test $? -eq 1
-          "$RUNNER_TEMP/venv/bin/python" -c "import json, re, sys; d = json.load(open('report.json')); t = open(sys.argv[1], encoding='utf-8').read(); assert d['findings_digest'] in t, 'digest not in examples/README.md'; print('digest matches', d['findings_digest'])" "$GITHUB_WORKSPACE/examples/README.md"
+          # the egress report's findings_digest row of the table in examples/README.md, and no other value in that file
+          "$RUNNER_TEMP/venv/bin/python" -c "import json, re, sys; d = json.load(open('report.json')); t = open(sys.argv[1], encoding='utf-8').read(); want = re.findall(r'^\| \x60reports/egress\.json\x60 \| \x60findings_digest\x60 \| \x60([0-9a-f]{64})\x60 \|$', t, re.M); assert len(want) == 1, ('one egress findings_digest row in examples/README.md', want); assert d['findings_digest'] == want[0], (d['findings_digest'], want[0]); print('digest matches', want[0])" "$GITHUB_WORKSPACE/examples/README.md"

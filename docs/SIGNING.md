@@ -11,6 +11,30 @@ stateful hash-based keys to live in a hardware module and never be exported; thi
 A signature has one accepted encoding: integer index and height, 64 lower-case hex digits per value, and no extra
 fields. Anything else is `TAMPERED`.
 
+## Making a key, signing and checking
+
+`python -m entrovouch.no_egress_auditor --init-key PATH` makes a new key at PATH and prints its public root. It
+refuses a file that already exists. Keep PATH secret and publish only the root. `no_egress_auditor`, `cbom` and
+`sbom` sign with `--key PATH`; `key_provenance` reports are not signed. From the repository's root, with a throwaway
+key:
+
+```bash
+python -m entrovouch.no_egress_auditor --init-key my.key
+#   public root (publish this): <64 hex digits>, exit 0
+python -m entrovouch.no_egress_auditor examples/sample_service --key my.key --json egress.json   # exit 1: findings
+python -m entrovouch.verify egress.json --root <that root>          # ATTESTED, exit 0
+python -m entrovouch.verify egress.json                             # UNVERIFIED (no root pinned), exit 1
+python -m entrovouch.cbom examples/sample_service --key my.key --json cbom.json   # exit 1
+python -m entrovouch.verify cbom.json --root <that root>            # ATTESTED, exit 0
+python -m entrovouch.sbom examples/sample_service --key my.key --json sbom.json   # exit 0
+python -m entrovouch.verify sbom.json --root <that root>            # ATTESTED, exit 0
+python -m entrovouch.attestation egress.json --out statement.json
+python -m entrovouch.verify statement.json --root <that root>       # in-toto Statement, ATTESTED, exit 0
+```
+
+The folder then holds `my.key` and an empty `my.key.lock`, and the Statement verifies under the root of the report
+it carries.
+
 ## The key is stateful
 
 Each leaf signs once. A copy of the key file that falls behind (a restored backup, a second machine, a CI runner with
@@ -18,6 +42,10 @@ its own copy) will sign with leaves another copy already used, and nothing in a 
 that signs.
 
 - A key file with a second name (a hard link) is refused, because two names could sign with one leaf.
+- Signing leaves an empty file beside the key, named as the key file with `.lock` after it. It is what two signers
+  wait on, so that one leaf is never used twice; it holds nothing secret and may stay where it is.
+- A key file is read strictly: a member given twice, a NaN, or a seed, height or next index outside what `--init-key`
+  writes is refused (exit 2) and nothing is signed.
 - Temporary copies of the key left by a signer that was killed mid-write are removed the next time the key signs.
 - Before a restored or copied key signs again, run
   `python -m entrovouch.no_egress_auditor --key PATH --advance-key N`, with `N` at least the number of signatures the
@@ -28,18 +56,37 @@ that signs.
 `integrity_tag` is always empty and sits outside the signed body: removing or emptying it changes nothing, and
 any other value gives `TAMPERED`.
 
-With the root pinned, a signature shows that the report came from the holder of that key and that its bytes are
-unchanged. It says nothing about whether the verdict is correct. The algorithm name and the public root are inside
+With the root pinned, a signature shows that the report came from the holder of that key and that its content is
+unchanged. The signature covers a canonical form of the report (defined below), not the
+file's bytes: re-indenting the JSON, reordering its keys, writing a character as a `\u` escape, changing line
+endings, or adding an empty `unlisted_programs` list to a report that had none leaves it `ATTESTED`. Any change to a
+value gives `TAMPERED`. It says nothing about whether the verdict is correct. The algorithm name and the public root are inside
 the signed bytes, so editing either gives `TAMPERED`.
 
+The signed bytes are the report as a JSON object without its `signature`, `content_hash` and `integrity_tag`
+members, and without `unlisted_programs` when that list is empty, written with no whitespace between tokens and the
+members of every object in order of their names compared by Unicode code point. Every character of a string outside
+the range from space to `~` is written as a `\u` escape of four lower-case hex digits, a character above U+FFFF as its
+UTF-16 surrogate pair (U+1F600 as `\ud83d\ude00`), except that backspace, form feed, line feed, carriage return and tab are
+written `\b`, `\f`, `\n`, `\r` and `\t`; `"` and `\` are written `\"` and `\\`, and `/` is not escaped. An integer is
+written in decimal. A number with a fraction or an exponent is written as Python's `repr` writes that double: the
+shortest digits that read back to it, with an exponent such as `e+16` or `e-07` outside the range Python prints in
+plain form, and `1.0` and `-0.0` as written. The result is ASCII and is signed as its bytes. This is the output of
+Python's `json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False)`. It is not
+RFC 8785 (the JSON Canonicalization Scheme), and no conformance to it is claimed.
+
 The root is 64 hex digits, in either case, with surrounding whitespace ignored; anything else is refused with exit 2.
+In Python, `verify_report`, `verify_cbom`, `verify_sbom` and `verify_statement` raise `ValueError` for such a root,
+whatever the report holds; `verify_signature` and `verify_any` raise it for a root that is not a str, and return
+`False` for a str that is not a root.
 
 `verify_report` returns `ok` as `True` for `ATTESTED` only; `UNSIGNED` and `UNVERIFIED` are `False`. `TAMPERED` covers:
 
 - a body changed after signing;
 - a signature from a key other than the root you pinned;
 - a body naming a different signer than its signature;
-- a removed signature;
+- a removed signature whose report still claims one (a report with its signature fields removed and its hash
+  recomputed is `UNSIGNED`, also never `ok`);
 - an `integrity_tag` that is not empty;
 - a report of another kind, such as a CBOM handed to the no-egress verifier.
 
@@ -98,9 +145,20 @@ note: origin, tree size and root, then a signature line.
   stored tiles equals the root computed from the last checkpoint's tree and those entries. If an append raises, read
   the log's state before retrying: where a platform reports an error after the new checkpoint is in place, the
   append has happened. It never rewrites or removes a
-  file a checkpoint covers, and it leaves older partial tiles in place. An append that stops before signing can
-  leave files no checkpoint covers, including a full tile; readers take the file named for the size they read
-  before a full one, and the next append that writes the same name replaces it.
+  file a checkpoint covers, and it leaves older partial tiles in place, as C2SP tlog-tiles requires. An append that
+  raises before signing (the key has no leaf left, a refused check) takes away the tiles and bundles it wrote, so the
+  directory is the last checkpoint's again. A process stopped outright before signing can leave files that hold a
+  position past the signed checkpoint, a full tile among them. tlog-tiles names are immutable and its clients may read
+  a full tile in place of a partial one, so such files must not be served: `verify_log_dir` refuses a directory that
+  holds them, and the next append takes them away before it writes. An append looks for them in the folders on the
+  path to the checkpoint's own tile, at that index and after it, and at each index after that tile in turn while one
+  is there, so a run of them into an index with more digit groups (`x001/x000/000` after `x999/999`) is found; it does
+  not walk the whole log, so a file put anywhere else past the checkpoint by other means is refused by
+  `verify_log_dir` and has to be removed by hand.
+  `verify_log_dir` also refuses a file under a partial tile's folder whose name is not a width of 1 to 255. Publish
+  the directory only after `verify_log_dir` passes on it. The directory also holds `checkpoint.lock`, an empty file
+  that appending locks so that two appends never interleave. It is not part of the log: publishing it or leaving it
+  out changes nothing a verifier reads.
 - **What a buyer checks, offline.** Pin the log's origin and verifier key through a channel you trust, as you pin the
   report root. Check the report itself with `python -m entrovouch.verify` (or `verify_report`): it is intact and signed
   under the report root you pin. `proof_bundle(index)` gives the signed checkpoint, the entry and an inclusion proof.

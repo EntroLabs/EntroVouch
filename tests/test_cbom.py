@@ -3,6 +3,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from entrovouch.cbom import build_cbom, verify_cbom, render_markdown  # noqa: E402
 
@@ -41,11 +43,12 @@ def test_pq_signature_tokens_detected(tmp_path):
            'class MerkleConsentAuthority: pass\n'
            'ALG = "ML-DSA-65"\n')
     rep = build_cbom(tmp_path)
-    assert rep.verdict == "NOTHING-VULNERABLE-FOUND"
-    prims = _prims(rep)
-    assert any("Lamport" in p for p in prims)
-    assert any("Merkle" in p or "XMSS" in p for p in prims)
-    assert any("ML-DSA" in p for p in prims)
+    # Lamport and an unnamed Merkle signature are not NIST schemes: a person decides (REVIEW); ML-DSA is SAFE
+    assert rep.verdict == "REVIEW-NEEDED"
+    got = {(c["primitive"], c["quantum"]) for c in rep.components}
+    assert any("Lamport" in p and q == "REVIEW" for p, q in got)
+    assert any("Merkle" in p and q == "REVIEW" for p, q in got)
+    assert ("ML-DSA (FIPS 204)", "SAFE") in got
 
 
 # --- quantum-vulnerable public-key crypto = MIGRATION-NEEDED ----------------------------------------
@@ -89,7 +92,7 @@ def test_hashlib_new_string_algo(tmp_path):
     _write(tmp_path, "n.py", "import hashlib\nh = hashlib.new('sha256')\n")
     rep = build_cbom(tmp_path)
     assert "SHA-256" in _prims(rep)
-    assert rep.verdict == "NOTHING-VULNERABLE-FOUND"   # sha256 is GROVER-REDUCED, not vulnerable
+    assert rep.verdict == "NOTHING-VULNERABLE-FOUND"   # sha256 is SAFE (NIST IR 8547 Table 8), not vulnerable
 
 
 # --- the discipline: prose that NAMES an algorithm must not fire ------------------------------------
@@ -160,3 +163,46 @@ def test_skip_dirs_ignored(tmp_path):
 def test_empty_dir_no_components(tmp_path):
     rep = build_cbom(tmp_path)
     assert rep.components == [] and rep.verdict == "NOT-ANALYSED"
+
+
+# --- the post-quantum status follows NIST IR 8547 (final, October 2026) -----------------------------
+@pytest.mark.parametrize("src, primitive, status", [
+    # sec. 4.1.3, Tables 6 and 8: 128 bits of classical security or more is at least Category 1, no transition
+    ("import hashlib\nhashlib.sha256(b'x')\n", "SHA-256", "SAFE"),
+    ("import hashlib\nhashlib.sha3_256(b'x')\n", "SHA3-256", "SAFE"),
+    ("import hashlib\nhashlib.shake_128(b'x')\n", "SHAKE128", "SAFE"),
+    ("import hashlib\nhashlib.sha512(b'x')\n", "SHA-512", "SAFE"),
+    ("from Crypto.Cipher import AES\n", "AES", "SAFE"),
+    ("MODE = 'aes-128-gcm'\n", "AES-128", "SAFE"),
+    # Table 8: the 112-bit level, disallowed in 2030
+    ("import hashlib\nhashlib.sha224(b'x')\n", "SHA-224", "112-BIT"),
+    ("import hashlib\nhashlib.sha3_224(b'x')\n", "SHA3-224", "112-BIT"),
+    # secs. 2.1.1 and 2.1.2: FN-DSA and HQC are not final standards
+    ("ALG = 'Falcon-512'\n", "Falcon", "PQ-PENDING"),
+    ("ALG = 'hqc'\n", "HQC (NIST 2025 backup KEM)", "PQ-PENDING"),
+    ("ALG = 'ML-KEM-768'\n", "ML-KEM (FIPS 203)", "SAFE"),
+    # Tables 2 and 4: deprecated after 2030, disallowed after 2035
+    ("ALG = 'RS256'\n", "RSASSA-PKCS1-v1_5 (JWS RSnnn)", "VULNERABLE"),
+    ("import hashlib\nhashlib.sha1(b'x')\n", "SHA-1", "BROKEN"),
+])
+def test_the_status_is_the_one_nist_ir_8547_gives(tmp_path, src, primitive, status):
+    _write(tmp_path, "a.py", src)
+    got = {(c["primitive"], c["quantum"]) for c in asdict(build_cbom(tmp_path))["components"]}
+    assert (primitive, status) in got
+
+
+def test_no_status_says_grover_halves_security():
+    """NIST IR 8547 classes AES and SHA-2/SHA-3 at 128 bits or more as needing no transition."""
+    from entrovouch import cbom
+    text = Path(cbom.__file__).read_text(encoding="utf-8").upper()
+    assert "GROVER" not in text and "HALVED" not in text
+
+
+@pytest.mark.parametrize("src, status", [
+    ("import hashlib\nhashlib.sha256(b'x', usedforsecurity=False)\n", "SAFE"),       # adequate either way
+    ("import hashlib\nhashlib.sha224(b'x', usedforsecurity=False)\n", "REVIEW"),     # the declaration matters
+    ("import hashlib\nhashlib.md5(b'x', usedforsecurity=False)\n", "REVIEW"),
+])
+def test_a_non_security_declaration_is_read_only_where_it_decides_something(tmp_path, src, status):
+    _write(tmp_path, "a.py", src)
+    assert {c["quantum"] for c in asdict(build_cbom(tmp_path))["components"]} == {status}

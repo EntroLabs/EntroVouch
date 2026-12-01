@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 URL = "https://e.example/x"
 NET = "import urllib.request; urllib.request.urlopen('https://e.example/x')"
@@ -155,9 +156,9 @@ def test_nested_child_code_behind_long_wrapper_chains_is_read_in_time(tmp_path):
     for _ in range(4):
         argv = _words(*['"chroot", x'] * 100, *['"python", "-c", C'] * 16)
         code = f"import subprocess\nx = input()\nC = {code!r}\nsubprocess.run({argv})\n"
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, code)
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
 
 
 # ---------------------------------------------------------------- the module table by every route
@@ -394,9 +395,9 @@ def test_code_reused_on_many_nested_lines_is_read_once(tmp_path):
     for _ in range(6):
         lines = "".join(f"subprocess.run(['python', '-c', C])\n" for _ in range(4))
         code = f"import subprocess\nC = {code!r}\n{lines}"
-    start = time.perf_counter()
+    start = time.process_time()
     rep = _audit(tmp_path, code)
-    assert time.perf_counter() - start < 10 and rep.findings
+    assert time.process_time() - start < 10 * SLOW and rep.findings
 
 
 # ---------------------------------------------------------------- the interpreter's options, as CPython reads them
@@ -511,6 +512,6 @@ def test_names_bound_to_one_another_are_resolved_in_linear_time(tmp_path):
     the module rule computes its sets once, to a fixed point."""
     chain = "".join(f"a{i} = a{i + 1}\na{i} = b{i}\nb{i} = a{i + 1}\n" for i in range(60))
     src = "import queue, sys\n" + chain + "mp = a0\nmp.append(1)\nq = queue.Queue()\nq.get('https://e.example/x')\n"
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, src)
-    assert time.perf_counter() - start < 10
+    assert time.process_time() - start < 10 * SLOW

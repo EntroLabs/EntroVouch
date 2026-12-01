@@ -94,9 +94,11 @@ def test_6_1_1_every_product_id_used_is_defined():
 
 
 def test_6_1_11_cwe_names_are_the_cwe_lists_own():
-    doc = _doc("BROKEN", "WEAK-RNG", key_findings=[{"kind": "literal-key"}])
+    doc = _doc("BROKEN", "WEAK-RNG", key_findings=[{"kind": "literal-key"},
+                                                     {"kind": "key-file-in-tree", "cryptographic_key": True}])
     got = {v["cwe"]["id"]: v["cwe"]["name"] for v in doc["vulnerabilities"]}
     assert got == {
+        "CWE-321": "Use of Hard-coded Cryptographic Key",
         "CWE-327": "Use of a Broken or Risky Cryptographic Algorithm",
         "CWE-338": "Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)",
         "CWE-798": "Use of Hard-coded Credentials",
@@ -120,6 +122,19 @@ def test_6_1_27_vex_profile_each_statement_has_a_status_and_an_identifier():
         assert "cve" in v or v.get("ids")
 
 
+@pytest.mark.parametrize("statuses", [("BROKEN",), ("BROKEN", "WEAK-RNG", "VULNERABLE")])
+def test_6_1_27_4_5_and_11_vex_profile_product_tree_notes_and_vulnerabilities(statuses):
+    """CSAF 2.0 6.1.27.4 (a csaf_vex document has a product tree), 6.1.27.5 (each vulnerability has notes) and
+    6.1.27.11 (it has vulnerabilities), with and without key findings."""
+    for doc in (_doc(*statuses), _doc(*statuses, key_findings=[{"kind": "literal-key"}])):
+        assert doc["document"]["category"] == "csaf_vex"
+        tree = doc.get("product_tree") or {}
+        assert tree.get("full_product_names") or tree.get("branches"), tree
+        assert doc["vulnerabilities"]
+        for v in doc["vulnerabilities"]:
+            assert v.get("notes") and all(n.get("text") and n.get("category") for n in v["notes"]), v
+
+
 # ---------------------------------------------------------------------------
 # What the document says
 # ---------------------------------------------------------------------------
@@ -133,7 +148,7 @@ def test_every_status_is_under_investigation_and_no_cve_is_named():
 
 def test_nothing_to_state_is_refused_rather_than_written_empty():
     with pytest.raises(csaf.NothingToState):
-        _doc("SAFE", "GROVER-REDUCED", "REVIEW")
+        _doc("SAFE", "112-BIT", "PQ-PENDING", "REVIEW")
 
 
 def test_the_publisher_is_never_filled_in():

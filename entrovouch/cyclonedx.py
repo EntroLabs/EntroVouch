@@ -26,10 +26,12 @@ can currently know.
 WHAT IS DELIBERATELY NOT CLAIMED
 --------------------------------
 CycloneDX models an `assetType` of `algorithm`, `certificate`, `protocol` or
-`related-crypto-material`. This tool finds **algorithms referenced in source**.
-It does not enumerate certificates, protocol suites, or key material, and it
-therefore emits only `algorithm` components. A CBOM that silently emitted empty
-certificate sections would read as coverage it does not have.
+`related-crypto-material`. This tool finds **algorithms referenced in source**,
+written as `algorithm` components, and **protocol versions and settings named in
+source** (TLS 1.0, SSL 3.0, certificate verification turned off), written as
+`protocol` components. It does not enumerate certificates, cipher suites, or key
+material, and emits no component of those types. A CBOM that silently emitted
+empty certificate sections would read as coverage it does not have.
 """
 from __future__ import annotations
 
@@ -43,7 +45,7 @@ from .no_egress_auditor import ReportError, load_report, CBOM_TOOL
 from ._cli import missing_folder, run, uuid_urn, write_text
 from .vex import coverage_problem
 
-__all__ = ["to_cyclonedx", "SPEC_VERSION", "NIST_QUANTUM_SECURITY_LEVEL"]
+__all__ = ["to_cyclonedx", "SPEC_VERSION", "NIST_QUANTUM_SECURITY_LEVEL", "NIST_CATEGORY_BY_PRIMITIVE", "nist_category"]
 
 SPEC_VERSION = "1.6"
 _BOM_FORMAT = "CycloneDX"
@@ -56,26 +58,73 @@ _PRIMITIVE = {
     "kem": "kem",
     "cipher": "block-cipher",
     "rng": "drbg",
+    "kdf": "kdf",
     "library": "other",
+}
+# Where the category alone gives the wrong CycloneDX primitive, the algorithm's name settles it: stream ciphers,
+# authenticated encryption, RSA encryption (public-key encryption, not a block cipher) and key agreement (not a KEM).
+_PRIMITIVE_BY_NAME = {
+    "RC4": "stream-cipher", "ChaCha20": "stream-cipher", "Salsa20": "stream-cipher",
+    "ChaCha20-Poly1305": "ae",
+    "libsodium/NaCl secret-key (XSalsa20/ChaCha20-Poly1305, AES-GCM)": "ae",      # every mode it names is an AEAD
+    "RSA-OAEP": "pke", "RSA PKCS#1 v1.5": "pke", "RSA-OAEP (JWE)": "pke",
+    "X25519/Curve25519": "key-agree", "X448": "key-agree", "ECDH": "key-agree",
+    "Diffie-Hellman": "key-agree", "Diffie-Hellman (finite field)": "key-agree",
+}
+# CycloneDX 1.6 `protocolProperties.type` and version, for the protocol findings by name. The 1.6 enum has no SSL
+# type, so SSL 2.0 and 3.0 are `other` and carry their version in the name only; `verify=False` on a call not shown to
+# be TLS is `unknown`, as its finding says.
+_PROTOCOL_BY_NAME = {
+    "TLS 1.0 (TLSVersion)": ("tls", "1.0"), "TLS 1.0 protocol constant": ("tls", "1.0"),
+    "TLS 1.1 (TLSVersion)": ("tls", "1.1"), "TLS 1.1 protocol constant": ("tls", "1.1"),
+    "TLS certificate verification disabled": ("tls", None),
+    "TLS certificate verification disabled (CERT_NONE)": ("tls", None),
+    "TLS certificate verification disabled (verify=False)": ("tls", None),
+    "SSL 2.0 protocol constant": ("other", None), "SSL 3.0 protocol constant": ("other", None),
+    "SSL 3.0 (TLSVersion)": ("other", None),
+    "verify=False on a call not shown to be TLS": ("unknown", None),
 }
 
 # CycloneDX `cryptoProperties.classicalSecurityLevel` is a bit-strength integer
-# and `nistQuantumSecurityLevel` is 0-6. We do NOT invent bit strengths we did
-# not measure; only the quantum level is asserted, and only where the mapping is
-# unambiguous. Everything else is carried as an explicit property instead of
-# being guessed into a numeric field.
+# and `nistQuantumSecurityLevel` is the NIST security strength category, 0 to 6,
+# where 0 means none of the categories is met. We do NOT invent bit strengths we
+# did not measure, and a category is written only where it is settled: by the
+# status (0 for what meets no category) or by the primitive's name, from the
+# tables of NIST IR 8547 (final, October 2026, https://doi.org/10.6028/NIST.IR.8547):
+# Table 1 (the five categories), Table 6 (AES), Table 8 (hashes and XOFs, the
+# collision category). Where neither settles it (ML-KEM with no parameter set, a
+# library, HMAC, a non-NIST primitive) the field is left out rather than guessed.
 NIST_QUANTUM_SECURITY_LEVEL = {
-    "SAFE": 3,               # PQC-standardised or hash-based at >=192-bit
-    "GROVER-REDUCED": 1,     # symmetric/hash, halved by Grover but not broken
-    "VULNERABLE": 0,         # Shor-breakable public-key
-    "BROKEN": 0,             # already broken classically
+    "VULNERABLE": 0,         # Shor-breakable public key: IR 8547 Tables 2 and 4
+    "BROKEN": 0,             # SHA-1's collision category is below 1 (Table 8); MD5, DES, RC4 meet none
     "WEAK-RNG": 0,
-    "REVIEW": 0,
+    "112-BIT": 0,            # SHA-224, SHA3-224: collision category below 1 (Table 8)
+    "SAFE": None,            # by the primitive (NIST_CATEGORY_BY_PRIMITIVE), else not written
+    "PQ-PENDING": None,      # no final NIST standard to take a category from
+    "REVIEW": None,          # the algorithm is not known
 }
+NIST_CATEGORY_BY_PRIMITIVE = {
+    "AES-128": 1, "AES-256": 5,                                       # Table 6
+    "SHA-256": 2, "SHA-384": 4, "SHA-512": 5, "SHA-512/256": 2,       # Table 8, collision
+    "SHA3-256": 2, "SHA3-384": 4, "SHA3-512": 5, "SHAKE128": 2, "SHAKE256": 5,
+}
+
+
+def nist_category(use: dict) -> int | None:
+    """The NIST security strength category this component's status or primitive settles, or None."""
+    quantum = use.get("quantum", "REVIEW")
+    level = NIST_QUANTUM_SECURITY_LEVEL.get(quantum)
+    if level is not None:
+        return level
+    if quantum == "SAFE":
+        return NIST_CATEGORY_BY_PRIMITIVE.get(use.get("primitive", ""))
+    return None
+
 
 _STATE = {
     "SAFE": "active",
-    "GROVER-REDUCED": "active",
+    "112-BIT": "active",
+    "PQ-PENDING": "active",
     "VULNERABLE": "deactivated",
     "BROKEN": "compromised",
     "WEAK-RNG": "deactivated",
@@ -84,34 +133,67 @@ _STATE = {
 
 
 def _bom_ref(use: dict) -> str:
-    f = str(use.get("file", "")).replace("\\", "/")
-    return f"crypto/{use.get('primitive','unknown')}/{f}#{use.get('line', 0)}"
+    # The report's paths already use `/` on every system; a `\` in one is part of a file name (Linux allows it).
+    return f"crypto/{use.get('primitive','unknown')}/{use.get('file', '')}#{use.get('line', 0)}"
 
 
-def _component(use: dict) -> dict:
+def _unique_refs(uses: list) -> list[str]:
+    """A bom-ref for each component, unique within the BOM as CycloneDX requires. One primitive can carry two statuses
+    on one line (`hashlib.md5(b"a", usedforsecurity=False) + hashlib.md5(b"b")`): where the place alone repeats, each
+    of its components takes its status after a `~`, and a further repeat a count. The refs depend only on the
+    components, so the same CBOM gives the same refs on every run and machine."""
+    base = [_bom_ref(u) for u in uses]
+    counts: dict[str, int] = {}
+    for b in base:
+        counts[b] = counts.get(b, 0) + 1
+    refs = [f"{b}~{u.get('quantum', 'REVIEW')}" if counts[b] > 1 else b for b, u in zip(base, uses)]
+    seen: dict[str, int] = {}
+    out = []
+    for r in refs:
+        seen[r] = seen.get(r, 0) + 1
+        out.append(r if seen[r] == 1 else f"{r}~{seen[r]}")
+    return out
+
+
+def _occurrence(use: dict) -> dict:
+    """Where the component was found. In a notebook the report's `line` is the code cell's number, so it is written as
+    the cell, not as a line of the `.ipynb` file."""
+    location = str(use.get("file", ""))
+    if location.lower().endswith(".ipynb"):
+        return {"location": location, "additionalContext": f"notebook code cell {use.get('line', 0)}"}
+    return {"location": location, "line": use.get("line", 0)}
+
+
+def _component(use: dict, ref: str | None = None) -> dict:
     quantum = use.get("quantum", "REVIEW")
     name = use.get("primitive", "unknown")
+    if use.get("category") == "protocol":
+        # a protocol version or setting (TLS 1.0, verification turned off): CycloneDX's `protocol` asset
+        kind, version = _PROTOCOL_BY_NAME.get(name, ("unknown", None))
+        protocol = {"type": kind}
+        if version:
+            protocol["version"] = version
+        crypto = {"assetType": "protocol", "protocolProperties": protocol}
+    else:
+        algorithm = {
+            "primitive": "other" if quantum == "WEAK-RNG" else _PRIMITIVE_BY_NAME.get(
+                name, _PRIMITIVE.get(use.get("category", ""), "other")),
+            # a reading of source cannot tell where or on what the algorithm runs: the schema's own `unknown`
+            "executionEnvironment": "unknown",
+            "implementationPlatform": "unknown",
+            "cryptoFunctions": ["unknown"],
+        }
+        category = nist_category(use)
+        if category is not None:
+            algorithm["nistQuantumSecurityLevel"] = category
+        # no `oid`: this tool does not know an object identifier for what it found, and an empty one says nothing
+        crypto = {"assetType": "algorithm", "algorithmProperties": algorithm}
     return {
         "type": "cryptographic-asset",
-        "bom-ref": _bom_ref(use),
+        "bom-ref": ref if ref is not None else _bom_ref(use),
         "name": name,
-        "cryptoProperties": {
-            "assetType": "algorithm",
-            "algorithmProperties": {
-                "primitive": "other" if quantum == "WEAK-RNG" else _PRIMITIVE.get(use.get("category", ""), "other"),
-                "executionEnvironment": "software-plain-ram",
-                "implementationPlatform": "generic",
-                "cryptoFunctions": ["unknown"],
-                "nistQuantumSecurityLevel": NIST_QUANTUM_SECURITY_LEVEL.get(quantum, 0),
-            },
-            "oid": "",
-        },
-        "evidence": {
-            "occurrences": [{
-                "location": str(use.get("file", "")).replace("\\", "/"),
-                "line": use.get("line", 0),
-            }]
-        },
+        "cryptoProperties": crypto,
+        "evidence": {"occurrences": [_occurrence(use)]},
         "properties": [
             # The tool's own verdict vocabulary is carried verbatim rather than
             # being flattened into the numeric field above. A consumer who knows
@@ -126,7 +208,8 @@ def _component(use: dict) -> dict:
 
 def to_cyclonedx(cbom_dict: dict, serial_number: str | None = None) -> dict:
     """Convert an ENTROVOUCH CBOM (as a dict) into a CycloneDX 1.6 BOM."""
-    components = [_component(u) for u in (cbom_dict.get("components") or [])]
+    uses = list(cbom_dict.get("components") or [])
+    components = [_component(u, r) for u, r in zip(uses, _unique_refs(uses))]
 
     bom: dict = {
         "bomFormat": _BOM_FORMAT,

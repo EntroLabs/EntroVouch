@@ -45,7 +45,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from ._cli import missing_folder, run, write_text
-from ._stdlib_names import STDLIB_MODULE_NAMES
+from ._stdlib_names import OTHER_PRIVATE_MODULE_NAMES, PRIVATE_STDLIB_MODULE_NAMES, STDLIB_MODULE_NAMES
 from ._version import __version__
 from .signer import (ALGORITHM, UNSIGNED, MerkleSigner, SignerError,
                      verify_signature)
@@ -342,7 +342,9 @@ STDLIB_NET_CALLS = {
 }
 # Programs that run the program named after them: the argv that matters starts later.
 ARGV_WRAPPERS = {"env", "sudo", "doas", "nohup", "timeout", "nice", "ionice", "time", "stdbuf", "setsid",
-                 "xargs", "busybox", "command", "exec", "chroot", "unbuffer", "watch", "strace"}
+                 "xargs", "busybox", "command", "exec", "chroot", "unbuffer", "watch", "strace",
+                 # util-linux: `taskset MASK cmd`, `unshare [options] cmd`, `nsenter [options] cmd`
+                 "taskset", "unshare", "nsenter"}
 # Options of a wrapper that take the next word as their value, as each program's manual documents them
 # (`sudo -u root curl`, `env -u NAME curl`, `timeout -s KILL 5 curl`): the value is not the program.
 _WRAPPER_VALUE_OPTIONS = {
@@ -361,9 +363,12 @@ _WRAPPER_VALUE_OPTIONS = {
                "--overhead"},
     "exec": {"-a"}, "ionice": {"-c", "-n", "-p", "-P", "-u", "--class", "--classdata", "--pid", "--pgid", "--uid"},
     "time": {"-o", "-f", "--output", "--format"}, "chroot": {"--userspec", "--groups"},
+    "unshare": {"-R", "-w", "-S", "-G", "--root", "--wd", "--setuid", "--setgid", "--propagation", "--setgroups",
+                "--map-user", "--map-group", "--map-users", "--map-groups", "--monotonic", "--boottime"},
+    "nsenter": {"-t", "-S", "-G", "-W", "--target", "--setuid", "--setgid", "--wdns"},
 }
-# Options whose value may follow as the next word or not, both readings taken (`_program_parses`). None is listed
-# now. `sudo -h` was, read as help alone or a host before a command; sudo's own parser (`parse_args.c`) settles it:
+# Options whose value may follow as the next word or not, both readings taken (`_program_parses`). None is listed:
+# `sudo -h`, which reads as help alone or as a host before a command, is settled by sudo's own parser (`parse_args.c`):
 # a bare `-h` takes the next word as the host when that word does not start with `-` and is not a NAME=value
 # setting, and is help otherwise, and help with a command is a usage error (`_sudo_help`). Either way the word after
 # `-h` is never the program. (`watch -d` takes its optional value only attached, `-d=permanent`, so `watch -d cmd`
@@ -381,7 +386,10 @@ _WRAPPER_NO_RUN = {"sudo": {"-l", "--list", "-e", "--edit", "-V", "--version", "
                    "nice": {"--help", "--version"}, "nohup": {"--help", "--version"}, "stdbuf": {"--help", "--version"},
                    "chroot": {"--help", "--version"}, "xargs": {"--help", "--version"},
                    "setsid": {"-h", "--help", "-V", "--version"}, "strace": {"-h", "-V"},
-                   "watch": {"-h", "--help", "-v", "--version"}}
+                   "watch": {"-h", "--help", "-v", "--version"},
+                   # `taskset -p MASK PID` sets a running process
+                   "taskset": {"-p", "--pid", "-h", "--help", "-V", "--version"},
+                   "unshare": {"-h", "--help", "-V", "--version"}, "nsenter": {"-h", "--help", "-V", "--version"}}
 # Options each wrapper's manual documents as taking no value. With `_WRAPPER_VALUE_OPTIONS` they tell a word the line
 # does not spell out apart: followed by one of its wrapper's own options, it is an option too; otherwise it is the
 # program (`timeout 30 tool -d URL`).
@@ -403,11 +411,19 @@ _WRAPPER_FLAGS = {
     "time": {"-p", "-v", "-a", "-q", "--portability", "--verbose", "--append", "--quiet"},
     "chroot": {"--skip-chdir"}, "setsid": {"-c", "-f", "-w", "--ctty", "--fork", "--wait"}, "unbuffer": {"-p"},
     "command": {"-p", "-v", "-V"}, "exec": {"-c", "-l"},
+    "taskset": {"-a", "-c", "--all-tasks", "--cpu-list"},
+    # a namespace option's file is given only attached (`--net=/run/netns/x`, `-n/run/...`), never as the next word
+    "unshare": {"-f", "-r", "-c", "-m", "-u", "-i", "-n", "-p", "-U", "-C", "-T", "--fork", "--map-root-user",
+                "--map-current-user", "--mount", "--uts", "--ipc", "--net", "--pid", "--user", "--cgroup", "--time",
+                "--keep-caps", "--mount-proc", "--kill-child", "--map-auto"},
+    "nsenter": {"-a", "-m", "-u", "-i", "-n", "-p", "-C", "-U", "-T", "-r", "-w", "-F", "-Z", "--all", "--mount",
+                "--uts", "--ipc", "--net", "--pid", "--cgroup", "--user", "--time", "--root", "--wd", "--no-fork",
+                "--follow-context", "--preserve-credentials", "--keep-caps"},
 }
 # The wrappers that read long options as getopt_long does, taking any unambiguous abbreviation (`--k` for
 # `--kill-after`); the long options each documents, for that reading.
 _WRAPPER_GETOPT_LONG = {"sudo", "env", "timeout", "nice", "ionice", "time", "stdbuf", "setsid", "xargs", "chroot",
-                        "watch", "strace", "nohup"}
+                        "watch", "strace", "nohup", "taskset", "unshare", "nsenter"}
 _WRAPPER_LONG_EXTRA = {"env": {"--split-string", "--ignore-environment", "--unset", "--chdir", "--argv0"},
                        "ionice": {"--class", "--classdata", "--pid", "--pgid", "--uid", "--ignore"},
                        "watch": {"--interval"}}
@@ -455,12 +471,13 @@ def _no_run_option(name: str, word: str) -> bool:
 _WRAPPER_DEPTH = 32
 # Wrappers whose first word after their options is an argument of their own, not the program (`chroot NEWROOT cmd`,
 # `timeout DURATION cmd`).
-_WRAPPER_POSITIONALS = {"chroot": 1, "timeout": 1}
+_WRAPPER_POSITIONALS = {"chroot": 1, "timeout": 1, "taskset": 1}
 # What a wrapper's own argument must look like, where its manual says (`timeout DURATION`: a number with an optional
 # unit); a word that does not is refused (`timeout git fetch`: "invalid time interval"), and nothing runs.
 _DURATION_NUMBER_RE = re.compile(
-    r"[ \t\n\v\f\r]*([+-]?(?:0[xX](?:[0-9a-fA-F]+\.?[0-9a-fA-F]*|\.[0-9a-fA-F]+)(?:[pP][+-]?\d+)?"
-    r"|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|(?i:inf(?:inity)?|nan)))([smhd]?)")
+    r"[ \t\n\v\f\r]*([+-]?(?:0[xX](?:[0-9a-fA-F]+(?:\.[0-9a-fA-F]*)?|\.[0-9a-fA-F]+)(?:[pP][+-]?\d+)?"
+    r"|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|(?i:inf(?:inity)?|nan)))([smhd]?)")
+# (the digits after the point are read only after a point, so a run of digits is not split between two runs)
 
 
 class _DurationForm:
@@ -979,6 +996,26 @@ def _compat_module(name: str) -> str:
     return name
 
 
+# For each set of module names asked about: (the set, its size, its deepest name's component count), keyed by the
+# set's identity and kept while the set is alive here; a few sets are asked about in one audit (the tree's modules,
+# the tables), so it is cleared when it grows past a handful.
+_PREFIX_DEPTH: dict = {}
+
+
+def _has_dotted_prefix(parts: list[str], names, lo: int, hi: int) -> bool:
+    """Whether `".".join(parts[:k]) in names` for some k with lo <= k < hi. A prefix with more components than any
+    name in `names` is not built, so a module name of thousands of components costs what its first few do; the depth
+    of each set is worked out once per set, not once per call."""
+    cached = _PREFIX_DEPTH.get(id(names))
+    if cached is None or cached[0] is not names or cached[1] != len(names):
+        cached = (names, len(names), max((n.count(".") + 1 for n in names), default=0))
+        if len(_PREFIX_DEPTH) > 16:
+            _PREFIX_DEPTH.clear()
+        _PREFIX_DEPTH[id(names)] = cached
+    hi = min(hi, cached[2] + 1)
+    return any(".".join(parts[:k]) in names for k in range(lo, hi))
+
+
 def _classify_module(name: str) -> str | None:
     """'network' | 'dependency' | 'inbound' | None for a dotted module name.
 
@@ -1020,7 +1057,7 @@ def _classify_module(name: str) -> str | None:
     # a module inside a listed package that is itself a dotted name (`google.cloud.storage` under `google.cloud`,
     # `spacy.cli.download` under `spacy.cli`): the listed package is a network client and its modules are its parts
     parts = name.split(".")
-    if any(".".join(parts[:k]) in FORBIDDEN_IMPORT_MODULES for k in range(2, len(parts))):
+    if _has_dotted_prefix(parts, FORBIDDEN_IMPORT_MODULES, 2, len(parts)):
         return "network"
     if name in INBOUND_IMPORT_MODULES or name in INBOUND_ENTRY_SUBMODULES:
         return "inbound"
@@ -1134,7 +1171,73 @@ SRC_HREF_RE = re.compile(r"""(?:src|href|action|data|poster|srcset)\s*=\s*['"]?(
 # A protocol-relative reference (`//cdn.example/x.js`) loads from the page's scheme.
 PROTO_REL_RE = re.compile(r"""['"(=]//[a-z0-9][a-z0-9.-]*\.[a-z]{2,}(?:[:/]|['")>\s]|$)""", re.IGNORECASE)
 # Stylesheets: `@import url(...)` and `url(...)` fetch when the sheet is applied.
-CSS_URL_RE = re.compile(r"""(?:@import\s+(?:url\()?\s*['"]?|url\(\s*['"]?)(?:https?:)?//""", re.IGNORECASE)
+CSS_URL_RE = re.compile(r"""(?:@import\s+(?:url\(\s*)?['"]?|url\(\s*['"]?)(?:https?:)?//""", re.IGNORECASE)
+# The address a stylesheet's `url(...)` or `@import` holds, group 1 (a script's `new URL(...)` and `x.url(...)` are
+# calls, not stylesheet functions)
+_CSS_REF_RE = re.compile(r"""(?:@import\s+(?:url\(\s*)?|(?<![\w.$])(?<!new )url\(\s*)(['"]?[^'"()\s]*)""", re.IGNORECASE)
+# A reference with no web scheme, written where a page loads from (an attribute that fetches, a stylesheet's
+# `url(...)` or `@import`), that names a machine: `//host/x`, which the browser fetches with the page's own scheme
+# whatever the host looks like (`//10.0.0.5/`, `//intranet/`, `//[2001:db8::1]/`); a backslash pair, which a browser
+# reads as `//` (`\\host\share\x.png`); and `file://host/...` or `file:////host/...`, a share that Windows reaches
+# over SMB. Group 1 is the host, with any user information and port.
+_ELSEWHERE_REF_RE = re.compile(
+    r"""\s*(?:['"`]\s*){0,2}(?:file:[/\\]{2}(?:[/\\]{2}(?![.?][/\\]))?|[/\\]{2})([^\s'"`/\\?#<>()]+)""", re.IGNORECASE)
+# A variable a shell or Windows fills with a folder on this machine, as the script rules read `curl file://$HOME/x`
+_FOLDER_VARIABLE_RE = re.compile(r"\$(?:HOME|PWD|TMPDIR|USERPROFILE)|\$\{(?:HOME|PWD|TMPDIR|USERPROFILE)\}"
+                                 r"|%(?i:HOME|PWD|TMPDIR|USERPROFILE)%")
+
+
+def _srcset_urls(value: str) -> list[str]:
+    """The address of each candidate of a `srcset`, split as the HTML standard splits one: an address is a run of
+    characters up to white space (a comma inside it, as in a `data:` address or a query, is part of it, and commas
+    that end it are separators), and its descriptors run to the next comma."""
+    urls, i, n = [], 0, len(value)
+    while i < n:
+        while i < n and (value[i].isspace() or value[i] == ","):
+            i += 1
+        j = i
+        while j < n and not value[j].isspace():
+            j += 1
+        url = value[i:j]
+        if url.endswith(","):
+            urls.append(url.rstrip(","))
+            i = j
+            continue
+        if url:
+            urls.append(url)
+        depth = 0
+        while j < n and (value[j] != "," or depth):
+            depth += {"(": 1, ")": -1}.get(value[j], 0) if value[j] in "()" else 0
+            depth = max(depth, 0)
+            j += 1
+        i = j
+    return urls
+
+
+def _markup_ref_elsewhere(value: str) -> bool:
+    """`value` (an attribute's value, quoted or not, a string in a bound one such as Vue's `:src="'//host/x'"`, or what
+    a `url(...)` holds) is a reference with no web scheme to
+    another machine (`_ELSEWHERE_REF_RE`). A host on this machine (`//localhost/x`, `//127.0.0.1/x`, `//[::1]/x`,
+    `file://localhost/x`) is read as the same host in an `https://` address is, and `file:///x` names no host."""
+    m = _ELSEWHERE_REF_RE.match(value)
+    if not m:
+        return False
+    # a path on this machine, not a host: a drive in the device namespace (`\\.\C:\x`), `file://./x`, the home folder
+    # (`file://~/x`), and in a `file:` address a drive letter (`file://C:/x`, `file://c|/x`) or a variable that holds
+    # a folder (`file://$HOME/x`, `file://%USERPROFILE%/x`). Any other variable where the host stands is filled with a
+    # host name (`//${CDN_HOST}/app.js`, `\\%FILESERVER%\share\x.png`), and `//./app.js` in a page is a host to the
+    # browser.
+    is_file = re.match(r"""\s*(?:['"`]\s*){0,2}file:""", value, re.I) is not None
+    if m.group(1) == "~" \
+            or (m.group(1) == "." and (is_file or re.match(r"[/\\][A-Za-z]:[/\\]", value[m.end(1):]))) \
+            or (is_file and (re.fullmatch(r"[A-Za-z][:|]", m.group(1)) or _FOLDER_VARIABLE_RE.fullmatch(m.group(1)))):
+        return False
+    host = m.group(1).rpartition("@")[2]
+    if host.startswith("["):
+        host = host[:host.index("]") + 1] if "]" in host else host
+    else:
+        host = host.split(":", 1)[0]
+    return bool(host) and _LOOPBACK_HOST_RE.fullmatch(host) is None
 # A tag and its attributes, across lines. Attribute values may be quoted either way or not at all.
 # a tag and its attributes; a quoted value may hold `>` (`<img v-if="n > 0" src=...>`), and a quote with no partner is a
 # character (each piece is taken atomically, so a tag that never closes costs one pass)
@@ -1142,7 +1245,9 @@ CSS_URL_RE = re.compile(r"""(?:@import\s+(?:url\()?\s*['"]?|url\(\s*['"]?)(?:htt
 # `<`; outside a value a `<` ends the tag. Possessive throughout, so a failed attempt never backtracks.
 _TAG_ATTRS = r"""(?:[^<>"'=]++|=\s*+(?:"[^"]*+"|'[^']*+'|[^\s>"']*+)|["'])*+"""
 _MARKUP_TAG_RE = re.compile(r"<([A-Za-z][\w:.-]*+)\b(" + _TAG_ATTRS + r")>", re.S)
-_MARKUP_ATTR_RE = re.compile(r"""([@:\w.-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)""")
+# (a name starts where a run of name characters starts: the same names as trying every position of the run, each
+# run read once)
+_MARKUP_ATTR_RE = re.compile(r"""(?<![@:\w.-])([@:\w.-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)""")
 # Attributes the page fetches from when it renders, and the tags whose `href` is a fetch, not a link.
 _LOAD_ATTRS = {"src", "srcset", "imagesrcset", "poster", "background", "codebase", "manifest", "lowsrc", "dynsrc",
                "archive"}
@@ -1190,7 +1295,9 @@ def _strip_anchors(line: str) -> str:
 # Stripped before the URL test, so anything else on the line (a fetch, a src, a second URL) still counts.
 ORIGIN_ONLY_URL_RE = re.compile(
     r"""postMessage\s*\((?:[^;()]|\([^()]*\))*?,\s*(['"`])https?://[^'"`\s]*\1\s*\)"""
-    r"""|\b[\w.]*origin\w*\s*[!=]==?\s*(['"`])https?://[^'"`\s]*\2"""
+    # from `origin` on, and its word characters only up to the next `origin`, so neither a long run of `a.a.a...` nor
+    # one of `originorigin...` is read again from every start: linear time
+    r"""|origin(?:(?!origin)\w)*\s*[!=]==?\s*(['"`])https?://[^'"`\s]*\2"""
     r"""|(['"`])https?://[^'"`\s]*\3\s*[!=]==?\s*[\w.]*origin\w*\b""",
     re.IGNORECASE,
 )
@@ -1207,6 +1314,52 @@ _PAGE_TAG_RE = re.compile(r"<[^<>]*>")
 # A quoted value is bounded, so an unclosed quote costs a bounded scan; a `<` outside a value ends the attempt.
 _PAGE_QUOTED_TAG_RE = re.compile(
     r"""<[A-Za-z](?:[^<>"'=]++|=\s*+(?:"[^"]{0,4096}"|'[^']{0,4096}'|[^\s>"']*+))*+>""")
+
+
+_TAG_SPECIAL_RE = re.compile(r"""[<>"'=]""")
+_VALUE_END_RE = re.compile(r"""[\s>"']""")
+
+
+def _page_tag_end(text: str, at: int, memo: dict[int, int]) -> int:
+    """Where `_PAGE_QUOTED_TAG_RE.match(text, at)` ends, or -1 where it fails, worked out as the regular expression
+    would but with each outcome remembered in `memo` at the place it was decided (a `<`, `>`, quote or `=` read
+    between attributes), so the attempts from many `<` of one tag that never closes share their work and the total
+    is linear in the text."""
+    n = len(text)
+    if not (at + 1 < n and text[at] == "<" and ("A" <= text[at + 1] <= "Z" or "a" <= text[at + 1] <= "z")):
+        return -1
+    seen: list[int] = []
+    i = at + 2
+    result = -1
+    while True:
+        s = _TAG_SPECIAL_RE.search(text, i)
+        k = s.start() if s else n
+        if k in memo:
+            result = memo[k]
+            break
+        seen.append(k)
+        c = text[k] if k < n else ""
+        if c == ">":
+            result = k + 1
+            break
+        if c != "=":
+            break                                   # `<`, a quote, or the end: no tag
+        j = k + 1
+        while j < n and text[j].isspace():
+            j += 1
+        q = text[j] if j < n else ""
+        if q in "\"'":
+            close = text.find(q, j + 1, j + 4098)
+            if close >= 0:
+                i = close + 1
+                continue
+            i = j                                   # an unclosed quote: the value is empty, and the quote ends it
+            continue
+        e = _VALUE_END_RE.search(text, j)
+        i = e.start() if e else n
+    for k in seen:
+        memo[k] = result
+    return result
 
 
 def _page_active_spans(text: str) -> list[tuple[int, int]]:
@@ -1229,6 +1382,7 @@ def _page_active_spans(text: str) -> list[tuple[int, int]]:
         return at
 
     nexts = {"<": text.find("<"), "{{": text.find("{{"), "{%": text.find("{%")}
+    tag_memo: dict[int, int] = {}
     while True:
         for key in nexts:
             if 0 <= nexts[key] < pos:
@@ -1247,10 +1401,15 @@ def _page_active_spans(text: str) -> list[tuple[int, int]]:
                     spans.append((at, end))
                     pos = end
                     continue
-            tag = _PAGE_QUOTED_TAG_RE.match(text, at) or _PAGE_TAG_RE.match(text, at)
-            if tag:
-                spans.append((at, tag.end()))
-                pos = tag.end()
+            # (an unquoted value may hold `<`, so a tag that never closes would be read on from every `<` in it: the
+            # attempts share what they find through `tag_memo`)
+            end = _page_tag_end(text, at, tag_memo)
+            if end < 0:
+                plain = _PAGE_TAG_RE.match(text, at)
+                end = plain.end() if plain else -1
+            if end >= 0:
+                spans.append((at, end))
+                pos = end
             else:
                 pos = at + 1
                 nexts["<"] = text.find("<", pos)
@@ -1295,9 +1454,6 @@ def _blank_spans(text: str, spans: list, repl) -> str:
         last = b
     out.append(text[last:])
     return "".join(out)
-
-
-_MARKUP_COMMENT_PAIRS = (("<!--", "-->"), ("{#", "#}"))
 
 
 def _newlines_only(s: str) -> str:
@@ -1376,7 +1532,34 @@ _XML_QNAME_RE = re.compile(r"""\{[a-z][a-z0-9+.-]*:[^{}\s]*\}[\w.-]*$""", re.IGN
 
 _DATA_SCRIPT_TYPE_RE = re.compile(r"""\btype\s*=\s*['"]?[\w./+-]*json""", re.IGNORECASE)
 # `a[href^='https://docs.python.org/']`: an attribute selector with an address in it.
-_CSS_SELECTOR_URL_RE = re.compile(r"""\[\s*[\w-]+\s*[~|^$*]?=\s*['"]?[^\]\n]*://[^\]\n]*\]""")
+_CSS_SELECTOR_URL_RE = re.compile(r"""\[\s*[\w-]+\s*[~|^$*]?=\s*+['"]?[^\]\n]*://[^\]\n]*\]""")
+# its part up to the value; after it the selector holds `://` before its first `]` or line break, and ends at that `]`
+_CSS_SELECTOR_HEAD_RE = re.compile(r"""\[\s*[\w-]+\s*[~|^$*]?=\s*+['"]?""")
+
+
+def _css_selector_url_sub(repl, text: str) -> str:
+    """`_CSS_SELECTOR_URL_RE.sub(repl, text)`. The pattern is tried only at a `[` whose value holds `://` before its
+    first `]` or line break, and which ends at that `]` (found once for the whole text), so a long line of `[a=` with
+    no address is read once rather than to its end from each `[`."""
+    find = _NextAt(text)
+    out, last, i = [], 0, 0
+    while True:
+        at = find("[", i)
+        if at >= find.none:
+            break
+        head = _CSS_SELECTOR_HEAD_RE.match(text, at)
+        if head:
+            stop = min(find("]", head.end()), find("\n", head.end()))
+            if stop < find.none and text[stop] == "]" and find("://", head.end()) < stop:
+                m = _CSS_SELECTOR_URL_RE.match(text, at)
+                if m is not None:
+                    out.append(text[last:at])
+                    out.append(repl(m))
+                    last = i = m.end()
+                    continue
+        i = at + 1
+    out.append(text[last:])
+    return "".join(out)
 # Attributes whose value is text shown to a person.
 _SHOWN_TEXT_ATTR_RE = re.compile(r"""\b(?:title|alt|placeholder|aria-label)\s*=\s*(['"])[^'"]*\1""", re.IGNORECASE)
 _DSN_HOST_RE = re.compile(r"""^[a-z][a-z0-9+.-]*://(?:[^@/\s]*@)?(\[[^\]]*\]|[^\s/:?#,]+)""", re.IGNORECASE)
@@ -1458,6 +1641,237 @@ def _ssh_routed(tool: str, args: str) -> bool:
             return False
         args = shell.group(1) or shell.group(2) or shell.group(3) or ""
     return bool(_SSH_ROUTED_RE.search(args) or re.search(r"(?<![\w-])-F(?:\s|\S)", args))
+
+
+# curl's and wget's options that send the request through another machine, or to an address other than the one
+# written, or that read more options or addresses from a file: with one, the command is not shown to stay here
+_CURL_ROUTING_OPTIONS = {"-x", "--proxy", "--socks4", "--socks4a", "--socks5", "--socks5-hostname", "--preproxy",
+                         "--proxy1.0", "--resolve", "--connect-to", "-K", "--config", "--doh-url", "-:", "--next"}
+_WGET_ROUTING_OPTIONS = {"-i", "--input-file", "--config", "-B", "--base", "--input-metalink"}
+# the short options of each that take a value (`curl -o FILE`, `wget -O FILE`)
+_SHORT_VALUE_LETTERS = {"curl": "AbcCdDeEFHKmoPQrTuUwxXYyzt", "wget": "oaiBtOTwQPUelARDIXY"}
+# a proxy setting with a value (`https_proxy=http://p:3128 curl ...`); an empty one (`http_proxy= curl`,
+# `HTTPS_PROXY='' curl`) turns the proxy off
+_PROXY_SETTING_RE = re.compile(r"""(?i)(?<![\w-])(?:all|http|https|ftp|socks|gopher)_proxy=(?!(?:''|"")?(?:\s|$))""")
+# curl's options whose value is a proxy: an empty value (`-x ''`, `--proxy ""`) means none
+_CURL_PROXY_OPTIONS = {"-x", "--proxy", "--preproxy", "--socks4", "--socks4a", "--socks5", "--socks5-hostname",
+                       "--proxy1.0"}
+# a shell word (its quoted parts kept whole) or one of the characters that end a command's own words
+_SHELL_WORDS_RE = re.compile(r"""(?:[^\s'"\\|;&<>]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+|[|;&<>]|['"\\]""")
+# a target written without a scheme (`localhost:8080/x`, `user@127.0.0.1`): its host is group 1
+_LOOPBACK_TARGET_RE = re.compile(r"""(?:[^\s/@]*@)?(\[[^\]\s/]*\]|[^\s/:\[\]@?#]+)(?::\d*)?(?:[/?#]\S*)?""")
+
+
+# the later items of an argv list after its program: `, "-f", "http://..."`
+_LIST_ITEMS_RE = re.compile(r"""(?:\s*,\s*(?:"(?:[^"\\]|\\.)*"|'[^']*'))*""")
+# Past this much text before a program its enclosing quotes and brackets are not worked out
+_ENCLOSING_REACH = 4000
+
+
+def _enclosing_closers(before: str) -> list[str]:
+    """What still encloses the end of `before`, the text of a line before a program, read as a shell reads quotes and
+    brackets: a list of the characters that close each, innermost last (`'` or `"` for a quote, `)` for `$(` or `(`,
+    `]` for `[`, a backquote). Empty when nothing encloses it, or when `before` is too long to read soundly."""
+    if len(before) > _ENCLOSING_REACH:
+        return []
+    stack: list[str] = []
+    i, n = 0, len(before)
+    while i < n:
+        c, top = before[i], (stack[-1] if stack else None)
+        if top == "'":
+            if c == "'":
+                stack.pop()
+            i += 1
+            continue
+        if c == "\\":
+            i += 2
+            continue
+        if before.startswith("$(", i) and top != "`":
+            stack.append(")")
+            i += 2
+            continue
+        if top == '"':
+            if c == '"':
+                stack.pop()
+            elif c == "`":
+                stack.append("`")
+        elif top == "`" and c == "`":
+            stack.pop()
+        elif c in "'\"`":
+            stack.append(c)
+        elif c == "(":
+            stack.append(")")
+        elif c == "[":
+            stack.append("]")
+        elif c in ")]" and top == c:
+            stack.pop()
+        i += 1
+    return stack
+
+
+def _closing_at(command: str, closer: str) -> int:
+    """Where in `command` (the text from a program on) the enclosing `closer` closes, quotes inside it read as a shell
+    reads them and its own brackets nested; the length of `command` when it does not."""
+    depth, i, n = 0, 0, len(command)
+    opener = {")": "(", "]": "["}.get(closer)
+    while i < n:
+        c = command[i]
+        if c == "\\" and closer != "'":
+            i += 2
+            continue
+        if c == closer and depth == 0:
+            return i
+        if closer == "'":
+            i += 1
+            continue
+        if c == "'" and closer != '"':
+            j = command.find("'", i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == '"' and closer != '"':
+            j = i + 1
+            while j < n and command[j] != '"':
+                j += 2 if command[j] == "\\" else 1
+            i = j + 1
+            continue
+        if opener and c == opener:
+            depth += 1
+        elif opener and c == closer:
+            depth -= 1
+        i += 1
+    return n
+
+
+def _joined_word_part(text: str, at: int) -> str:
+    """The text the shell joins, from `at` on, to the word a quote just closed: quoted parts with their quotes taken
+    away, a backslash's character, and plain characters, up to white space or a character that ends a word."""
+    parts, n = [], len(text)
+    while at < n and not text[at].isspace() and text[at] not in "|;&<>()`":
+        c = text[at]
+        if c in "'\"":
+            end = at + 1
+            while end < n and text[end] != c:
+                end += 2 if c == '"' and text[end] == "\\" else 1
+            parts.append(text[at + 1:end])
+            at = end + 1
+        elif c == "\\":
+            parts.append(text[at + 1:at + 2])
+            at += 2
+        else:
+            plain = _PLAIN_WORD_PART_RE.match(text, at)
+            parts.append(plain.group(0))
+            at = plain.end()
+    return "".join(parts)
+
+
+_PLAIN_WORD_PART_RE = re.compile(r"""[^\s'"\\|;&<>()`]+""")
+
+
+def _fetch_routed(tool: str, before: str, command: str) -> bool:
+    """`curl`, `wget`, `nc` (with the text before it on its line, and its own command from the program on): the
+    command may reach a machine other than the loopback address it names, through a proxy option or setting, a
+    resolve or connect-to override, a file of options or addresses, or another target written beside it (curl
+    fetches a word with no scheme as an http address). Each word after an option is taken for that option's value."""
+    tool = tool.lower().rsplit("/", 1)[-1]
+    segment = re.split(r"&&|\|\||[;&|(`]", before)[-1]
+    if _PROXY_SETTING_RE.search(segment):
+        return True
+    # the command's own words end where what encloses it ends: the quote of `sh -c '...'` or `run: "..."`, the
+    # parenthesis of `$(...)` or `( ... )`, a test's `]`; in an argv list (`["CMD", "curl", "-f", "URL"]`) its words
+    # are the list's later items
+    closers = _enclosing_closers(before)
+    if closers and closers[-1] == "'":
+        # inside a single-quoted command (`sh -c 'until [ "$(curl -s URL)" = ok ]; ...'`) the shell that runs it reads
+        # its own quotes and substitutions: a program inside a substitution there ends where the substitution does
+        inner = _enclosing_closers(before[before.rfind("'") + 1:])
+        if inner and inner[-1] in ")`":
+            closers = closers + inner[-1:]
+    listed, later = None, []
+    if closers:
+        full, cut = command, _closing_at(command, closers[-1])
+        in_list = closers[-1] in "'\"" and len(closers) >= 2 and closers[-2] == "]" \
+            and before[:-1].rstrip().endswith(("[", ","))
+        command = full[:cut]
+        if not in_list and closers[-1] in "'\"" and re.match(r"""[^\s|;&<>()\]`,}#]""", full[cut + 1:cut + 2]):
+            # the quote closes inside a word: the shell joins what follows into the same argument, its quotes taken
+            # away (`sh -c 'curl -s URL '"$OPTS"` runs `curl -s URL $OPTS`). A `,` or `}` after it is read as the YAML
+            # or JSON around a quoted command (`{test: "curl ...", interval: 5s}`).
+            command += _joined_word_part(full, cut + 1)
+        if in_list:
+            items = _LIST_ITEMS_RE.match(full, cut + 1).group(0)
+            later = [a or b for a, b in re.findall(r""""((?:[^"\\]|\\.)*)"|'([^']*)'""", items)]
+            if len(command.split()) < 2:
+                # `["CMD", "curl", "-f", "URL"]`: the item is the program, its words are the list's later items
+                listed = [command] + later
+            # otherwise (`["CMD-SHELL", "curl -x PROXY URL"]`) the item is a whole command, read as a shell reads it,
+            # and the list's later items are words after it
+    own, raw, last_end = [], [], -1
+    for t in _SHELL_WORDS_RE.finditer(command) if listed is None else ():
+        if t.group(0) in "|;&<>" or len(own) > 256:
+            # the command's own words end at a pipe, a separator or a redirection (`2>&1`: the 2 is its descriptor)
+            if t.group(0) in "<>" and own and own[-1].isdigit() and last_end == t.start():
+                own.pop()
+                raw.pop()
+            break
+        last_end = t.end()
+        raw.append(t.group(0))
+        own.append(re.sub(r"""\\(.)|'([^']*)'|"([^"]*)\"""",
+                          lambda q: next((g for g in q.groups() if g is not None), ""), t.group(0)))
+    if listed is not None:
+        own, raw = listed, listed
+    elif later:
+        own, raw = own + later, raw + later
+    words, raw = own[1:], raw[1:]
+    if tool in ("nc", "ncat", "netcat"):
+        return any(re.fullmatch(r"-[A-WYZa-wyz]*[xX]\S*|--proxy(?:-type)?(?:=\S*)?", w) for w in words)
+    options = _CURL_ROUTING_OPTIONS if tool == "curl" else _WGET_ROUTING_OPTIONS
+    k = 0
+    while k < len(words):
+        w = words[k]
+        name = w.split("=", 1)[0]
+        nxt = words[k + 1] if k + 1 < len(words) else None
+        if w.startswith("-") and len(w) > 1:
+            # a proxy given an empty value is no proxy: `curl -x '' ...`, `--proxy ""`, `--proxy=`, `-x''`
+            proxy_value = None
+            if tool == "curl" and name in _CURL_PROXY_OPTIONS:
+                proxy_value = w.split("=", 1)[1] if "=" in w else (
+                    "" if raw[k] != w and raw[k].endswith(("''", '""')) else nxt)
+            elif tool == "curl" and re.fullmatch(r"-[A-Za-wyz]*x\S*", w) \
+                    and not any(c in _SHORT_VALUE_LETTERS["curl"] for c in w[1:w.index("x")]):
+                attached = w[w.index("x") + 1:]
+                proxy_value = attached if attached or (raw[k] != w and raw[k].endswith(("''", '""'))) else nxt
+            if proxy_value == "":
+                k += 1 if "=" in w or raw[k] != w or (re.fullmatch(r"-[A-Za-wyz]*x\S+", w) is not None) else 2
+                continue
+            # wget's `-e` command: `use_proxy=off` (or `no`), an empty proxy and `no_proxy=...` turn proxies off
+            execute = None
+            if tool == "wget" and (w in ("-e", "--execute") or w.startswith("--execute=")
+                                   or re.fullmatch(r"-e\S+", w)):
+                execute = (nxt or "") if w in ("-e", "--execute") else (
+                    w.split("=", 1)[1] if w.startswith("--execute=") else w[2:])
+                if re.fullmatch(r"(?i)\s*(?:use_proxy\s*=\s*(?:off|no|0)\s*|\w*_proxy\s*=\s*|no_proxy\s*=.*(?:\n\s*)?)", execute):
+                    k += 2 if w in ("-e", "--execute") else 1
+                    continue
+            if name in options or (tool == "curl" and re.fullmatch(r"-[A-JL-Za-wyz]*[xK]\S*", w)) \
+                    or (tool == "wget" and (re.fullmatch(r"-[A-Za-hj-z]*i\S*", w) or (
+                        execute is not None and "proxy" in execute.lower()))):
+                return True
+            if re.fullmatch(r"-[A-Za-z]+", w):
+                # a cluster of short options takes the next word when its first option that takes a value ends it
+                letters = _SHORT_VALUE_LETTERS[tool]
+                at = next((j for j, c in enumerate(w[1:], 1) if c in letters), None)
+                takes = at == len(w) - 1
+            else:
+                takes = "=" not in w        # a long option: its value is the next word, unless that is an option
+            k += 2 if takes and k + 1 < len(words) and (words[k + 1] == "-" or not words[k + 1].startswith("-")) else 1
+            continue
+        # an address with a scheme is judged with the line's other addresses (the caller has every one of them on this
+        # machine); a word without one is a target too, for curl an http address
+        host = _LOOPBACK_TARGET_RE.fullmatch(w)
+        if "://" not in w and not (host and _THIS_MACHINE_HOST_RE.fullmatch(host.group(1))):
+            return True             # another target, or one held in a variable
+        k += 1
+    return False
 
 
 def _script_url_finding(rel: str, lineno: int, text: str) -> Finding:
@@ -1543,6 +1957,31 @@ _YAML_LABEL_RE = re.compile(r"^-?\s*(?:name|description|title|summary)\s*:")
 _XARGS_RUNS_RE = re.compile(r"(?:^|[|;&(]|\s)xargs(?:\s+(?:-[aEdeIiLlnPs](?:\s*[^\s-]\S*)?|-[\w-]+|--[\w-]+(?:=\S+)?))*\s+$")
 # ` # ...` to the end of a line is a comment in shell, Make, Dockerfiles and YAML.
 _TRAILING_COMMENT_RE = re.compile(r"(?:^|\s|(?<=[;&|]))#.*$")     # `true;#x` comments out `x` too
+
+
+def _prefixes(name: str, shortest: int) -> str:
+    """A pattern for `name` and each prefix of it at least `shortest` characters long (`Comp`, `Compu`, ...)."""
+    return name[:shortest] + "".join("(?:" + c for c in name[shortest:]) + ")?" * (len(name) - shortest)
+
+
+# The parameters that send a cmdlet to another computer, each with the shortest prefix taken for it: shorter ones
+# (`-Co`, `-S`) name other parameters of the common cmdlets
+_PS_REMOTE_PARAMETERS = "|".join(_prefixes(p, k) for p, k in (
+    ("ComputerName", 4), ("Session", 4), ("ToSession", 3), ("FromSession", 4), ("CimSession", 3)))
+# such a parameter, its value after white space or a colon (`-ComputerName srv01`, `-ComputerName:srv01`,
+# `-ComputerName: srv01`), and that value naming a computer other than this one
+_PS_REMOTE_PARAMETER = (r"\s-(?:" + _PS_REMOTE_PARAMETERS + r"|Cn)(?:\s+|:[ \t]*)"
+                        r"(?!localhost\b|\.(?:\s|$)|127\.0\.0\.1\b|\$env:COMPUTERNAME\b)\S")
+# the same with its value after white space only: outside a PowerShell script a colon form is read only after a word
+# written as a cmdlet is (`Invoke-Command`, capitalised), since `run-tests -from:x` is an ordinary program's option
+_PS_REMOTE_SPACE_PARAMETER_RE = re.compile(
+    r"\s-(?:" + _PS_REMOTE_PARAMETERS + r"|Cn)\s+(?!localhost\b|\.(?:\s|$)|127\.0\.0\.1\b|\$env:COMPUTERNAME\b)\S",
+    re.IGNORECASE)
+_PS_CMDLET_CASED_RE = re.compile(r"[A-Z][a-z]+-[A-Z][A-Za-z]+(?:\.exe)?")
+# PowerShell's built-in aliases of cmdlets that take such a parameter (Invoke-Command, Get-WmiObject, Get-Service,
+# Get-Process, Get-CimInstance, Invoke-CimMethod, Invoke-WmiMethod, Remove-WmiObject, Set-WmiInstance, New-PSSession,
+# Enter-PSSession)
+_PS_REMOTE_ALIASES = "icm|gwmi|gsv|gps|gcim|icim|iwmi|rwmi|swmi|nsn|etsn"
 _SCRIPT_NET_COMMAND_RE = re.compile(
     # (the variable forms are bounded: a run of unclosed `$(` must not make one line quadratic)
     r"(?<![\w./-])(?:(?:[\w.~${}()-]{0,256}/)*(?:bin|sbin|Scripts|\$[A-Za-z_]\w*|\$\{[^}/\n]{0,256}\}|\$\([^)/\n]{0,256}\))/)?"
@@ -1566,14 +2005,77 @@ _SCRIPT_NET_COMMAND_RE = re.compile(
     r"|Find-(?:Module|Package|Script|PSResource)|Publish-(?:Module|Script|PSResource)"
     # a cmdlet given another computer (`-ComputerName`, `-Session`, `-ToSession`, `-FromSession`, `-CimSession`), and
     # Windows' remote shells and consoles (`winrs -r:host`, `mstsc /v:host`, `wmic /node:host`)
-    r"|[A-Z][a-z]+-[A-Z][A-Za-z]+(?=[^\n;|]*\s-(?:ComputerName|Cn|Session|ToSession|FromSession|CimSession)\s+"
-    r"(?!localhost\b|\.(?:\s|$)|127\.0\.0\.1\b|\$env:COMPUTERNAME\b)\S)"
+    # (PowerShell binds a parameter written as any prefix of its name, `-Comp srv01`; a prefix several of a cmdlet's
+    # parameters share is an error there, so a remote one is not ruled out and the line is reported)
+    # (looked for within 2,000 characters of the cmdlet's name, so a long line of hyphenated words stays linear)
+    r"|(?:[A-Z][a-z]+-[A-Z][A-Za-z]+|" + _PS_REMOTE_ALIASES + r")(?=[^\n;|]{0,2000}?" + _PS_REMOTE_PARAMETER + r")"
     r"|winrs(?=\s+-r(?:emote)?:)|mstsc(?=\s+/v:)|wmic(?=\s+/node:)"
     r"|(?:qwinsta|rwinsta|quser|qprocess|logoff|msg)(?=[^\n;|&]*\s/server:(?!localhost\b)\w))"
     # not part of a longer word, and not a URL scheme (`ssh://host`) or a setting's name (`ssh=`)
     r"(?:\.exe)?(?![\w.-]|://|=|/|\\|:\S)",
     re.IGNORECASE,
 )
+# How far after a cmdlet's name `_SCRIPT_NET_COMMAND_RE` looks for a parameter that sends it to another computer
+_PS_REMOTE_REACH = 2000
+# that parameter, with a computer other than this one (as `_SCRIPT_NET_COMMAND_RE` reads it), and a cmdlet-shaped word
+_PS_REMOTE_PARAMETER_RE = re.compile(_PS_REMOTE_PARAMETER, re.IGNORECASE)
+_PS_CMDLET_WORD_RE = re.compile(r"(?<![\w./-])([A-Z][a-z]+-[A-Z][A-Za-z]+|" + _PS_REMOTE_ALIASES
+                                + r")(?:\.exe)?(?![\w.-]|://|=|/|\\|:\S)", re.IGNORECASE)
+
+
+def _far_remote_cmdlets(line: str):
+    """The cmdlet-shaped words of `line` given a parameter that sends them to another computer further on in the same
+    command than `_SCRIPT_NET_COMMAND_RE` looks (`Invoke-Command -ArgumentList <4,000 characters> -ComputerName srv01`),
+    as matches whose group 1 is the cmdlet, in order. Found from each parameter back to the one before it, so each
+    stretch of the line is read once and a long line stays linear."""
+    params = list(_PS_REMOTE_PARAMETER_RE.finditer(line)) if "-" in line else []
+    if not params:
+        return
+    powershell = _ESCAPE_STYLE.get() == "powershell"
+    breaks = [b.start() for b in re.finditer(r"[\n;|]", line)]
+    after = 0                   # words before this were read for an earlier parameter
+    for p in params:
+        k = bisect.bisect_left(breaks, p.start())
+        lo = max(after, breaks[k - 1] + 1 if k else 0)
+        after = p.start()
+        cased_only = not powershell and not _PS_REMOTE_SPACE_PARAMETER_RE.match(line, p.start())
+        for w in _PS_CMDLET_WORD_RE.finditer(line, lo, p.start()):
+            if w.end(1) >= p.start() - _PS_REMOTE_REACH:
+                break           # closer than the reach: `_SCRIPT_NET_COMMAND_RE` has read it
+            if not cased_only or _PS_CMDLET_CASED_RE.fullmatch(w.group(1)):
+                yield w
+
+
+_PS_STAGE_END_RE = re.compile(r"[\n;|]")
+
+
+def _colon_form_off_powershell(m: re.Match, line: str) -> bool:
+    """True for a program `_SCRIPT_NET_COMMAND_RE` matched as a cmdlet-shaped word given a remote parameter only in
+    the colon form (`run-tests -from:x`, `my-tool -comp:1`) in a file that is not a PowerShell script, where the word
+    is not written as a cmdlet is (`Invoke-Command`, capitalised): an ordinary program's option. Reads at most the
+    stretch of the line the pattern looks along."""
+    if _ESCAPE_STYLE.get() == "powershell" or m.re is not _SCRIPT_NET_COMMAND_RE:
+        return False
+    word = m.group(1)
+    if _PS_CMDLET_CASED_RE.fullmatch(word) or not _PS_CMDLET_WORD_RE.fullmatch(word):
+        return False
+    limit = m.end() + _PS_REMOTE_REACH + 64
+    stop = _PS_STAGE_END_RE.search(line, m.end(), limit)
+    return not _PS_REMOTE_SPACE_PARAMETER_RE.search(line, m.end(), stop.start() if stop else limit)
+
+
+def _by_position(first, second):
+    """The matches of two streams, each in order of position, as one stream in order of position (the first stream's
+    match first where two start together): the earliest program on a line is judged first, whichever reader found
+    it."""
+    a, b = next(first, None), next(second, None)
+    while a is not None or b is not None:
+        if b is None or (a is not None and a.start() <= b.start()):
+            yield a
+            a = next(first, None)
+        else:
+            yield b
+            b = next(second, None)
 
 # ---------------------------------------------------------------------------
 # ECMAScript / TypeScript egress surface
@@ -1686,18 +2188,24 @@ def _js_net_calls(code: str) -> tuple[bool, bool]:
     browser's fetch.
     """
     strong = method = False
+    closes: dict[int, int] | None = None
     for m in _JS_NET_CALL_RE.finditer(code):
         if not m.group(0).startswith("fetch"):
             strong = True
             continue
-        close = _js_close_paren(code, m.end() - 1)
+        if closes is None:
+            # every bracket's partner, found in one pass over the line, so a line of many calls is read once
+            closes = _js_paren_partners(code)
+        close = closes.get(m.end() - 1)
+        if close is not None and close - (m.end() - 1) >= _JS_CLOSE_PAREN_REACH:
+            close = None                                              # as far as `_js_close_paren` looks
         if close is not None and code[close + 1:close + 40].lstrip().startswith("{"):
             continue                                                  # a method or function definition
         before = code[max(0, m.start() - 200):m.start()].rstrip()
         if before.endswith("function") or before.endswith("async function"):
             continue
         if before.endswith("."):
-            owner = re.search(r"([\w$]+)\s*\??\.$", before)
+            owner = re.search(r"(?<![\w$])([\w$]+)\s*\??\.$", before)
             if not (owner and owner.group(1) in _JS_GLOBAL_OWNERS):
                 method = True
                 continue
@@ -1705,9 +2213,74 @@ def _js_net_calls(code: str) -> tuple[bool, bool]:
     return strong, method
 
 
+_JS_CLOSE_PAREN_REACH = 2000
+
+
+def _js_paren_partners(code: str) -> dict[int, int]:
+    """The offset of each `(` in `code` that is closed, mapped to the `)` that closes it: the first point after it
+    where as many `)` as `(` have been seen, which is where `_js_close_paren` stops."""
+    partners: dict[int, int] = {}
+    stack: list[int] = []
+    for m in re.finditer(r"[()]", code):
+        if m.group(0) == "(":
+            stack.append(m.start())
+        elif stack:
+            partners[stack.pop()] = m.start()
+    return partners
+
+
+# A Unicode escape in an identifier (`f\u0065tch`, `f\u{65}tch`): JavaScript reads it as the character it names
+_JS_IDENT_ESCAPE_RE = re.compile(r"\\u(?:([0-9a-fA-F]{4})|\{0*([0-9a-fA-F]{1,6})\})")
+
+
+def _js_ident_unescape(m: re.Match) -> str:
+    """The ASCII letter, digit, `_` or `$` an identifier escape names; any other escape is left as written."""
+    code = int(m.group(1) or m.group(2), 16)
+    ch = chr(code) if code < 128 else ""
+    return ch if ch and (ch.isalnum() or ch in "_$") else m.group(0)
+
+
+def _js_split_calls(code_lines: list[str]) -> dict[int, str]:
+    """Lines (numbered from 1) whose code ends in the name of a network call whose `(` opens a later line (`fetch`
+    and then `(u)`: a line break between a name and its arguments is white space in JavaScript), each mapped to what
+    stands for its arguments when the line is read alone: `()`, and ` {` after it when the brackets are followed by
+    a block, as a definition's are, judged as far as `_js_close_paren` looks."""
+    out: dict[int, str] = {}
+    # the offset of the first character of the next line that holds code, found from the bottom up in one pass
+    starts = [0]
+    for line in code_lines:
+        starts.append(starts[-1] + len(line) + 1)
+    nxt, after = -1, [-1] * len(code_lines)
+    for k in range(len(code_lines) - 1, -1, -1):
+        after[k] = nxt
+        s = code_lines[k].lstrip()
+        if s:
+            nxt = starts[k] + len(code_lines[k]) - len(s)
+    joined: str | None = None
+    partners: dict[int, int] | None = None
+    for k, line in enumerate(code_lines):
+        body = line.rstrip()
+        if after[k] < 0 or not body or not _js_ident_char(body[-1]):
+            continue
+        if joined is None:
+            joined = "\n".join(code_lines)
+        if joined[after[k]] != "(":
+            continue
+        probe = body + "("
+        if not any(m.end() == len(probe) for m in _JS_NET_CALL_RE.finditer(probe)):
+            continue
+        if partners is None:
+            partners = _js_paren_partners(joined)
+        close = partners.get(after[k])
+        block = (close is not None and close - after[k] < _JS_CLOSE_PAREN_REACH
+                 and joined[close + 1:close + 40].lstrip().startswith("{"))
+        out[k + 1] = "()" + (" {" if block else "")
+    return out
+
+
 def _js_close_paren(code: str, open_at: int) -> int | None:
     depth = 0
-    for k in range(open_at, min(len(code), open_at + 2000)):
+    for k in range(open_at, min(len(code), open_at + _JS_CLOSE_PAREN_REACH)):
         if code[k] == "(":
             depth += 1
         elif code[k] == ")":
@@ -1720,11 +2293,11 @@ def _js_close_paren(code: str, open_at: int) -> int | None:
 _JS_BRACKET_CALL_RE = re.compile(r"""\[\s*['"`](?:fetch|XMLHttpRequest|WebSocket|EventSource|sendBeacon)['"`]\s*\]""")
 # A string literal on one line, and a URL inside one that comes after at least two words of prose:
 # `"Unsupported use. Try https://example.org/help"` is a message someone reads, not an address fetched.
-_JS_STRING_RE = re.compile(r"""(["'])((?:\\.|(?!\1)[^\\\n])*)\1""")
 def _prose_before_url(text: str) -> bool:
     """`text` ends in two words and a space, as a sentence does before a URL it names: the last word starts with two
-    letters, the one before holds two. (Read as words, in linear time: the regular expression this replaces,
-    `[A-Za-z]{2,}[^\\s]*\\s+[A-Za-z]{2,}[^\\s]*\\s+$`, backtracked in cubic time over a long run of letters.)"""
+    letters, the one before holds two. (Read as words, in linear time: the same test written as one regular
+    expression, `[A-Za-z]{2,}[^\\s]*\\s+[A-Za-z]{2,}[^\\s]*\\s+$`, backtracks in cubic time over a long run of
+    letters.)"""
     if not text or not text[-1].isspace():
         return False
     parts = text.split()
@@ -1735,9 +2308,10 @@ def _prose_before_url(text: str) -> bool:
 def _blank_prose_urls(js: str) -> str:
     """Blank a URL that sits inside a sentence in a string literal. Same length, same lines.
 
-    Strings are read as `_JS_STRING_RE` reads them, a line at a time: a quote that does not close on its line is read
-    again from after it, up to `_JS_LINE_RETRIES` times a line (after that the line's quotes are characters), so one
-    long line of quotes costs a bounded number of passes."""
+    A string is a `'` or `"` and the text after it up to the same quote on its line, a backslash taking the character
+    after it, read a line at a time: a quote that does not close on its line is read again from after it, up to
+    `_JS_LINE_RETRIES` times a line (after that the line's quotes are characters), so one long line of quotes costs a
+    bounded number of passes."""
     def blank(body: str) -> str:
         out, last = [], 0
         for u in re.finditer(r"""(?:https?|wss?|ftps?)://[^\s"'`<>]*""", body):
@@ -1795,7 +2369,7 @@ _JSX_OPEN_TAG_RE = re.compile(r"<[A-Za-z][\w.:-]*(?:<(?:[^<>\n]|<(?:[^<>\n]|<[^<
 # (`<small>(optional)</small>`), or a type parameter list (`const pick: <T>(xs: T[]) => T`)
 _JSX_OR_TYPE_PARAMS_RE = re.compile(r"<[A-Za-z][\w.:-]*>[ \t]*\(")
 # A closing tag (`</div>`, `</>`)
-_JSX_CLOSE_TAG_RE = re.compile(r"</\s*(?:[A-Za-z][\w.:-]*)?\s*>")
+_JSX_CLOSE_TAG_RE = re.compile(r"</\s*(?:[A-Za-z][\w.:-]*\s*)?>")
 # Words an element may follow, as an expression may (`return <p>`, `default <App/>`)
 _JSX_BEFORE_WORDS = {"return", "yield", "default", "case", "await", "else", "do", "throw", "in", "of"}
 
@@ -1832,6 +2406,37 @@ _JS_PROCESS_CALL_RE = re.compile(
 
 _JS_BARE_PROCESS_RE = re.compile(r"""(?<![.\w$])(?:exec|execSync|execFile|execFileSync|spawn|spawnSync)\s*\(""")
 
+# In a file that loads child_process: a bare call, or a call on a run of name characters (whose end is the end of a
+# name bound to the module)
+_JS_PROCESS_METHOD = r"(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|fork)\s*\("
+_JS_PROCESS_BARE_CALL_RE = re.compile(r"(?<![.\w$])" + _JS_PROCESS_METHOD)
+_JS_PROCESS_OWNER_RE = re.compile(r"(?<![\w$])[\w$]+(?=\s*\.\s*" + _JS_PROCESS_METHOD + ")")
+_WORD_BOUNDARY_RE = re.compile(r"\b")
+
+
+class _JsProcessCalls:
+    """Whether a line starts a process, read as the one pattern `(?:\\b(?:name|...)\\s*\\.\\s*|(?<![.\\w$]))` + a
+    child_process method + `(` reads it, with the names held in a set: a bare call is searched for once, and a call on
+    a run of name characters is kept when the run ends with one of the names, that name starting at a word boundary
+    (`\\b`, which a `$` inside the run also makes), so a line is searched once however many names the file binds."""
+
+    def __init__(self, names):
+        self._names = set(names)
+        self._lengths = {len(n) for n in self._names}
+        self._longest = max(self._lengths, default=0)
+
+    def search(self, line: str) -> bool:
+        if _JS_PROCESS_BARE_CALL_RE.search(line):
+            return True
+        names, lengths = self._names, self._lengths
+        for m in _JS_PROCESS_OWNER_RE.finditer(line):
+            end = m.end()
+            for b in _WORD_BOUNDARY_RE.finditer(line, max(m.start(), end - self._longest), end):
+                at = b.start()
+                if end - at in lengths and line[at:end] in names:
+                    return True
+        return False
+
 # Dynamic code execution -- undecidable payload, flagged unconditionally.
 _JS_DYNAMIC_RE = re.compile(r"""(?:\beval\s*\(|\bnew\s+Function\s*\(|\bvm\s*\.\s*(?:runInThisContext|runInNewContext"""
                             r"""|runInContext|compileFunction)\s*\(|\bnew\s+vm\s*\.\s*Script\s*\("""
@@ -1849,20 +2454,162 @@ _JS_SRC_ASSIGN_RE = re.compile(r"""\.\s*src\s*=(?!=)""")
 _JS_ELEMENT_NAME_RE = re.compile(
     r"""\b([\w$]+)\s*=\s*(?:new\s+Image\b|(?:[\w$.]+\.)?createElement\s*\(\s*['"`](?:img|script|iframe|audio|video|source|embed)['"`])""",
     re.IGNORECASE)
+# What follows the name in `_JS_ELEMENT_NAME_RE`. The name takes a whole run of `[\w$]` (the `=` or white space after
+# it is not in the run), so every start in one run ends at the same place: the rest is read there once, and the
+# pattern is tried only at the run's first word boundary when the rest matches.
+_JS_ELEMENT_NAME_RUN_RE = re.compile(r"[\w$]+")
+_JS_ELEMENT_NAME_BOUNDARY_RE = re.compile(r"\b", re.IGNORECASE)
+_JS_ELEMENT_NAME_REST_RE = re.compile(_JS_ELEMENT_NAME_RE.pattern.split(r"\b([\w$]+)", 1)[1], re.IGNORECASE)
 
 
-def _created_element_src_re(src: str) -> re.Pattern | None:
-    """The pattern of a `src` set on an element this file creates: on a name bound to one, or on the creation itself
-    (`document.head.appendChild(document.createElement("script")).src = u`, `(new Image).src = u`). None when the file
-    creates none."""
+def _js_element_names(src: str):
+    """The matches `_JS_ELEMENT_NAME_RE.finditer(src)` gives, in order, each run of name characters read once."""
+    pos = 0
+    while True:
+        run = _JS_ELEMENT_NAME_RUN_RE.search(src, pos)
+        if run is None:
+            return
+        end = run.end()
+        start = _JS_ELEMENT_NAME_BOUNDARY_RE.search(src, run.start(), end)
+        if start is None or start.start() >= end or not _JS_ELEMENT_NAME_REST_RE.match(src, end):
+            pos = end
+            continue
+        m = _JS_ELEMENT_NAME_RE.match(src, start.start())
+        if m is None:
+            pos = start.start() + 1
+            continue
+        yield m
+        pos = m.end()
+
+
+# The keys of the 4,096 characters keyed most recently are kept, so the cache holds at most that many entries.
+@functools.lru_cache(maxsize=4096)
+def _ignorecase_char_key(c: str) -> str:
+    """The key of one character in `_ignorecase_key`."""
+    lower = c.lower()[:1]
+    return c if lower == c and c.upper()[:1] == c else "\0" + lower.upper()
+
+
+def _ignorecase_key(name: str) -> tuple[str, ...]:
+    """A key that two names share exactly when one, written as a pattern under `re.IGNORECASE`, matches the other.
+    The pattern compares one character with one character: a character with no case matches only itself, and a cased
+    one matches every character whose lowercase has the same uppercase (so `k` matches the Kelvin sign, `s` the long
+    s, `i` both the dotted capital I and the dotless i, and a final sigma the other sigma), which is neither
+    `str.lower` nor `str.casefold` of the whole name. A cased character's key starts with NUL, so it is never the key
+    of a character with no case."""
+    return tuple(map(_ignorecase_char_key, name))
+
+
+# `.src = u` or `.setAttribute('src', u)`
+_JS_SRC_SETS = r"""\s*\.\s*(?:src\s*=(?!=)|setAttribute\s*\(\s*['"`]src['"`]\s*,)"""
+# (each run of white space is read by one `\s*`: the white space before `(` and before `)` is inside the optional
+# part that needs it, so a run with no `.` after it is not split three ways)
+_JS_SRC_ON_CREATION = r"""(?:createElement\s*\(\s*['"`]\w+['"`]\s*\)|new\s+Image(?:\s*\(\s*\))?)(?:\s*\)+)?""" + _JS_SRC_SETS
+_JS_SRC_ON_CREATION_RE = re.compile(_JS_SRC_ON_CREATION, re.IGNORECASE)
+# A name bound to an element, then `.src =`. Under IGNORECASE a name's letter matches some characters that are not
+# name characters (the Greek iota matches the combining ypogegrammeni, U+0345), so the name is looked for in the run of
+# characters other than white space and `.` that ends where `.src =` starts, at each place in it the pattern's
+# lookbehind allows.
+_JS_SRC_ON_ANY_NAME_RE = re.compile(r"(?<![\w$.])[^\s.]+" + _JS_SRC_SETS, re.IGNORECASE)
+_JS_SRC_NAME_RUN_RE = re.compile(r"(?<![^\s.])[^\s.]++(?=" + _JS_SRC_SETS + ")", re.IGNORECASE)
+_JS_SRC_NAME_START_RE = re.compile(r"(?<![\w$.])")
+
+
+class _CreatedElementSrc:
+    """`src` set on a name bound to an element this file creates, or on the creation itself, read as the one pattern
+    `(?<![\\w$.])(?:name|...)` + `.src =` `|` creation + `.src =` under `re.IGNORECASE` reads it, with the names' keys
+    held in a tree (`_ignorecase_key`), so a line is read once however many names of whatever lengths the file binds.
+    Where a name and the
+    creation could both start, the earlier wins, and the name at the same place, as in the pattern."""
+
+    def __init__(self, names):
+        # Each distinct character key (`_ignorecase_char_key`) is given one code point, so a name's keys are one
+        # string. The names' strings, each written last character first, are held as a tree whose edges carry runs of
+        # characters: a node maps the first code point of an edge to the edge, which is its run alone when a name
+        # ends at the run's end and nothing goes on below it, or (run, node) otherwise; a node holds None when a name
+        # ends there. A run with no branch in it is one string, so the tree holds about one code point per character
+        # of the names.
+        self._codes: dict[str, str] = {}
+        tree: dict = {}
+        for n in names:
+            word = "".join(self._codes.setdefault(k, chr(len(self._codes))) for k in reversed(_ignorecase_key(n)))
+            node, i = tree, 0
+            while i < len(word):
+                edge = node.get(word[i])
+                if edge is None:
+                    node[word[i]] = word[i:]
+                    break
+                run, below = (edge, None) if type(edge) is str else edge
+                j = 1
+                while j < len(run) and i + j < len(word) and run[j] == word[i + j]:
+                    j += 1
+                if j < len(run):            # the word leaves the run, or ends inside it: the run is split there
+                    below = {run[j]: run[j:] if below is None else (run[j:], below)}
+                    node[word[i]] = (run[:j], below)
+                elif below is None:         # the word goes on past a name that ends here
+                    below = {None: True}
+                    node[word[i]] = (run, below)
+                node, i = below, i + j
+            else:
+                node[None] = True
+        self._tree = tree
+
+    def _name_starts(self, line: str):
+        """Each place, in order, where one of the names is followed by `.src =`: the tree is walked from the end of
+        each run back towards its start, one character at a time, so each character of a run is read at most once."""
+        codes = self._codes
+        for run in _JS_SRC_NAME_RUN_RE.finditer(line):
+            start, at = run.span()
+            node, found = self._tree, []
+            while at > start:
+                at -= 1
+                edge = node.get(codes.get(_ignorecase_char_key(line[at]), ""))
+                if edge is None:
+                    break
+                chars, node = (edge, None) if type(edge) is str else edge
+                k = 1
+                while k < len(chars) and at > start and codes.get(_ignorecase_char_key(line[at - 1]), "") == chars[k]:
+                    at -= 1
+                    k += 1
+                if k < len(chars):
+                    break
+                if (node is None or None in node) and _JS_SRC_NAME_START_RE.match(line, at):
+                    found.append(at)
+                if node is None:
+                    break
+            yield from reversed(found)
+
+    def finditer(self, line: str):
+        starts = self._name_starts(line)
+        at = next(starts, None)
+        made = _JS_SRC_ON_CREATION_RE.search(line)
+        pos = 0
+        while True:
+            while at is not None and at < pos:
+                at = next(starts, None)
+            if made is not None and made.start() < pos:
+                made = _JS_SRC_ON_CREATION_RE.search(line, pos)
+            if at is not None and (made is None or at <= made.start()):
+                m = _JS_SRC_ON_ANY_NAME_RE.match(line, at)
+            elif made is not None:
+                m = made
+            else:
+                return
+            yield m
+            pos = m.end()
+
+    def search(self, line: str):
+        return next(self.finditer(line), None)
+
+
+def _created_element_src_re(src: str):
+    """What reads a `src` set on an element this file creates: on a name bound to one, or on the creation itself
+    (`document.head.appendChild(document.createElement("script")).src = u`, `(new Image).src = u`), with a pattern's
+    `search` and `finditer`. None when the file creates none."""
     if not _JS_ELEMENT_CREATE_RE.search(src):
         return None
-    names = sorted({m.group(1) for m in _JS_ELEMENT_NAME_RE.finditer(src)})
-    # `.src = u` or `.setAttribute('src', u)`
-    sets = r"""\s*\.\s*(?:src\s*=(?!=)|setAttribute\s*\(\s*['"`]src['"`]\s*,)"""
-    on_name = r"(?<![\w$.])(?:" + "|".join(re.escape(n) for n in names) + r")" + sets if names else None
-    on_creation = r"""(?:createElement\s*\(\s*['"`]\w+['"`]\s*\)|new\s+Image\s*(?:\(\s*\))?)\s*\)*""" + sets
-    return re.compile(f"{on_name}|{on_creation}" if on_name else on_creation, re.IGNORECASE)
+    names = {m.group(1) for m in _js_element_names(src)}
+    return _CreatedElementSrc(names) if names else _JS_SRC_ON_CREATION_RE
 _JS_LOCAL_SRC_RE = re.compile(r"""\s*(?:['"`]\s*(?:data|blob|javascript|about):|(['"`])\1|[\w$.]+\.toDataURL\s*\("""
                               r"""|URL\.createObjectURL\s*\(|null\b|undefined\b)""", re.IGNORECASE)
 
@@ -2017,7 +2764,7 @@ def _scan_js(src: str, blank_strings: bool, jsx: bool, type_params: bool = False
     elements: list = []
     # An element has text only where the file closes it: `</Name>` somewhere in the file (`</>` for a fragment). A
     # tag that is never closed (`<T>` of a type parameter list) is read as one with no text.
-    closed_names = {m.group(1) for m in re.finditer(r"</\s*([A-Za-z][\w.:-]*)?\s*>", src)} if jsx else set()
+    closed_names = {m.group(1) for m in re.finditer(r"</\s*(?:([A-Za-z][\w.:-]*)\s*)?>", src)} if jsx else set()
     closed_names.discard(None)
     fragments_close = jsx and "</>" in src
     # A `'` or `"` string that does not close on its line is read again from after its quote, and a `/` that may begin
@@ -2269,8 +3016,8 @@ def _scan_js(src: str, blank_strings: bool, jsx: bool, type_params: bool = False
     return "".join(out)
 
 
-def _check_ecmascript(path: Path, rel: str, unlisted: set[str] | None = None) -> list[Finding]:
-    """Source-aware egress check for TypeScript (and TS-family) files.
+def _check_ecmascript(path: Path, rel: str, unlisted: set[str] | None = None, text: str | None = None) -> list[Finding]:
+    """Source-aware egress check for TypeScript (and TS-family) files (or `text`, read as the file at `path`).
 
     Deliberately NOT the HTML regex path: comments are stripped first, so a
     licence header or a JSDoc @see link does not become a finding, while a URL
@@ -2278,7 +3025,7 @@ def _check_ecmascript(path: Path, rel: str, unlisted: set[str] | None = None) ->
     """
     out: list[Finding] = []
     try:
-        raw = _reads.read_text(path)
+        raw = _reads.read_text(path) if text is None else text
     except OSError:
         return out
     src = _strip_js_comments(raw)
@@ -2351,18 +3098,23 @@ def _js_expression_findings(raw: str, src: str, rel: str, created: re.Pattern | 
         aliases = set(re.findall(r"""\b(?:const|let|var)\s+([\w$]+)\s*=\s*require\(\s*['"](?:node:)?child_process['"]\s*\)""", src))
         aliases |= set(re.findall(r"""\bimport\s+(?:\*\s+as\s+)?([\w$]+)\s+from\s*['"](?:node:)?child_process['"]""", src))
         aliases.add("child_process")
-        names = "|".join(sorted(re.escape(a) for a in aliases))
-        process_re = re.compile(r"(?:\b(?:" + names + r")\s*\.\s*|(?<![.\w$]))"
-                                r"(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|fork)\s*\(")
+        process_re = _JsProcessCalls(aliases)
 
     # Expression-level. Whether a line CALLS something is read from the code with string
     # contents blanked; the bracketed form (`window["fetch"]`) names the call in a string,
     # so that one is read from the text with strings intact.
     code_text = _js_code_only(raw)
+    if "\\u" in code_text:
+        # `fetch(u)`: an escape in an identifier is the character it names, so the name is `fetch`
+        code_text = _JS_IDENT_ESCAPE_RE.sub(_js_ident_unescape, code_text)
     code_lines = code_text.splitlines()
+    split_calls = _js_split_calls(code_lines)
     for i, line in enumerate(src.splitlines(), 1):
         code = code_lines[i - 1] if i <= len(code_lines) else line
         strong, method_fetch = _js_net_calls(code)
+        if i in split_calls and not strong:
+            # `fetch` at the end of the line and its `(` on a later one: the same call
+            strong, method_fetch = _js_net_calls(code.rstrip() + split_calls[i])
         if strong and not _JS_BRACKET_CALL_RE.search(line) and _js_calls_only_loopback(line):
             out.append(Finding(rel, i, "loopback-call",
                                "network call given an address on this machine; nothing leaves it at this line"))
@@ -2472,8 +3224,9 @@ class AuditReport:
         "reported as `declared-network-dependency`: evidence the tree depends on that "
         "package, not a claim that a call site reaches the network. An argument is "
         "resolved when the source spells it out or binds it once to a literal; anything "
-        "built at run time (f-strings, concatenation, lists assembled in code) is not, except a file path whose "
-        "UNC root is written in the file. "
+        "built at run time (f-strings, string concatenation, lists assembled by code) is not, except a file path "
+        "whose UNC root is written in the file; lists joined with `+` and a list repeated a written-out number of "
+        "times are read word by word. "
         "The subject digest folds CRLF line endings to LF in text files, and file order "
         "is by path bytes, so the same tree gives the same report on every operating "
         "system and wherever it sits on disk. This report is DETECTION-grade evidence and "
@@ -2509,7 +3262,7 @@ class AuditReport:
     # Programs the Python in this tree starts (through subprocess, os.exec* and os.spawn*, pty, asyncio or a task
     # runner) whose name is spelled out, or bound once to a literal, and that are on none of this tool's lists: the
     # tool has no rule for what they do, and says so by naming them. Part of the reproducible body; written into a
-    # report only when it names something, so a report on a tree that starts no such program reads as before.
+    # report only when it names something, so a report on a tree that starts no such program has no such field.
     unlisted_programs: list = field(default_factory=list)
     # The Python that parsed the tree, as major.minor. A file written in syntax newer than
     # this is `unparseable-source`, so two audits of such a tree under different Pythons can
@@ -2607,11 +3360,13 @@ _EXTEND_PATH_RE = re.compile(r"\b(?:extend_path|declare_namespace)\s*\(")
 def _extends_its_path(target: Path, rel: str, paths: dict | None = None) -> bool:
     """Is this `__init__.py` a namespace package's (`__path__ = pkgutil.extend_path(__path__, __name__)`,
     `pkg_resources.declare_namespace(__name__)`)? Then installed distributions add their modules to the same name, and
-    a module the tree does not hold is imported from them. A file that cannot be read is taken as an ordinary package."""
+    a module the tree does not hold is imported from them. A file that cannot be read is taken as an ordinary package:
+    one whose bytes do not decode (a coding line naming no codec, a byte its encoding does not have, a NUL byte) is
+    reported as `unparseable-source` where the file itself is read."""
     try:
         path = (paths or {}).get(rel) or target / rel       # the walked path: a name ending in a dot keeps it
         return _EXTEND_PATH_RE.search(_reads.read_python_source(path)) is not None
-    except (OSError, ValueError):
+    except (OSError, SyntaxError, ValueError, LookupError, MemoryError):
         return False
 
 
@@ -2635,12 +3390,22 @@ _SYS_EXE_NAMES: contextvars.ContextVar = contextvars.ContextVar("entrovouch_sys_
 _ARGV_MARKED: contextvars.ContextVar = contextvars.ContextVar("entrovouch_argv_marked", default=None)
 # During an audit: the files a GitLab pipeline includes by path, which are pipeline files whatever their names
 _CI_INCLUDED: contextvars.ContextVar = contextvars.ContextVar("entrovouch_ci_included", default=frozenset())
+# ... and of those, the GitLab ones alone (an Azure Pipelines template's `include:` is a branch or path filter)
+_GITLAB_INCLUDED: contextvars.ContextVar = contextvars.ContextVar("entrovouch_gitlab_included", default=frozenset())
 # During an audit: the dotted names of the modules and packages the tree holds (at its root, or under `src/`)
 _TREE_MODULES: contextvars.ContextVar = contextvars.ContextVar("entrovouch_tree_modules", default=frozenset())
 # During an audit: the tree's top-level packages whose `__init__.py` extends its path (a namespace shared with what is
 # installed under the same name)
 _EXTENDED_ROOTS: contextvars.ContextVar = contextvars.ContextVar("entrovouch_extended_roots", default=frozenset())
 _DB_ENV_RE = re.compile(r"""\b(?:PGHOST|PGHOSTADDR|PGSERVICE|PGSERVICEFILE|MYSQL_HOST)\b(?:\s*[:=]\s*['"]?([^\s'",}\]]*))?""")
+# a settings file read into the environment (`. ./prod.env`, `source <(...)`, `env $(cat prod.env)`, `dotenv`, `export
+# "$line"`); the `eval`/`export` of a command's output is tested line by line in `_db_host_elsewhere`
+_DB_SETTINGS_READ_RE = re.compile(
+    r"(?mi)(?:^|[;&|(])[ \t]*(?:\.|source)[ \t]+(?:<\(|\S*(?:env|conf|cfg|settings|secret|credential))"
+    r"|\benv[ \t]+(?:-\S+[ \t]+)*\"?(?:\$\(|`)|\bdotenvx?\b"
+    r"|\b(?:export|declare[ \t]+-[^\WxX]*x\w*|typeset[ \t]+-[^\WxX]*x\w*)[ \t]+(?:--[ \t]+)?\"?\$\{?\w+\}?\"?[ \t]*(?:[;&|)]|$)")
+_EVAL_EXPORT_RE = re.compile(r"(?i)\b(?:eval|export)\b")
+_SETTINGS_WORD_RE = re.compile(r"(?i)env|conf|cfg|settings|secret|credential")
 
 
 def _db_host_elsewhere(text: str) -> bool:
@@ -2651,15 +3416,27 @@ def _db_host_elsewhere(text: str) -> bool:
     # `export $(grep -v '^#' .env | xargs)`)
     # (and what a command prints: `source <(grep -v '^#' prod.env)`, `env $(cat prod.env) psql`, and a variable
     # holding a whole assignment exported: `while read -r l; do export "$l"; done < prod.env`)
-    if re.search(r"(?mi)(?:^|[;&|(])[ \t]*(?:\.|source)[ \t]+(?:<\(|\S*(?:env|conf|cfg|settings|secret|credential))"
-                 r"|\b(?:eval|export)\b[^\n]*\$\([^\n]*(?:env|conf|cfg|settings|secret|credential)"
-                 r"|\benv[ \t]+(?:-\S+[ \t]+)*\"?(?:\$\(|`)|\bdotenvx?\b"
-                 r"|\b(?:export|declare[ \t]+-\w*x\w*|typeset[ \t]+-\w*x\w*)[ \t]+(?:--[ \t]+)?\"?\$\{?\w+\}?\"?[ \t]*(?:[;&|)]|$)",
-                 text):
+    if _DB_SETTINGS_READ_RE.search(text):
         return True
+    # `eval` or `export`, then `$(` later on its line, then a settings word after that: each line is tested at its
+    # first `eval`/`export` and the first `$(` after it, which is where any such reading can start, so the test is
+    # linear in the line's length
+    pos, n = 0, len(text)
+    while pos < n:
+        e = _EVAL_EXPORT_RE.search(text, pos)
+        if e is None:
+            break
+        line_end = text.find("\n", e.end())
+        line_end = n if line_end < 0 else line_end
+        sub = text.find("$(", e.end(), line_end)
+        if sub >= 0 and _SETTINGS_WORD_RE.search(text, sub + 2, line_end):
+            return True
+        pos = line_end + 1
     for m in _DB_ENV_RE.finditer(text):
         v = m.group(1)
-        if not v or not (v.startswith("/") or _THIS_MACHINE_HOST_RE.fullmatch(v)):
+        # (a list of hosts, `PGHOST=localhost,db2.example.com`: libpq tries each in turn)
+        if not v or not (v.startswith("/") or _THIS_MACHINE_HOST_RE.fullmatch(v)) \
+                or re.match(r",[^\s,]", text[m.end():m.end() + 2]):
             return True
     return False
 
@@ -2698,6 +3475,11 @@ def _bound_native_library_findings(tree: ast.AST, rel: str) -> list[Finding]:
 
     out = []
     seen: set[int] = set()
+    # names the file binds itself: `getattr` or `vars` defined or assigned here is not the builtin
+    own = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)} | {
+        n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))} | {
+        (a.asname or a.name).split(".")[0] for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))
+        for a in n.names}
     for n in ast.walk(tree):
         # `ctypes.cdll['libcurl.so']`, wherever it stands: the item is the library, loaded as it is read
         if isinstance(n, ast.Call) and (_dotted_name(n.func) or "") == "getattr" and n.args and is_loader(n.args[0]) \
@@ -2713,6 +3495,7 @@ def _bound_native_library_findings(tree: ast.AST, rel: str) -> list[Finding]:
                                f"{_dotted_name(n.value)}[...]: loads a native library; what it does is outside static "
                                "analysis"))
         value = n.value if isinstance(n, (ast.Assign, ast.AnnAssign, ast.NamedExpr)) else None
+        value = _spelled_attribute(value, own) or value     # `lib = getattr(ctypes, "WinDLL")`
         if not isinstance(value, ast.Attribute) or n.lineno in seen:
             continue
         if (_dotted_name(value) or "") in {f"ctypes.{c}" for c in ("CDLL", "WinDLL", "OleDLL", "PyDLL")}:
@@ -2763,7 +3546,7 @@ def _check_python(path: Path, rel: str, local_modules: frozenset[str] = frozense
         unlisted, own_names, importable = sink[0], sink[1], None
     try:
         found = _check_python_source(path, rel, local_modules, shadowed, src if src is not None else source,
-                                     unlisted, own_names, importable)
+                                     unlisted, own_names, importable, whole_file=source is None)
         if source is None and src is not None and ("# MAGIC" in src or "# %" in src or "#%%" in src or "# !" in src):
             # a notebook saved as a .py file (Databricks, Jupytext): its magic cells are written as comments
             for line, text, label in _py_notebook_magic_cells(src):
@@ -2870,11 +3653,43 @@ def _py_notebook_magic_cells(src: str) -> list[tuple[int, str, str]]:
     return out
 
 
+def _python_refusal(path: Path, text: str | None, whole_file: bool) -> str:
+    """Why Python source was not parsed, decided from the source alone, so that the same file gives the same words on
+    every Python version, stack and line ending: its bytes do not decode, it is too long to parse, or it does not
+    parse (not valid Python, or nested deeper than the depth limit: which of those two the interpreter meets first
+    depends on the stack, so they are one reason). A whole file is judged by its bytes with CRLF folded to LF, as the
+    subject digest reads it: with `# coding: utf-16`, the CRLF and LF copies of one file are refused at different
+    steps. A NUL byte is its own reason, tested here before any decoding: which step of the interpreter refuses one
+    (the encoding detection on the first two lines, the decoder, the parser) depends on the Python version, and a
+    UTF-16 file without a byte-order mark holds one in every ASCII character."""
+    import io
+    from ._parse import MAX_EXPRESSION_DEPTH, MAX_PYTHON_SOURCE
+    nul = "it holds a NUL byte, which Python source cannot hold"
+    if whole_file:
+        try:
+            data = _reads.read_bytes(path).replace(b"\r\n", b"\n")
+            if b"\x00" in data:
+                return nul
+            encoding, _ = tokenize.detect_encoding(io.BytesIO(data).readline)
+            with io.TextIOWrapper(io.BytesIO(data), encoding) as fh:
+                text = fh.read()
+        except (SyntaxError, LookupError, ValueError):
+            return "its bytes do not decode as Python decodes them"
+        except OSError:
+            pass                            # judged by the text already read
+    if text is not None and "\x00" in text:
+        return nul
+    if text is not None and len(text) > MAX_PYTHON_SOURCE:
+        return f"it is longer than {MAX_PYTHON_SOURCE:,} characters, the most this tool parses"
+    return f"it is not valid Python, or it nests deeper than {MAX_EXPRESSION_DEPTH:,} levels"
+
+
 def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = frozenset(),
                          shadowed: set[str] | None = None, source: str | None = None,
                          unlisted: set[str] | None = None, own_names: frozenset[str] = frozenset(),
-                         importable: frozenset[str] | None = None) -> list[Finding]:
+                         importable: frozenset[str] | None = None, whole_file: bool = False) -> list[Finding]:
     out: list[Finding] = []
+    src = source
     try:
         src = source if source is not None else _read_python_source(path)
         tree = _parse_quietly(src, str(path))
@@ -2882,16 +3697,19 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
         # every node of the file, walked once: the rules below read it many times (a 200,000-element literal
         # was walked 57 times, 49 s of a 50 s audit), and nothing changes the tree while they do
         _tree_nodes = list(ast.walk(tree))
-    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError) as exc:
+    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
         # A file that could not be parsed is not a file nothing was found in. The
         # gap in coverage is reported as a finding so it reaches the reader, rather
         # than rounding to CLEAN. Its own kind: this is not evidence of egress and
         # must never be counted as such; it is evidence that a region of the tree
         # was not analysed.
-        line = getattr(exc, "lineno", None) or 0
-        out.append(Finding(rel, line, "unparseable-source",
+        # The finding names the file (line 0) and one of four reasons this function decides from the text itself,
+        # never from the exception: which exception a refused file raises, and the line it names, depend on the
+        # Python version, on the stack the audit runs on, and on the file's line endings, and the findings digest
+        # must not.
+        out.append(Finding(rel, 0, "unparseable-source",
                            f"could not parse this file, so it was NOT analysed "
-                           f"({type(exc).__name__}); absence of findings here is "
+                           f"({_python_refusal(path, src, whole_file)}); absence of findings here is "
                            f"not evidence of absence"))
         return out
 
@@ -2915,8 +3733,8 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
         parts = name.split(".") if name else []
         # a top-level package whose `__init__.py` extends its path is shared with what is installed under that name:
         # only the root itself and the modules the tree holds are its own (`azure.myext`, not `azure.storage.blob`)
-        shared_root = root in _EXTENDED_ROOTS.get() and len(parts) > 1 and not any(
-            ".".join(parts[:k]) in _TREE_MODULES.get() for k in range(2, len(parts) + 1))
+        shared_root = root in _EXTENDED_ROOTS.get() and len(parts) > 1 and not _has_dotted_prefix(
+            parts, _TREE_MODULES.get(), 2, len(parts) + 1)
         if root and root in local_modules and not importer_is_the_module and root not in STDLIB_MODULE_NAMES \
                 and not shared_root:
             # Only record it if it WOULD have been reported otherwise --
@@ -2929,7 +3747,7 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
             # a module of a namespace package the tree holds (`google/cloud/storage/` with no `google/__init__.py`):
             # `from google.cloud.storage import blob` in that tree imports the tree's own code
             parts = name.split(".")
-            if any(".".join(parts[:k]) in tree_modules for k in range(2, len(parts) + 1)):
+            if _has_dotted_prefix(parts, tree_modules, 2, len(parts) + 1):
                 if _classify_module(name) is not None and shadowed is not None:
                     shadowed.add(".".join(parts[:2]))
                 return None
@@ -2938,12 +3756,17 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
     def _note_unlisted(name: str, cls: str | None) -> None:
         """A third-party import this tool has no entry for: named in the report, not judged."""
         root = name.split(".")[0] if name else ""
-        if unlisted is None or cls is not None or not root or root.startswith("_"):
+        # a private module of the standard library (`_ssl`, `_thread`) and a dunder name (`__main__`) are not
+        # third-party; any other name starting with an underscore is (`_pytest`, `_cffi_backend`) and is named
+        # (`_` alone is what stands in code given to `python -c` for a value the line does not spell out,
+        # `f"from {mod} import {name}"`: no module is named there)
+        if (unlisted is None or cls is not None or not root or root == "_" or root.startswith("__")
+                or root in PRIVATE_STDLIB_MODULE_NAMES or root in OTHER_PRIVATE_MODULE_NAMES):
             return
         # the tree's own code is what Python would import from the tree for this file: a top-level module or
         # package, or one beside the file. A same-named file elsewhere in the tree does not make a name the tree's own.
         parts = name.split(".")
-        if any(".".join(parts[:k]) in _TREE_MODULES.get() for k in range(2, len(parts) + 1)):
+        if _has_dotted_prefix(parts, _TREE_MODULES.get(), 2, len(parts) + 1):
             return                                  # the tree's own module in a namespace (`google.cloud.mylib`)
         if len(parts) > 1 and (root in _SHARED_NAMESPACES or root in _EXTENDED_ROOTS.get()):
             # a namespace shared with what is installed: a folder of that name here makes only the modules it holds
@@ -3007,6 +3830,7 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
     module_alias: dict[str, str] = {}
     from_alias: dict[str, tuple[str, str]] = {}
     import_binds: dict[str, set] = {}
+    named_seen: dict[str, list] = {}        # name -> every `from M import name`: ((module, name) read, line, M, name)
     # Names bound exactly once in the file to a list, tuple or string literal: an argv or a
     # command held in a variable one line above the call that uses it.
     bound: dict[str, list] = {}
@@ -3026,13 +3850,252 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                     module_alias.setdefault(a.name.split(".")[0], a.name.split(".")[0])
         elif isinstance(node, ast.ImportFrom) and not node.level and node.module:
             for a in node.names:
-                from_alias[a.asname or a.name] = (node.module, a.name)
+                from_alias[a.asname or a.name] = _named_pair(node.module, a.name)
+                if a.name != "*":
+                    named_seen.setdefault(a.asname or a.name, []).append(
+                        (from_alias[a.asname or a.name], node.lineno, node.module, a.name))
+        elif isinstance(node, ast.ImportFrom):
+            for a in node.names:                # a relative import binds the name to the tree's own module's
+                if a.name != "*":
+                    mod = "." * node.level + (node.module or "")
+                    named_seen.setdefault(a.asname or a.name, []).append(((mod, a.name), node.lineno, mod, a.name))
         elif isinstance(node, ast.Assign):
             for t in node.targets:
                 if isinstance(t, ast.Name):
                     bound.setdefault(t.id, []).append(node.value)
         elif isinstance(node, (ast.AnnAssign, ast.AugAssign, ast.NamedExpr)) and isinstance(node.target, ast.Name):
             bound.setdefault(node.target.id, []).append(getattr(node, "value", None))
+    # A name imported by name both from a module whose callable a rule reads and from another module (`try: from
+    # subprocess import run` / `except ImportError: from mylib import run`, an `if` body, a function's own import):
+    # which import is in force where it is called is not decided here, so every call of it is read as the rule's
+    # import and its findings become one `unresolved-call`. name -> (the last such rule import, the last other one).
+    named_mixed: dict[str, tuple] = {}
+    for nm, seen in named_seen.items():
+        rule_imports = [s for s in seen if s[0] in _RULE_PAIRS]
+        other_imports = [s for s in seen if s[0] not in _RULE_PAIRS]
+        if rule_imports and other_imports:
+            named_mixed[nm] = (rule_imports[-1], other_imports[-1])
+    # `from os import *` then `system(...)` is `from os import system` then `system(...)`: each name a call rule reads
+    # off a module the file star-imports (`_STAR_BOUND`) stands for that module's name. A name the file also imports
+    # by name from a module whose callable a rule reads (`from os import system`) is read as that import wherever it
+    # is called, as a name imported by name and nowhere star-imported is: the star import changes nothing for it.
+    # Other names are bound in source order, as Python binds them, and a call is read against the binding in force
+    # where it runs: a call in the module's body (a default value of a function defined there is such a call) sees
+    # the last module-level binding before it (`system('curl ...')` then `system = print` is still `os.system`), a
+    # call inside a function the binding at the end of the module's body, or the star import's while a module-level
+    # call between the star import and a later binding may run the function (a decorator is such a call: it is
+    # called with the function it decorates). A statement of the module's body binds the name (an import of it,
+    # `def`, `class`, an assignment, the target of a `with`). A binding that may not run is a "maybe" binding: the
+    # target of a `for` (bound only if the loop runs once), and a star import inside an `if`, `try`, `for`, `while`,
+    # `with` or `match` body. A maybe binding never ends a rule reading: a call after one is not resolved where the
+    # binding before it, or the one it may make, is a rule callable. A by-name import, a `def`, a `class` or an
+    # assignment inside such a body is not taken to run (a rule reading before it stands). A later star import of a
+    # standard-library module binds the rule names it exports where this tool lists that module
+    # (`_STDLIB_STAR_BINDS`, `_STDLIB_STAR_NONE`); of any other module (a third-party, relative or tree module, a
+    # module of the tree named like a standard-library one, or a standard-library module not listed) it may bind any
+    # name, so a call of a rule name after it is not resolved. A name a function or a class imports by name for itself
+    # is left as that import.
+    # name -> [(where the binding takes effect, kind, pair or module)], in source order; kind: "own" (a def, class,
+    # assignment or `with` target), "named" (an import of the name: (module, name) for `from M import name`), "rule"
+    # (a star import of a rule name: (module, name)), "maybe" (a binding that may or may not happen: ("star", the
+    # module) for a star import of a module whose names are not known here, ("cond", the module, line) for a star
+    # import inside a compound statement's body, ("for", line) for a `for` target)
+    module_events: dict[str, list] = {}
+    for stmt in tree.body:
+        done_at = (stmt.end_lineno or stmt.lineno, stmt.end_col_offset or 0)
+        pairs: list = []
+        if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names, kind = [stmt.name], "own"
+        elif isinstance(stmt, ast.Assign):
+            names, kind = [x.id for t in stmt.targets for x in ast.walk(t)
+                           if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)], "own"
+        elif isinstance(stmt, (ast.AnnAssign, ast.AugAssign)) and isinstance(stmt.target, ast.Name) \
+                and stmt.value is not None:
+            names, kind = [stmt.target.id], "own"
+        elif isinstance(stmt, ast.Import):
+            names, kind = [(a.asname or a.name).split(".")[0] for a in stmt.names], "named"
+        elif isinstance(stmt, ast.ImportFrom):
+            named = [a for a in stmt.names if a.name != "*"]
+            names, kind = [a.asname or a.name for a in named], "named"
+            if not stmt.level and stmt.module:
+                pairs = [_named_pair(stmt.module, a.name) for a in named]
+        elif isinstance(stmt, (ast.For, ast.AsyncFor, ast.With, ast.AsyncWith)):
+            # `with open(p) as system:` binds the name before its body runs; `for system in names:` only if the loop
+            # runs once (`for system in []:` never binds it)
+            targets = [stmt.target] if isinstance(stmt, (ast.For, ast.AsyncFor)) else [
+                i.optional_vars for i in stmt.items if i.optional_vars is not None]
+            heads = [stmt.iter] if isinstance(stmt, (ast.For, ast.AsyncFor)) else [i.context_expr for i in stmt.items]
+            last = max(heads, key=lambda h: (h.end_lineno or h.lineno, h.end_col_offset or 0))
+            done_at = (last.end_lineno or last.lineno, last.end_col_offset or 0)
+            names, kind = [x.id for t in targets for x in ast.walk(t)
+                           if isinstance(x, ast.Name) and isinstance(x.ctx, ast.Store)], "own"
+            if isinstance(stmt, (ast.For, ast.AsyncFor)):
+                # inside the loop's body the target is bound; from the body's end on (its `else` too) it may not be
+                names = list(dict.fromkeys(names))          # `for system, system in ...` binds one name
+                pairs = [("for-start", stmt.lineno)] * len(names)
+                body_end = (stmt.body[-1].end_lineno or stmt.body[-1].lineno, stmt.body[-1].end_col_offset or 0)
+                for nm in names:
+                    module_events.setdefault(nm, []).append((body_end, "maybe", ("for", stmt.lineno)))
+        else:
+            names, kind = [], ""
+        for i, nm in enumerate(names):
+            module_events.setdefault(nm, []).append((done_at, kind, pairs[i] if pairs else None))
+    star_bound: set = set()                 # the names some star import binds to a rule callable
+    module_call_at: list = []               # where each call in the module's body (not in a function) starts
+    module_calls: set = set()
+    module_imports: set = set()             # the imports of the module's own scope (not a function's or a class's)
+    stars: list[tuple] = []
+    cond_named: list[tuple] = []            # (where it takes effect, name, pair): a by-name rule import in a compound body
+    top_level = {id(s) for s in tree.body}
+    scan: list = [(n, False) for n in tree.body]
+    while scan:                             # iterative; a function's body runs when it is called
+        cur, in_class = scan.pop()
+        if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            # each decorator is called with what it decorates, where it is defined
+            module_call_at += [(d.lineno, d.col_offset) for d in cur.decorator_list]
+        if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            # its decorators and default values run where the function is defined
+            scan += [(d, in_class) for d in list(getattr(cur, "decorator_list", ())) + cur.args.defaults
+                     + [d for d in cur.args.kw_defaults if d is not None]]
+            continue
+        if isinstance(cur, (ast.Import, ast.ImportFrom)) and not in_class:
+            module_imports.add(id(cur))
+        if isinstance(cur, ast.ImportFrom) and any(a.name == "*" for a in cur.names):
+            # a star import inside a compound statement's body may not run
+            stars.append(((cur.end_lineno or cur.lineno, cur.end_col_offset or 0), "." * cur.level + (cur.module or ""),
+                          id(cur) in top_level, cur.lineno))
+        elif isinstance(cur, ast.ImportFrom) and not in_class and id(cur) not in top_level and not cur.level \
+                and cur.module and cur.lineno not in type_only_lines:
+            # `try: from os import system`: the import may run, and a function called after it may hand it on
+            cond_named += [((cur.end_lineno or cur.lineno, cur.end_col_offset or 0), a.asname or a.name,
+                            _named_pair(cur.module, a.name)) for a in cur.names]
+        if isinstance(cur, ast.Call):
+            module_calls.add(id(cur))
+            module_call_at.append((cur.lineno, cur.col_offset))
+        scan += [(c, in_class or isinstance(cur, ast.ClassDef)) for c in ast.iter_child_nodes(cur)]
+    module_call_at.sort()
+    if stars:
+        func_named = {(a.asname or a.name).split(".")[0] for x in _tree_nodes
+                      if isinstance(x, (ast.Import, ast.ImportFrom)) and id(x) not in module_imports
+                      for a in x.names if a.name != "*"}
+        stars.sort()
+        maybe_stars = []
+        for done_at, mod, runs, line in stars:
+            # a module of the tree is what Python imports for the tree's own files, whatever its name
+            in_tree = not mod.startswith(".") and mod.split(".")[0] in local_modules
+            if mod in _STAR_BOUND:
+                binds = [(nm, "rule", (mod, nm)) for nm in _STAR_BOUND[mod]]
+            elif mod in _STDLIB_STAR_BINDS:
+                same_as, names = _STDLIB_STAR_BINDS[mod]
+                # a name it binds to something else ends a rule reading only where the import surely runs
+                binds = [(nm, "rule", (same_as, nm)) if (same_as, nm) in _RULE_PAIRS else
+                         (nm, "own", None) if runs else (nm, "maybe", ("cond", mod, line))
+                         for nm in names if (same_as, nm) in _RULE_PAIRS or not in_tree]
+                if in_tree:
+                    maybe_stars.append((done_at, mod))
+            elif mod in _STDLIB_STAR_NONE and not in_tree:
+                binds = []                  # a standard-library module that binds none of the rule names
+            else:
+                maybe_stars.append((done_at, mod))
+                binds = []
+            for nm, kind, pair in binds:
+                module_events.setdefault(nm, []).append((done_at, kind, pair))
+                if kind == "rule":
+                    star_bound.add(nm)
+        star_bound -= func_named
+        # a name imported by name from a rule's module keeps that import's reading (above)
+        star_bound -= {nm for nm, pair in from_alias.items() if pair in _RULE_PAIRS} | set(named_mixed)
+        for done_at, mod in maybe_stars:
+            for nm in star_bound:
+                module_events[nm].append((done_at, "maybe", ("star", mod)))
+    for events in module_events.values():
+        # a `for` loop's end comes after a binding made by the body's last statement, which ends where the body does
+        events.sort(key=lambda e: (e[0], e[1] == "maybe" and e[2][0] == "for"))
+    event_at = {nm: [e[0] for e in events] for nm, events in module_events.items()}
+    # for each event, the index of the last event at or before it that is not "maybe" (-1 for none): a call is read
+    # against that binding without walking back over a run of star imports. After a `for` loop's body the binding in
+    # force is the one before the loop or the body's last one: the rule callable where either is one (a call after the
+    # loop is then not resolved, the loop's end being the "maybe" event before it), else the one before the loop, or
+    # the loop's own where nothing binds the name before it.
+    real_at: dict[str, list] = {}
+    settled: set = set()                    # (name, k): a loop's end where both bindings are the same rule callable
+    for nm, events in module_events.items():
+        last, idx, before_loop, plain_before = -1, [], -1, False
+        for k, e in enumerate(events):
+            if e[1] == "own" and e[2] is not None and e[2][0] == "for-start":
+                before_loop, plain_before = last, last >= 0 and last == k - 1
+            if e[1] == "maybe" and e[2][0] == "for":
+                # settled only where no "maybe" binding stands next to either
+                if plain_before and last == k - 1 and events[last][1] == events[before_loop][1] == "rule" \
+                        and events[last][2] == events[before_loop][2]:
+                    settled.add((nm, k))
+                if before_loop >= 0 and not (last >= 0 and events[last][1] == "rule"):
+                    last = before_loop
+            elif e[1] != "maybe":
+                last = k
+            idx.append(last)
+        real_at[nm] = idx
+    # a name that a function may call while a star import's or a named import's binding of a rule callable is in
+    # force: a call in the module's body between that binding and the next binding of the name
+    function_sees_rule: dict[str, tuple] = {}
+    for nm in sorted(set(star_bound) | {nm for nm, pair in from_alias.items() if pair in _RULE_PAIRS}
+                     | set(named_mixed)):
+        ends = None
+        for done_at, kind, pair in reversed(module_events.get(nm, ())):
+            if kind in ("rule", "named") and pair in _RULE_PAIRS and ends is not None:
+                first_call = bisect.bisect_right(module_call_at, done_at)
+                if first_call < len(module_call_at) and module_call_at[first_call] < ends:
+                    function_sees_rule[nm] = pair
+            if kind in ("own", "named", "rule"):
+                ends = done_at
+    # a by-name import of a rule callable inside an `if`, `try` or other compound body of the module (not an event:
+    # it may not run) opens the same window, up to the next binding of the name in the module's body (or its end)
+    next_real: dict[str, list] = {}         # for each event, the index of the first event at or after it not "maybe"
+    for done_at, nm, pair in sorted(cond_named):
+        if pair not in _RULE_PAIRS or nm in function_sees_rule:
+            continue
+        events = module_events.get(nm, ())
+        if nm not in next_real:             # one backward pass per name, so the walk is linear
+            nxt, k = [len(events)] * (len(events) + 1), len(events)
+            for j in range(len(events) - 1, -1, -1):
+                if events[j][1] != "maybe":
+                    k = j
+                nxt[j] = k
+            next_real[nm] = nxt
+        k = next_real[nm][bisect.bisect_right(event_at.get(nm, ()), done_at)]
+        ends = events[k][0] if k < len(events) else None
+        first_call = bisect.bisect_right(module_call_at, done_at)
+        if ends is None or (first_call < len(module_call_at) and module_call_at[first_call] < ends):
+            function_sees_rule[nm] = pair
+
+    def _binding_seen(name: str, call: ast.AST) -> tuple:
+        """(kind, pair, later "maybe" binding) of the module-level binding of `name` a call sees, as described above;
+        ("", None, None) when the module's body binds it nowhere this reading follows."""
+        events = module_events.get(name)
+        if not events:
+            return "", None, None
+        at_end = id(call) not in module_calls
+        upto = len(events) if at_end else bisect.bisect_left(event_at[name], (call.lineno, call.col_offset))
+        if upto == 0 or real_at[name][upto - 1] < 0:
+            if name not in star_bound:
+                return "", None, None       # a name imported by name: that import's reading
+            # a star-bound name before every binding taken to run: read as at the end of the module's body
+            upto, at_end = len(events), True
+        later = events[upto - 1][2] if events[upto - 1][1] == "maybe" and (name, upto - 1) not in settled else None
+        k = real_at[name][upto - 1]
+        if k < 0:
+            return "", None, None
+        _, kind, pair = events[k]
+        if kind in ("own", "named") and at_end and name in function_sees_rule:
+            return "rule", function_sees_rule[name], None
+        return kind, pair, later
+
+    # what a star-bound name stands for where no call is read: the binding at the end of the module's body
+    named_from_alias = dict(from_alias)
+    for nm in sorted(star_bound):
+        kind, pair, _ = _binding_seen(nm, tree)
+        if kind == "rule":
+            from_alias[nm] = pair
     # attributes read off each plain name: `urllib.urlopen`, `urllib.request`, `wsgiref.simple_server`
     package_attrs: dict[str, set] = {}
     for node in _tree_nodes:
@@ -3224,12 +4287,10 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                          | {n.value.value.id for n in _tree_nodes if isinstance(n, ast.Subscript)
                             and isinstance(n.ctx, ast.Store) and isinstance(n.value, ast.Attribute)
                             and n.value.attr == "__dict__" and isinstance(n.value.value, ast.Name)})
-    # (Until 2026-10-26 a fixed-point reading followed the routes by which a file could reach `sys`, `builtins` and
-    # the import hooks, to keep the container exemption in files that only read them. Four rounds of blind readers each
-    # found routes it did not follow (a list element, a tuple, a dict value, a class attribute, `next(iter(...))`), and
-    # its fixed points ran in exponential time on nested lists. Measured on the 81 real roots, no file both builds a
-    # container and hands one of its methods an address, so the exemption is now granted only in a file that does not
-    # reach the module system at all, which no route can get around: see `container_names` below.)
+    # (The container exemption is granted only in a file that does not reach the module system at all: `sys`,
+    # `builtins` and the import hooks can be reached through a list element, a tuple, a dict value, a class attribute
+    # or `next(iter(...))`, and a reading that followed each route could not be shown complete, while a file that
+    # reaches none of them has no route to get around. See `container_names` below.)
 
     def _container_module(call: ast.AST) -> bool:
         """A call of `queue.*` or `collections.*`, named through a real import the file never binds again
@@ -3281,8 +4342,11 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
     # call of that function.
     process_aliases: dict[str, tuple[str, str]] = {}
     for k, v in once_bound.items():
+        v = _spelled_attribute(v, rebound) or v         # `sh = getattr(os, "system")` is `sh = os.system`
         if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name):
             mod = module_alias.get(v.value.id, v.value.id)
+            if v.value.id in module_alias:
+                mod = _named_pair(mod, v.attr)[0]       # `runner = nt.system` is `runner = os.system`
             if (mod == "subprocess" and v.attr in SUBPROCESS_CALLERS) or (
                     mod == "os" and v.attr in OS_SHELL_CALLERS | SPAWN_CALLERS) or (
                     mod in ("asyncio", "pty") and v.attr in SPAWN_CALLERS):
@@ -3438,10 +4502,26 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
     # A name is judged by its assignments in the innermost function that holds the call (a test file reuses `sock`
     # for TCP in one test and a Unix socket in the next), else by the module's own assignments.
     scopes = [n for n in _tree_nodes if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    # the innermost function holding each line, found in one sweep over the lines (function ranges nest): the one
+    # holding the line that starts last
+    innermost_at: dict[int, ast.AST] = {}
+    if scopes:
+        opened = sorted(scopes, key=lambda n: (n.lineno, -(n.end_lineno or n.lineno), n.col_offset))
+        open_now: list = []
+        k = 0
+        for line in range(opened[0].lineno, max((n.end_lineno or n.lineno) for n in scopes) + 1):
+            while k < len(opened) and opened[k].lineno <= line:
+                while open_now and (open_now[-1].end_lineno or open_now[-1].lineno) < opened[k].lineno:
+                    open_now.pop()
+                open_now.append(opened[k])
+                k += 1
+            while open_now and (open_now[-1].end_lineno or open_now[-1].lineno) < line:
+                open_now.pop()
+            if open_now:
+                innermost_at[line] = open_now[-1]
 
     def _innermost(line: int):
-        inside = [n for n in scopes if n.lineno <= line <= (n.end_lineno or n.lineno)]
-        return max(inside, key=lambda n: n.lineno) if inside else None
+        return innermost_at.get(line)
     scoped_bound: dict = {}
     accepted: list = []
     for n in _tree_nodes:
@@ -3719,6 +4799,36 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
             return False
         return any(_made_by_network_package(e, depth + 1) for e in evidence)
 
+    def _rule_callable(expr: ast.AST, call: ast.AST) -> tuple | None:
+        """The (module, name) a call rule reads, when `expr` names that callable without calling it where `call` hands
+        it on: `subprocess.run` through any import alias, `run` after `from subprocess import run` or `*`,
+        `getattr(os, "system")`. A name that is local where it is handed on (a parameter, a local), or that the
+        module's body has bound to something else by then (`_binding_seen`), is not the callable."""
+        expr = _spelled_attribute(expr, rebound) or expr
+        if isinstance(expr, ast.Name):
+            if expr.id in _local_names.get(id(call), ()):
+                return None
+            kind, pair, _ = _binding_seen(expr.id, call)
+            if kind == "own":
+                return None
+            if expr.id in star_bound:
+                pair = pair if kind == "rule" else named_from_alias.get(expr.id) if kind == "named" else \
+                    from_alias.get(expr.id)
+            elif expr.id in named_mixed:
+                pair = named_mixed[expr.id][0][0]       # imported by name from a rule's module and from another
+            else:
+                pair = from_alias.get(expr.id)
+        elif isinstance(expr, ast.Attribute):
+            dotted = _dotted_name(expr.value) or ""
+            head, _, tail = dotted.partition(".")
+            if not head or head not in module_alias:
+                return None
+            pair = (module_alias[head] + (f".{tail}" if tail else ""), expr.attr)
+            pair = _named_pair(*pair)               # `nt.system` is `os.system`
+        else:
+            return None
+        return pair if pair in _RULE_PAIRS else None
+
     def _package_roots(expr: ast.AST | None, depth: int = 0) -> set[str]:
         """The top-level packages an expression's object traces back to within this file (`httpx` for
         `httpx.Client().get`, `requests` for a name bound to `requests.Session()`). Empty when it cannot tell."""
@@ -3768,7 +4878,82 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                     (node.module or "") == "logging" and any(a.name == "handlers" for a in node.names)):
                 module_imports_logging_handlers = True
 
+    # A call of a star-bound name is read as the binding it sees (`_binding_seen`), and as none where the name is the
+    # enclosing function's own (a parameter, a local: `def f(system): system(x)`); its findings become one
+    # `unresolved-call` where a later star import of a module whose names are not known here may bind the name again.
+    call_hook: list = []
+    missing = object()
+
+    def _after_call() -> None:
+        while call_hook:
+            item = call_hook.pop()
+            if item[0] == "restore":
+                _, star_name, prior = item
+                if prior is missing:
+                    from_alias.pop(star_name, None)
+                else:
+                    from_alias[star_name] = prior
+                continue
+            if item[0] == "unsure-named":
+                _, name, start, line, ((_, rule_line, rule_mod, rule_name), (_, other_line, other_mod, other_name)) \
+                    = item
+                made = out[start:]
+                if made:
+                    del out[start:]
+                    kinds = ", ".join(sorted({f.kind for f in made}))
+                    out.append(Finding(rel, line, "unresolved-call",
+                                       f"{name}(...) is {rule_mod}.{rule_name} through `from {rule_mod} import "
+                                       f"{rule_name}` on line {rule_line} (read so, it gives {kinds}) unless the "
+                                       f"`from {other_mod} import {other_name}` on line {other_line} is the import in "
+                                       "force where it runs, which this tool does not decide; which callable runs "
+                                       "is NOT resolved by this line"))
+                continue
+            _, star_name, start, line, (rule_mod, _), later = item
+            made = out[start:]
+            if made:
+                del out[start:]
+                kinds = ", ".join(sorted({f.kind for f in made}))
+                unless = (f"the later `from {later[1]} import *` binds {star_name} again, which this tool does not "
+                          "read") if later[0] == "star" else (
+                          f"the `from {later[1]} import *` on line {later[2]}, which may not run, ran and bound "
+                          f"{star_name} again, which this tool does not decide") if later[0] == "cond" else (
+                          f"the `for` loop on line {later[1]} changed which binding of {star_name} is in force (it "
+                          "binds the name only if it runs), which this tool does not decide")
+                out.append(Finding(rel, line, "unresolved-call",
+                                   f"{star_name}(...) is {rule_mod}.{star_name} through `from {rule_mod} import *` "
+                                   f"(read so, it gives {kinds}) unless {unless}; which callable runs is NOT "
+                                   "resolved by this line"))
+
     for node in _tree_nodes:
+        _after_call()
+        if star_bound and isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in star_bound:
+            star_name = node.func.id
+            if star_name in _local_names.get(id(node), ()):
+                kind, pair, later = "own", None, None
+            else:
+                kind, pair, later = _binding_seen(star_name, node)
+            seen = pair if kind == "rule" else named_from_alias.get(star_name, missing) if kind == "named" else \
+                missing if kind == "own" else from_alias.get(star_name, missing)
+            if seen is not from_alias.get(star_name, missing):
+                # the unresolved-call conversion runs first, then the binding is put back
+                call_hook.append(("restore", star_name, from_alias.get(star_name, missing)))
+                if seen is missing:
+                    from_alias.pop(star_name, None)
+                else:
+                    from_alias[star_name] = seen
+            if kind == "rule" and later is not None:
+                call_hook.append(("unsure", star_name, len(out), node.lineno, pair, later))
+        elif named_mixed and isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+                and node.func.id in named_mixed:
+            # a name imported by name from a rule's module and from another module: read as the rule's import, and
+            # its findings become one `unresolved-call`
+            name = node.func.id
+            rule_import = named_mixed[name][0]
+            if from_alias.get(name, missing) != rule_import[0]:
+                call_hook.append(("restore", name, from_alias.get(name, missing)))
+                from_alias[name] = rule_import[0]
+            call_hook.append(("unsure-named", name, len(out), node.lineno, named_mixed[name]))
         # network-capable imports
         if isinstance(node, ast.Import):
             for a in node.names:
@@ -3785,8 +4970,14 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                     root = a.name if a.asname else a.name.split(".")[0]
                     via = sorted(attr for attr in package_attrs.get(bound_as, ())
                                  if _classify(f"{root}.{attr}") == "network" and _classify(root) != "network")
+                    # `import http` then `http.server.HTTPServer(...)`: a server submodule reached the same way
+                    inbound_via = [] if via else sorted(
+                        attr for attr in package_attrs.get(bound_as, ())
+                        if _classify(f"{root}.{attr}") == "inbound" and _classify(root) is None)
                     if via:
                         cls, shown = "network", f"import {a.name}, used as {root}.{via[0]}"
+                    elif inbound_via:
+                        cls, shown = "inbound", f"import {a.name}, used as {root}.{inbound_via[0]}"
                 _report_import(node.lineno, shown, cls)
                 _note_unlisted(a.name, cls)
                 if a.name.split(".")[0] in _PRIVATE_PROCESS_MODULES:
@@ -3849,6 +5040,20 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
         # process spawns, dynamic loading, native calls, URL sinks
         if isinstance(node, ast.Call):
             fn = node.func
+            # `getattr(os, "system")(...)`, `vars(os)["system"](...)` and `os.system.__call__(...)` call `os.system`
+            fn = _spelled_attribute(fn, {b for b in ("getattr", "vars") if b in rebound
+                                         or b in _local_names.get(id(node), ())}) or fn
+            # a callable a rule reads, handed to another call as a value (`functools.partial(subprocess.run, argv)`,
+            # `map(os.system, cmds)`, `Thread(target=subprocess.run, ...)`): it is called there, with arguments this
+            # line does not show
+            for given in list(node.args) + [kw.value for kw in node.keywords]:
+                given = given.value if isinstance(given, ast.Starred) else given
+                pair = _rule_callable(given, node)
+                callee = fn.attr if isinstance(fn, ast.Attribute) else fn.id if isinstance(fn, ast.Name) else ""
+                if pair and not (callee in _NON_CALLING_READERS or callee.startswith("assert")):
+                    out.append(Finding(rel, node.lineno, "unresolved-call",
+                                       f"{pair[0]}.{pair[1]} is handed to {callee or 'a call'}(...) as a value; what it "
+                                       "is called with there, and whether it is, is NOT resolved by this line"))
             name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
             recv_root = _attr_root_name(fn.value) if isinstance(fn, ast.Attribute) else None
             # The module the call reaches, whatever the file called it: `sp.run` after
@@ -3861,6 +5066,9 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                 if dotted and "." in dotted:
                     head, _, tail = dotted.partition(".")
                     recv_mod = f"{module_alias.get(head, head)}.{tail}"
+                elif dotted in module_alias:
+                    # `import nt` then `nt.system(...)`: the module's name for a rule callable is that callable
+                    recv_mod = _named_pair(recv_mod, name)[0]
             recv_top = recv_mod.split(".")[0] if recv_mod else None
             if isinstance(fn, ast.Name) and fn.id in process_aliases and fn.id not in from_alias:
                 # `runner = subprocess.run` then `runner([...])`: the call is the function the name is bound to
@@ -3872,9 +5080,10 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
             # `asyncio.open_connection(...)`, `loop.create_connection(...)` and a bare
             # `open_connection(...)` after `from asyncio import open_connection` all land
             # here; a bare `import asyncio` for concurrency does not.
-            if name in _LOOKUP_CALLS and isinstance(fn, ast.Attribute):
-                # `socket.getaddrinfo(h, 443)`, `loop.getaddrinfo(h, 80)`: a name lookup, which asks a resolver
-                owner = _dotted_name(fn.value) or ""
+            if name in _LOOKUP_CALLS and (isinstance(fn, ast.Attribute) or (from_import_call and recv_top in _LOOKUP_MODULES)):
+                # `socket.getaddrinfo(h, 443)`, `loop.getaddrinfo(h, 80)`, `getaddrinfo(h, 443)` after
+                # `from socket import getaddrinfo`: a name lookup, which asks a resolver
+                owner = (_dotted_name(fn.value) or "") if isinstance(fn, ast.Attribute) else recv_mod
                 owner_root = module_alias.get(owner.split(".")[0], owner.split(".")[0]).split(".")[0]
                 if owner_root in _LOOKUP_MODULES or owner.rsplit(".", 1)[-1] in ("loop", "_loop", "event_loop") \
                         or _bound_to_event_loop(fn.value):
@@ -4213,6 +5422,27 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                         if len(flat) >= 2 and not _is_hole(flat[0]) and not _is_hole(flat[1]):
                             flat = [flat[0]] + flat[2:]
                     out += _argv_findings(rel, node.lineno, name, flat, local_modules, record=True)
+            # an event loop's own process starters: `loop.subprocess_exec(Protocol, 'curl', url)` and
+            # `loop.subprocess_shell(Protocol, 'curl ...')`, the argv or command after the protocol factory
+            # (`loop.subprocess_shell(P, cmd='curl ...')`, `protocol_factory=P` too: the command may be a keyword)
+            shell_kw = [kw.value for kw in node.keywords if kw.arg == "cmd"] if name == "subprocess_shell" else []
+            if name in ("subprocess_exec", "subprocess_shell") and isinstance(fn, ast.Attribute) \
+                    and (len(node.args) > 1 or shell_kw) \
+                    and ((module_imports_asyncio and len(node.args) > 1) or _bound_to_event_loop(fn.value)
+                         or (_dotted_name(fn.value) or "").rsplit(".", 1)[-1] in ("loop", "_loop", "event_loop", "ev_loop")
+                         or (isinstance(fn.value, ast.Call) and (_dotted_name(fn.value.func) or "").rsplit(".", 1)[-1]
+                             in ("get_event_loop", "get_running_loop", "new_event_loop"))):
+                given = [ast.Starred(value=a, ctx=ast.Load()) if isinstance(a, ast.Name)
+                         and isinstance(assigned.get(a.id), (ast.List, ast.Tuple)) else a
+                         for a in (node.args[1:] or shell_kw)]
+                flat = _argv_strings(ast.Call(func=fn, keywords=[], args=given), holes=True, assigned=assigned)
+                if name == "subprocess_shell":
+                    hit = _SHELL_NET_WORD_RE.search(" ".join(_unmark(flat))) if flat else None
+                    extra = f"; the string invokes {hit.group(1)!r}" if hit else ""
+                    out.append(Finding(rel, node.lineno, "subprocess-shell",
+                                       f"{name}(...): an event loop runs a shell string{extra}"))
+                elif flat:
+                    out += _argv_findings(rel, node.lineno, name, flat, local_modules, record=True)
             # dynamic exec/eval/compile/import: undecidable payloads, flagged unconditionally
             builtin_attr = (isinstance(fn, ast.Attribute) and isinstance(fn.value, ast.Name)
                             and fn.value.id in {"builtins", "__builtins__"})
@@ -4504,6 +5734,7 @@ def _check_python_source(path: Path, rel: str, local_modules: frozenset[str] = f
                                                f"{name}(...) builds a client for a connection string naming a host; "
                                                "nothing is sent at this line"))
                         break
+    _after_call()
     out += _task_runner_findings(tree, rel, module_alias, from_alias, assigned)
     out += _compat_attribute_findings(tree, rel, module_alias, from_alias)
     out += _bound_native_library_findings(tree, rel)
@@ -4957,6 +6188,69 @@ def _first_spelled(seq: list[str]) -> int:
     return k
 
 
+# The most words a repeated list literal (`['nice'] * 3`) is read as in full; past that its first copy is read and
+# the rest stands as a word the line does not spell out.
+_REPEATED_WORDS = 16
+
+
+def _repeated_argv(node: ast.BinOp, assigned: dict) -> list[str]:
+    """The words of a repeated list (`['x', 'timeout'] * 3`, `3 * [...]`, `(['nice'] * 2) * 2`, `2 * 3 * [...]`),
+    read as an argv. A number of times written out (an int or bool literal, its negation, or a product of such) gives
+    that many copies of the words when they come to at most `_REPEATED_WORDS`, and the first copy followed by a word
+    the line does not spell out when they come to more; none or fewer gives no words. A number not written out may be
+    none at all: the words stand between two such words. Anything else repeated is one such word. Products nest to
+    any depth, read in one pass without recursion."""
+    # what each node of the product is: an int (a count written out), "list" (a list or tuple repeated), or None
+    cap = 1 << 62
+    what: dict[int, object] = {}
+    order, stack = [], [node]
+    while stack:                                        # post-order: children before their product
+        cur = stack.pop()
+        order.append(cur)
+        if isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Mult):
+            stack += [cur.left, cur.right]
+    for cur in reversed(order):
+        if isinstance(cur, (ast.List, ast.Tuple)):
+            what[id(cur)] = "list"
+        elif isinstance(cur, ast.Constant) and type(cur.value) in (int, bool):
+            what[id(cur)] = int(cur.value)
+        elif isinstance(cur, ast.UnaryOp) and isinstance(cur.op, ast.USub) and isinstance(cur.operand, ast.Constant) \
+                and type(cur.operand.value) in (int, bool):
+            what[id(cur)] = -int(cur.operand.value)
+        elif isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Mult):
+            a, b = what.get(id(cur.left)), what.get(id(cur.right))
+            if isinstance(a, int) and isinstance(b, int):
+                what[id(cur)] = max(-cap, min(cap, a * b))
+            elif (a == "list") != (b == "list"):
+                what[id(cur)] = "list"
+            else:
+                what[id(cur)] = None
+        else:
+            what[id(cur)] = None
+    if what.get(id(node)) != "list":
+        return [_ARGV_HOLE]
+    counts: list = []
+    cur: ast.AST = node
+    while isinstance(cur, ast.BinOp):
+        seq, times = (cur.left, cur.right) if what.get(id(cur.left)) == "list" else (cur.right, cur.left)
+        counts.append(what.get(id(times)))
+        cur = seq
+    words = _argv_strings(cur, holes=True, assigned=assigned)
+    for times in reversed(counts):
+        if not words:
+            return []
+        if not isinstance(times, int):
+            words = ([_ARGV_HOLE] if words[0] != _ARGV_HOLE else []) + words + (
+                [_ARGV_HOLE] if words[-1] != _ARGV_HOLE else [])
+        elif times <= 0:
+            return []
+        elif len(words) * times <= _REPEATED_WORDS:
+            words = words * times
+        elif words[-1] != _ARGV_HOLE:
+            words = words + [_ARGV_HOLE]
+    return words
+
+
 def _literal_argv(node: ast.AST, assigned: dict, split: bool = True, _depth: int = 0) -> list[str] | None:
     """The literal strings of a command, when the source spells them out.
 
@@ -4967,18 +6261,37 @@ def _literal_argv(node: ast.AST, assigned: dict, split: bool = True, _depth: int
     """
     if isinstance(node, (ast.List, ast.Tuple)):
         return _argv_strings(node, holes=True, assigned=assigned)
-    # `["curl", "-s"] + urls`: the program and its first arguments are spelled out; what is
-    # added at run time comes after them.
-    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add) and _depth < 4:
-        # `['git', '-C', repo] + ['push', 'origin']`, `GIT + ['push']`: each side spelled out in the file is read; a
-        # side built while running is a hole
-        left = _literal_argv(node.left, assigned, split, _depth + 1) \
-            if isinstance(node.left, (ast.List, ast.Tuple, ast.BinOp, ast.Name)) else None
-        if not left or _is_hole(left[0]):
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mult, ast.Add)):
+        # `['git', '-C', repo] + ['push', 'origin']`, `GIT + ['push']`, `['nice'] * 3 + ['curl', url]`: the operands
+        # of a `+` chain, read left to right, each spelled out in the file read as its words and each built while
+        # running read as a word the line does not spell out, so the words after it are still read as a list with
+        # such a word is (`[x, 'curl', url]`). A chain joining strings is not an argv.
+        parts, stack = [], [node]
+        while stack:                                # iterative: a chain of any length costs one pass
+            cur = stack.pop()
+            if isinstance(cur, ast.BinOp) and isinstance(cur.op, ast.Add):
+                stack += [cur.right, cur.left]
+            else:
+                parts.append(cur)
+        if any(isinstance(p, ast.JoinedStr) or (isinstance(p, ast.Constant) and isinstance(p.value, str))
+               for p in parts):
             return None
-        right = _literal_argv(node.right, assigned, split, _depth + 1) \
-            if isinstance(node.right, (ast.List, ast.Tuple, ast.BinOp, ast.Name)) else None
-        return left + (right if right is not None else [_ARGV_HOLE])
+        words: list[str] = []
+        for p in parts:
+            if isinstance(p, (ast.List, ast.Tuple)):
+                words += _argv_strings(p, holes=True, assigned=assigned)
+            elif isinstance(p, ast.BinOp) and isinstance(p.op, ast.Mult):
+                words += _repeated_argv(p, assigned)
+            elif isinstance(p, ast.Name) and p.id in assigned and _depth < 2:
+                words += _literal_argv(assigned[p.id], assigned, split, _depth + 1) or [_ARGV_HOLE]
+            else:
+                words.append(_ARGV_HOLE)
+            if p is parts[0] and words and all(_is_hole(w) for w in words) \
+                    and not isinstance(p, (ast.List, ast.Tuple, ast.BinOp)):
+                # the chain starts with a value built while running (`prefix + ['curl']`, `wrap() + [...]`): which
+                # program runs is not spelled out, and the words after it may be that program's arguments
+                return None
+        return words if any(not _is_hole(w) for w in words) else None
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
         return _lit(node.value).split() if split else [_lit(node.value)]
     if isinstance(node, ast.Call):
@@ -5077,6 +6390,149 @@ def _resolves_to(func: ast.AST, module_alias: dict, from_alias: dict) -> str:
 
 
 _SAX_FACTORIES = {"xml.sax.make_parser", "xml.sax.expatreader.create_parser"}
+
+
+def _rule_pairs() -> frozenset:
+    """Every (module, name) a call rule reads off a module: the process starters, the connection and lookup calls,
+    the native-library loaders, the code loaders, the standard-library network calls and the SAX parser factories.
+    Built from the rule tables themselves, so a name added to one of them is in it."""
+    pairs = {("subprocess", n) for n in SUBPROCESS_CALLERS}
+    pairs |= {("os", n) for n in OS_SHELL_CALLERS | SPAWN_CALLERS}
+    pairs |= {(m, n) for m in ("asyncio", "pty") for n in SPAWN_CALLERS}
+    pairs |= {(m, n) for m in ("asyncio", "socket") for n in ASYNCIO_NET_CALLS}
+    pairs |= {("socket", n) for n in _LOOKUP_CALLS}
+    pairs |= {p for p in FFI_CALLS | set(LOADER_CALLS) | set(STDLIB_NET_CALLS) if p[0]}
+    pairs |= {("ctypes", n) for n in FFI_ATTR_ROOTS}
+    pairs |= {tuple(f.rsplit(".", 1)) for f in _SAX_FACTORIES}
+    return frozenset(pairs)
+
+
+_RULE_PAIRS = _rule_pairs()
+# The pairs above that no version of Python binds through `from M import *`: a name the module does not have (an event
+# loop's methods are not functions of `asyncio` or `socket`; `os` has no `spawn` and `pty` no `execv`; `LoadLibrary` is
+# a method of `ctypes.cdll`), or one its `__all__` leaves out (`pydoc.__all__` is `['help']`).
+_STAR_UNBOUND = frozenset(
+    {("os", n) for n in ("create_subprocess_exec", "create_subprocess_shell", "spawn")}
+    | {("asyncio", n) for n in SPAWN_CALLERS - {"create_subprocess_exec", "create_subprocess_shell"}}
+    | {("asyncio", n) for n in ("create_connection", "create_server", "sock_connect", "create_datagram_endpoint",
+                                "sock_sendall", "sock_sendto", "create_unix_connection", "create_unix_server")}
+    | {("pty", n) for n in SPAWN_CALLERS - {"spawn"}}
+    | {("socket", n) for n in ASYNCIO_NET_CALLS - {"create_connection", "create_server"}}
+    | {("ctypes", "LoadLibrary"), ("pydoc", "browse"), ("pydoc", "serve")})
+# What `from M import *` binds of those names, by module: the names in the module's `__all__`, or its public names
+# where it has none, and never a name that starts with an underscore. Every rule name is taken as bound unless it is
+# listed above, so a name a rule learns is read through a star import too. A name bound on some systems only
+# (`os.spawnlp` and `os.posix_spawn` on POSIX, `os.startfile` on Windows, `asyncio.open_unix_connection` where Unix
+# sockets exist) is taken as bound on every system, so the report does not depend on the system the audit runs on.
+_STAR_BOUND: dict = {}
+for _star_mod, _star_name in sorted(_RULE_PAIRS - _STAR_UNBOUND):
+    if not _star_name.startswith("_"):
+        _STAR_BOUND.setdefault(_star_mod, set()).add(_star_name)
+_STAR_BOUND = {k: frozenset(v) for k, v in _STAR_BOUND.items()}
+del _star_mod, _star_name
+# The standard-library modules outside `_STAR_BOUND` whose `from M import *` binds a name a call rule reads, read from
+# the modules' `__all__` (or their public names where they have none) on CPython 3.14: (the module whose rule callable
+# the name is, or is read the same way as, or None where it is something else, the names). The modules of `_STDLIB_STAR_NONE`
+# below bind none of those names. A star import of a standard-library module in neither table may bind any name, as a
+# third-party module's may.
+_STDLIB_STAR_BINDS: dict = {
+    "ast": (None, {"parse"}), "asyncio.runners": (None, {"run"}),
+    "asyncio.streams": ("asyncio", {"open_connection", "start_server"}),
+    "asyncio.subprocess": ("asyncio", {"create_subprocess_exec", "create_subprocess_shell"}),
+    "asyncio.windows_utils": (None, {"Popen"}), "cProfile": (None, {"run"}), "profile": (None, {"run"}),
+    "pdb": (None, {"run"}), "curses.has_key": (None, {"system"}), "importlib.metadata.diagnose": (None, {"run"}),
+    "json": (None, {"load", "loads"}), "plistlib": (None, {"load", "loads"}), "tomllib": (None, {"load", "loads"}),
+    "multiprocessing.popen_fork": (None, {"Popen"}), "multiprocessing.popen_forkserver": (None, {"Popen"}),
+    "multiprocessing.popen_spawn_posix": (None, {"Popen"}), "multiprocessing.popen_spawn_win32": (None, {"Popen"}),
+    "operator": (None, {"call"}), "_operator": (None, {"call"}), "unittest.mock": (None, {"call"}),
+    "platform": (None, {"system"}), "turtle": (None, {"listen"}),
+    "xml.dom.expatbuilder": (None, {"parse"}), "xml.dom.minidom": (None, {"parse"}),
+    "xml.dom.pulldom": (None, {"parse"}), "xml.etree.ElementTree": (None, {"parse"}),
+    "xml.etree.cElementTree": (None, {"parse"}), "xmlrpc.client": (None, {"loads"}),
+    "xmlrpc.server": (None, {"loads"}),
+    "_pickle": ("pickle", {"Unpickler", "load", "loads"}), "_socket": ("socket", {"getaddrinfo", "getnameinfo"}),
+    "nt": ("os", {"execv", "execve", "spawnv", "spawnve", "startfile", "system"}),
+    "posix": ("os", {"execv", "execve", "posix_spawn", "posix_spawnp", "system"}),
+}
+
+
+def _named_pair(module: str, name: str) -> tuple:
+    """The (module, name) a call of `name` imported by name from `module`, or called as an attribute of it, reads: a
+    name the table above lists as a rule callable, or as a callable the rule reads the same way, is read as that rule
+    callable (`from nt import system` and `nt.system` are `os.system`; `_socket.getaddrinfo` is the resolver lookup
+    `socket.getaddrinfo` wraps)."""
+    same_as, names = _STDLIB_STAR_BINDS.get(module, (None, ()))
+    if same_as is not None and name in names and (same_as, name) in _RULE_PAIRS and (module, name) not in _RULE_PAIRS:
+        return same_as, name
+    return module, name
+
+
+# The standard-library modules whose `from M import *` binds none of the names a call rule reads, read as above on
+# CPython 3.14: a star import of one of them leaves an earlier star import's reading in place.
+_STDLIB_STAR_NONE = frozenset({
+    "abc", "argparse", "array", "atexit", "base64", "binascii", "bisect", "builtins", "bz2", "calendar", "cmath",
+    "codecs", "collections", "collections.abc", "colorsys", "concurrent.futures", "configparser", "contextlib",
+    "contextvars", "copy", "copyreg", "csv", "ctypes.wintypes", "dataclasses", "datetime", "decimal", "difflib", "dis",
+    "doctest", "enum", "errno", "fnmatch", "fractions", "functools", "gc", "genericpath", "getopt", "getpass",
+    "gettext", "glob", "gzip", "hashlib", "heapq", "hmac", "html", "importlib", "inspect", "io", "itertools", "keyword",
+    "locale", "logging", "lzma", "math", "mmap", "ntpath", "numbers", "opcode", "os.path", "pathlib", "posixpath",
+    "pprint", "pyexpat", "queue", "random", "re", "reprlib", "sched", "secrets", "select", "selectors", "shlex",
+    "shutil", "signal", "sqlite3", "sqlite3.dbapi2", "stat", "statistics", "string", "stringprep", "struct", "sys",
+    "tarfile", "tempfile", "textwrap", "threading", "time", "timeit", "tkinter", "tkinter.colorchooser",
+    "tkinter.constants", "tkinter.filedialog", "tkinter.font", "tkinter.messagebox", "tkinter.scrolledtext",
+    "tkinter.simpledialog", "tkinter.ttk", "token", "tokenize", "traceback", "types", "typing", "unicodedata", "uuid",
+    "warnings", "weakref", "winreg", "xml.dom.minicompat", "zipfile", "zlib"})
+# Calls that read what they are handed and never call it: a process starter handed to one of these is looked at, not
+# run (`isinstance(p, subprocess.Popen)`, `mock.patch.object(...)`, `inspect.signature(os.system)`). A name starting
+# with `assert` is a test's comparison too.
+_NON_CALLING_READERS = frozenset({
+    "isinstance", "issubclass", "callable", "id", "type", "repr", "str", "print", "hash", "format", "dir", "vars",
+    "hasattr", "getattr", "setattr", "delattr", "cast", "patch", "object", "create_autospec", "signature",
+    "getsource", "getsourcefile", "getdoc", "getfile", "getmodule", "iscoroutinefunction", "isfunction",
+    "isbuiltin", "isroutine", "wraps", "update_wrapper", "getattr_static",
+    # what they are handed is shown, tested, stored as a weak reference or named as a type, never called
+    "help", "bool", "hex", "oct", "ascii", "super", "TypeVar", "ref", "isclass", "ismethod", "ismodule",
+    "isgeneratorfunction", "isasyncgenfunction", "ismethoddescriptor", "isdatadescriptor", "isabstract",
+    "getmembers", "getmembers_static", "getfullargspec", "getcallargs", "getmro",
+    # a logger's methods format what they are handed into the message
+    "debug", "info", "warning", "warn", "error", "exception", "critical", "fatal", "log",
+    # `pkg_resources.register_loader_type(zipimport.zipimporter, ZipProvider)`: a type named as a key
+    "register_loader_type", "register_finder", "register_namespace_handler"})
+
+
+def _spelled_attribute(node: ast.AST, shadowed=frozenset()) -> ast.AST | None:
+    """The attribute an expression reaches when it spells the attribute's name out: `getattr(os, "system")` (with or
+    without a default), `vars(os)["system"]`, `os.__dict__["system"]` and `os.system.__call__` each stand for
+    `os.system`, given back as that attribute at the expression's place. None for any other expression, and for
+    `getattr` or `vars` when the file binds that name to something else (`shadowed`)."""
+    out = None
+    for _ in range(8):
+        if isinstance(node, ast.Attribute) and node.attr == "__call__":
+            node = out = node.value
+            continue
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "getattr"
+                and "getattr" not in shadowed and len(node.args) in (2, 3) and not node.keywords
+                and isinstance(node.args[0], (ast.Name, ast.Attribute)) and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str) and node.args[1].value.isidentifier()):
+            node = out = ast.copy_location(ast.Attribute(value=node.args[0], attr=node.args[1].value,
+                                                         ctx=ast.Load()), node)
+            continue
+        if isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) \
+                and isinstance(node.slice.value, str) and node.slice.value.isidentifier():
+            owner = node.value
+            if (isinstance(owner, ast.Call) and isinstance(owner.func, ast.Name) and owner.func.id == "vars"
+                    and "vars" not in shadowed and len(owner.args) == 1 and not owner.keywords
+                    and isinstance(owner.args[0], (ast.Name, ast.Attribute))):
+                base = owner.args[0]
+            elif isinstance(owner, ast.Attribute) and owner.attr == "__dict__" \
+                    and isinstance(owner.value, (ast.Name, ast.Attribute)):
+                base = owner.value
+            else:
+                break
+            node = out = ast.copy_location(ast.Attribute(value=base, attr=node.slice.value, ctx=ast.Load()), node)
+            continue
+        break
+    return out
 
 
 def _is_sax_parser(node, module_alias: dict, from_alias: dict, bound: dict, tree: ast.AST | None = None) -> bool:
@@ -5308,6 +6764,15 @@ def _argv_strings(node: ast.AST, holes: bool = False, assigned: dict | None = No
               and isinstance(assigned.get(e.value.id), (ast.List, ast.Tuple))):
             # `CURL = ['curl', '-fsSL']` then `[*CURL, url]`: the list's words, in place
             out += _argv_strings(assigned[e.value.id], holes, assigned, _depth + 1)
+        elif _depth < 2 and isinstance(e, ast.Starred) and isinstance(e.value, (ast.List, ast.Tuple)):
+            # `create_subprocess_exec(*['curl', url])`, `[*['curl', '-s'], url]`: the literal's words, in place
+            out += _argv_strings(e.value, holes, assigned, _depth + 1)
+        elif _depth < 2 and isinstance(e, ast.Starred) and isinstance(e.value, ast.BinOp) \
+                and isinstance(e.value.op, (ast.Add, ast.Mult)):
+            # `create_subprocess_exec(*(['curl'] + [url]))`, `*(['nice'] * 2 + [...])`: the chain's words, in place,
+            # read as an argv list joined with `+` or repeated is (`_literal_argv`)
+            words = _literal_argv(e.value, assigned or {}) or [_ARGV_HOLE]
+            out += words if holes else [w for w in words if not _is_hole(w)]
         elif isinstance(e, ast.JoinedStr) and e.values and all(isinstance(v, ast.Constant) for v in e.values):
             out.append(_lit("".join(str(v.value) for v in e.values)))     # `f"-u"`: no placeholder, a literal
         elif holes and isinstance(e, ast.JoinedStr) and e.values:
@@ -5432,7 +6897,7 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
     Otherwise it gives the literal words from the program on, and False. None means the wrappers run no program
     (`_WRAPPER_NO_RUN`). Words the line does not spell out before the first wrapper are passed over."""
     seq = _Tail(list(holed))
-    # words the line does not spell out BEFORE any wrapper are passed over, as in every earlier build: in
+    # words the line does not spell out BEFORE any wrapper are passed over: in
     # `os.execv(path, ["curl", url])` the literal `curl` names the program
     seq = seq[_first_spelled(seq):]
     for _ in range(_WRAPPER_DEPTH):
@@ -5485,8 +6950,8 @@ def _principal_reading(holed: list[str]) -> tuple[list[str] | None, bool]:
                 break
             if (_no_run_option(name, word) or _sudo_help(name, word, rest[1:])) and not just_after:
                 # (right after an unsettled word it may be that word's value; further on it is an option again:
-                # `sudo x -g strace -e curl` edits files whichever way x is read. Until 2026-10-28 any unsettled word
-                # earlier on the line excused it, and that line was read as running curl.)
+                # `sudo x -g strace -e curl` edits files whichever way x is read, so an unsettled word further back
+                # does not make it a value.)
                 return None, False
             if name == "env":                            # a -S among the words is read too
                 split = _env_split_string(word, rest)   # its words are read again, settings and options too
@@ -5558,6 +7023,8 @@ def _program_parses(holed: list[str]) -> list[list[str]]:
                 out.exhausted = True
             return
         if depth >= _WRAPPER_DEPTH or _argv_basename(seq[0]) not in ARGV_WRAPPERS:
+            if depth >= _WRAPPER_DEPTH and _argv_basename(seq[0]) in ARGV_WRAPPERS:
+                out.exhausted = True             # more wrappers in a row than are followed: the search did not finish
             lits = [a for a in seq if _spelled(a)]
             if lits not in out:
                 out.append(lits)
@@ -5680,7 +7147,7 @@ def _python_target(rest: list[str], placed: bool = True, launcher: bool = False)
         w = rest[k]
         if _is_hole(w):
             k += 1                               # a word the line does not spell out may be one of its flags (`-u`):
-            pending = False                      # a `-c` after it is read, as before; or it was the value pending
+            pending = False                      # a `-c` after it is still read; or it was the value pending
             continue
         m = re.fullmatch(rf"-[{flags}]*([cm])(.*)", w, re.S)
         if m:
@@ -5768,7 +7235,121 @@ def _attached_value(word: str, takes: set) -> bool:
 def _is_unlisted_program(exe: str) -> bool:
     """A program this tool has no rule for."""
     return not (exe == "git" or exe in SHELL_INTERPRETERS or _PYTHON_EXE_RE.match(exe) or exe in _ARGV_SCRIPT_JUDGED
-                or exe in PY_NET_BINARIES or exe in _BROWSER_OPENERS or exe in ARGV_WRAPPERS)
+                or exe in PY_NET_BINARIES or exe in _BROWSER_OPENERS or exe in ARGV_WRAPPERS
+                or _PIP_VERSIONED_RE.fullmatch(exe))
+
+
+# `pip3.12`, `pip3.9`: the pip of one interpreter version
+_PIP_VERSIONED_RE = re.compile(r"pip3\.\d+")
+# pip's general options that take the next word as their value (`pip --proxy URL install x`)
+_PIP_VALUE_OPTIONS = {"--proxy", "--cert", "--client-cert", "--cache-dir", "--log", "--log-file", "--timeout",
+                      "--retries", "--exists-action", "--trusted-host", "--python", "--use-feature",
+                      "--use-deprecated", "--keyring-provider", "--resume-retries"}
+# pip subcommands that act on this machine only, whatever their arguments (`list` only without the options below)
+_PIP_LOCAL_SUBCOMMANDS = {"list", "freeze", "show", "check", "uninstall", "config", "cache", "hash", "debug",
+                          "inspect", "help", "completion"}
+_PIP_LIST_ASKS_INDEX = {"-o", "--outdated", "-u", "--uptodate"}
+# subcommands whose arguments are package names, settings or text, never read as a place: an address among them is
+# not fetched (`pip show URL`, `pip config set global.index-url URL`); a share among them is not opened either
+_PIP_NAMES_ONLY = {"show", "config", "help", "completion", "cache", "check", "debug"}
+
+
+def _pip_option(word: str, options) -> str | None:
+    """The long option of `options` that `word` spells, written out or as the unique prefix pip's option parser
+    accepts (`--find-link`, `--outd`); None for any other word."""
+    if not word.startswith("--") or len(word) < 3:
+        return None
+    if word in options:
+        return word
+    hits = [o for o in options if o.startswith(word)]
+    return hits[0] if len(hits) == 1 else None
+
+
+def _pip_subcommand(args: list[str]) -> tuple[int, str | None]:
+    """Where pip's subcommand is among the words after `pip`, and the word (a word the line does not spell out is
+    None): the first word that is neither one of pip's own options nor such an option's value (an option written as
+    a unique prefix, `--cer ca.pem`, takes its value too). (-1, None) when there is none."""
+    k = 0
+    while k < len(args):
+        word = args[k]
+        if _is_hole(word):
+            return k, None
+        if not word.startswith("-"):
+            return k, word
+        k += 2 if _pip_option(word, _PIP_VALUE_OPTIONS) else 1
+    return -1, None
+
+
+def _pip_place_elsewhere(word: str, addresses: bool) -> bool:
+    r"""Whether a word of a pip command line names a place on another machine: the word itself, the value after `=`
+    (`--target=//fs01/x`), after `@` (`x@file://fs01/x.whl`) or after a short option (`-r\\fs01\x`), being a share
+    (`\\fs01\x`, `//fs01/x`, `file://fs01/x`) or, with `addresses`, an address on another machine."""
+    values = [word]
+    if "=" in word:
+        values.append(word.split("=", 1)[1])
+    if "@" in word:
+        values.append(word.split("@", 1)[1].strip())
+    if word.startswith("-") and not word.startswith("--") and len(word) > 2:
+        values.append(word[2:])
+    return any(_markup_ref_elsewhere(v) or (addresses and URL_RE.search(v) and _has_external_url(v)) for v in values)
+
+
+def _pip_elsewhere(args: list[str]) -> str | None:
+    """Why a pip command line reaches another machine although pip's script rules pass it, or None: `pip search` and
+    `pip lock` ask the package index, `pip list --outdated` and `--uptodate` ask it for the latest versions, and,
+    with `--no-index` set too, any word naming a place on another machine is read or written there: a requirement, a
+    requirements, constraints or editable path (`-r`, `-c`, `-e`), `--find-links`, `--target`, `--prefix`,
+    `--report`, `-d`, `-w`, `--cert`, `--cache-dir`, `--log`, `inspect --path`, `uninstall -r`, whichever option
+    holds it and however it is spelled. Only the subcommands that take names or settings (`_PIP_NAMES_ONLY`) leave
+    their words unread."""
+    at, sub = _pip_subcommand(args)
+    spelled = [w for w in args if not _is_hole(w)]
+    general = [w for w in args[:at if at >= 0 else len(args)] if not _is_hole(w)]
+    if any(_pip_place_elsewhere(w, True) for w in general):
+        return "an option of pip names a place on another machine, which pip reads or writes"
+    if sub is None:
+        return None
+    rest = [w for w in args[at + 1:] if not _is_hole(w)]
+    if sub not in _PIP_NAMES_ONLY and any(_pip_place_elsewhere(w, sub != "hash") for w in rest):
+        return "a requirement, file or folder on another machine is named, which pip reads or writes there"
+    offline = "--no-index" in spelled
+    if sub == "search":
+        return "pip search sends the query to the package index"
+    if sub == "lock" and not offline:
+        return "pip lock resolves the requirements against the package index"
+    if sub == "list" and not offline and _pip_list_asks_index(rest):
+        return "pip list asks the package index for each package's latest version"
+    return None
+
+
+def _pip_list_asks_index(words: list[str]) -> bool:
+    """`pip list -o`, `--outdated`, `-u`, `--uptodate`, a unique prefix of either (`--outd`) or a cluster of
+    `pip list`'s short flags holding `o` or `u` (`-lo`)."""
+    for w in words:
+        if w in _PIP_LIST_ASKS_INDEX or _pip_option(w, {"--outdated", "--uptodate", "--user", "--path", "--pre",
+                                                         "--format", "--not-required", "--exclude-editable",
+                                                         "--include-editable", "--exclude", "--editable",
+                                                         "--local"}) in ("--outdated", "--uptodate"):
+            return True
+        if re.fullmatch(r"-[eloquv]{2,}", w) and ("o" in w or "u" in w):
+            return True
+    return False
+
+
+def _pip_stays_here(args: list[str]) -> bool:
+    """A pip command line known to act on this machine only: a subcommand of `_PIP_LOCAL_SUBCOMMANDS` (`list` without
+    the options that ask the index), or `install`, `download` or `wheel` with `--no-index`, every word after the
+    subcommand spelled out, and nothing `_pip_elsewhere` finds. Any other line, and one with a word the line does not
+    spell out where the subcommand would be, is not."""
+    at, sub = _pip_subcommand(args)
+    if at < 0:
+        return _asks_about_itself(args)                 # `pip --version`, `pip -h`
+    if sub is None or _pip_elsewhere(args):
+        return False
+    rest = args[at + 1:]
+    if sub in _PIP_LOCAL_SUBCOMMANDS:
+        return not (sub == "list" and _pip_list_asks_index(rest))
+    return sub in ("install", "download", "wheel") and "--no-index" in rest and not any(_is_hole(w) for w in rest)
 
 
 # Kinds an alternative parse must reach for the line to be flagged: what leaves the machine, not an address alone, a
@@ -5823,8 +7404,8 @@ def _argv_findings_marked(rel: str, lineno: int, caller: str, elts: list[str],
         if not wrapped:
             return []
         # on this reading; the readings that take an option of unknown arity the other way are still read below.
-        # (Until 2026-10-28 the line ended here: `chroot --userspec x x timeout xargs x x curl URL` was clean, though
-        # x may be `--skip-chdir`, and then xargs runs curl.)
+        # (`chroot --userspec x x timeout xargs x x curl URL` runs nothing on this reading, and runs curl through
+        # xargs when x is `--skip-chdir`.)
         lits, unknown = [], False
     if lits and URL_RE.search(lits[0]) and not unknown:   # an address where the program would be: unknown program
         lits, unknown = lits, True
@@ -5941,6 +7522,8 @@ def _argv_findings_at(rel: str, lineno: int, caller: str, elts: list[str], holed
     only to flag the line does not re-read nested code once per parse."""
     out: list[Finding] = []
     exe = _argv_basename(elts[0])
+    # `pip3.12` is pip for one interpreter version: judged as `pip3` is, and named as written
+    judged = "pip3" if _PIP_VERSIONED_RE.fullmatch(exe) else exe
     if record and holed and holed[0] != _ARGV_HOLE and _is_unlisted_program(exe):
         # a program started from Python that this tool has no rule for: an address on another machine handed to it
         # is reported, since what the program does with it is not known
@@ -6024,6 +7607,18 @@ def _argv_findings_at(rel: str, lineno: int, caller: str, elts: list[str], holed
             # words, counted in the argv the target was read from)
             words = (holed[start:] if start is not None else elts)[1:]
             local_only = _asks_about_itself([w for w in words[at + 1:] if _spelled(w)])
+            if module == "pip":
+                # `python -m pip ...` is pip: not reported only when its words are known to act on this machine
+                # (`_pip_stays_here`: `uninstall`, `install --no-index x`) and the argv `['pip', ...]` is not reported
+                # either; any other pip line keeps this finding (`search`, a subcommand not spelled out)
+                # (pip's words follow the module's: the word after `-m pip`, or after `-mpip` written as one word)
+                attached = words[at - 1] != "-m" and words[at - 1].endswith(module)
+                pip_argv = ["pip"] + list(words[at if attached else at + 1:])
+                # (`--version` and `list` ask pip about itself, as for any module, unless `_pip_elsewhere` says the
+                # line asks the index: `list --outdated`)
+                local_only = (local_only and not _pip_elsewhere(pip_argv[1:])) or (
+                    _pip_stays_here(pip_argv[1:]) and not _argv_findings_at(
+                        rel, lineno, caller, pip_argv, pip_argv, local_modules, False, shallow=True))
             if not local_only and (module in _PYTHON_NET_MODULES_FOR_M or _classify_module(module) == "network"):
                 out.append(Finding(rel, lineno, "subprocess-net-binary",
                                    f"{caller}([python, '-m', {module!r}, ...]): a child interpreter runs a "
@@ -6042,7 +7637,7 @@ def _argv_findings_at(rel: str, lineno: int, caller: str, elts: list[str], holed
                     cache[key] = found
             for kind, detail in found:
                 out.append(Finding(rel, lineno, kind, f"in a -c string handed to a child interpreter: {detail}"))
-    elif exe in _ARGV_SCRIPT_JUDGED:
+    elif judged in _ARGV_SCRIPT_JUDGED:
         # package managers and probes are judged by the rules their command line is judged by on a script line, so
         # `['npm', 'install']` and `['ping', '127.0.0.1']` say what `npm install` and `ping 127.0.0.1` say; a
         # subcommand that acts on this machine (`npm run build`, `pip uninstall x`) or an offline or version request
@@ -6055,12 +7650,12 @@ def _argv_findings_at(rel: str, lineno: int, caller: str, elts: list[str], holed
             start = None                         # read from inside an `env -S` string: the reading's own words
         args = holed[start:] if start is not None and _ARGV_HOLE in holed else elts[1:]
         words = ["X" if _is_hole(a) or not a or re.search(r"\s|['\"`$;&|<>()]", a) else a for a in args]
-        command = " ".join([exe] + words)
+        command = " ".join([judged] + words)
         found = [f for f in _check_script(Path("argv.sh"), rel, text=command + "\n") if f.kind != "external-url"]
         # `os.execvp("brew", ["brew", x])` repeats the program as its argv[0]: that word is not a subcommand
-        named = args[1:] if args and args[0] != _ARGV_HOLE and _argv_basename(args[0]) == exe else args
+        named = args[1:] if args and args[0] != _ARGV_HOLE and _argv_basename(args[0]) in (exe, judged) else args
         sub = next((a for a in named if a == _ARGV_HOLE or not a.startswith("-")), None)
-        local = _ARGV_LOCAL_SUBCOMMANDS.get(exe, ())
+        local = _ARGV_LOCAL_SUBCOMMANDS.get(judged, ())
         first = named[0] if named else None
         # the subcommand is shown when the first argument is a word written out (`yarn application -kill x` is
         # Hadoop's yarn, judged by the script rules); after an option (`pnpm -q out`) or in a variable it is not
@@ -6068,7 +7663,20 @@ def _argv_findings_at(rel: str, lineno: int, caller: str, elts: list[str], holed
         for f in found:
             kind = "subprocess-net-binary" if f.kind == "script-network-command" else f.kind
             out.append(Finding(rel, lineno, kind, f"{caller}([{exe!r}, ...]): {f.detail}"))
-        if not found and not _install_stays_here(command) and not shown and first not in local \
+        # `['pip', 'search', x]`, `['pip', 'install', '--no-index', 'x @ https://...']`: what the script rules pass
+        # but reaches another machine (a word holding a space is not handed to them as written)
+        elsewhere = _pip_elsewhere(named) if judged in ("pip", "pip3") and not found else None
+        if elsewhere is None and judged in ("pip", "pip3") and not found:
+            # `['pip', 'install', '--no-index', '-f', where, 'x']`: a word the line does not spell out may name a place
+            # on another machine, as for `python -m pip` (`_pip_stays_here`)
+            at, psub = _pip_subcommand(named)
+            if psub in ("install", "download", "wheel") and "--no-index" in named[at + 1:] and any(
+                    _is_hole(w) for w in named[at + 1:]):
+                elsewhere = (f"pip {psub} --no-index with a word the line does not spell out, which may name a place "
+                             "on another machine")
+        if elsewhere:
+            out.append(Finding(rel, lineno, "subprocess-net-binary", f"{caller}([{exe!r}, ...]): {elsewhere}"))
+        elif not found and not _install_stays_here(command) and not shown and first not in local \
                 and not _asks_about_itself(named) and not (sub is not None and sub != _ARGV_HOLE and sub in local):
             out.append(Finding(rel, lineno, "subprocess-net-binary",
                                f"{caller}([{exe!r}, ...]): network binary via argv list, no shell=True so it "
@@ -6332,7 +7940,7 @@ _HOST_TOOLS = {"nc", "ncat", "netcat", "telnet", "ssh", "sftp", "ftp", "test-con
 _COPY_TOOLS = {"rsync", "scp"}
 # `host:path`, `user@host:path`, `rsync://host/...` (not `C:\...`), or a variable that could hold one.
 _REMOTE_SPEC_RE = re.compile(r"""(?:^|\s|['"])(?:[^\s@'"]+@)?(?:[\w.-]{2,}|\[[0-9A-Fa-f:.%\w]+\])::?(?!\\)[^\s]*"""
-                             r"""|\w+://|\$""")
+                             r"""|(?<!\w)\w+://|\$""")
 # the host of each `host:path` a copy names (`deploy@[2001:db8::5]:/srv/`, `localhost:/p`)
 _REMOTE_SPEC_HOST_RE = re.compile(r"""(?:^|\s|['"])(?:[^\s@'"]+@)?([\w.-]{2,}|\[[0-9A-Fa-f:.%\w]+\])::?(?!\\)""")
 # `NAME = value`, `NAME := value`, `NAME ?= value` at the start of a Makefile line (a recipe line starts with a tab).
@@ -6385,13 +7993,36 @@ def _github_script_step(lines: list[str], n: int) -> bool:
     return False
 
 
+def _bitrise_script_content(lines: list[str], n: int) -> bool:
+    """The block opened at line index `n` is the `content:` input of a Bitrise `script` step (`- script@1:` then
+    `inputs:` then `- content: |`): the script the step runs. A `content:` anywhere else is text."""
+    m = _YAML_BLOCK_OPENER_RE.match(lines[n])
+    if not m or m.group(2).lower() != "content":
+        return False
+    # each line's indentation is its key's column (a list item's key stands after its `- `)
+    indent, want = len(m.group(1)), ("inputs", "script")
+    for k in range(n - 1, max(-1, n - 60), -1):
+        line = lines[k]
+        key = re.match(r"(\s*(?:-\s+)?)([\w.@/-]+)\s*:\s*(?:#.*)?$", line)
+        column = len(key.group(1)) if key else _yaml_indent(line)
+        if not line.strip() or line.lstrip().startswith("#") or column >= indent:
+            continue
+        if not key or not re.fullmatch(want[0] + (r"(?:@[\w.-]+)?" if want[0] == "script" else ""), key.group(2)):
+            return False
+        if want[0] == "script":
+            return True
+        want, indent = want[1:], column
+    return False
+
+
 def _yaml_text_lines(lines: list[str]) -> set[int]:
     """Line numbers (1-based) inside a YAML block scalar whose key does not hold a script."""
     held: set[int] = set()
     n = 0
     while n < len(lines):
         m = _YAML_BLOCK_OPENER_RE.match(lines[n])
-        if not m or (_yaml_key_holds_script(m.group(2)) and not _github_script_step(lines, n)):
+        if not m or (_yaml_key_holds_script(m.group(2)) and not _github_script_step(lines, n)) \
+                or _bitrise_script_content(lines, n):
             n += 1
             continue
         indent = len(m.group(1))
@@ -6462,6 +8093,30 @@ _SCRIPT_LOOPBACK_ARG_RE = re.compile(r"""(?:^|\s)(?:[\w.-]+@)?(?:localhost|127(?
 _GLOB_URL_RE = re.compile(r"""(?:https?|wss?|ftps?)://[^\s"'/]*\*[^\s"']*""", re.IGNORECASE)
 _PATTERN_URL_RE = re.compile(r"""(?:https?|wss?|ftps?|ssh)://[^\s"']*?(?:\\\.|\(\[\^|\[\^|\(\.[+*]\)|\)\?|\[\[:)[^\s"']*""",
                              re.IGNORECASE)
+_PATTERN_URL_START_RE = re.compile(r"""(?:https?|wss?|ftps?|ssh)://""", re.IGNORECASE)
+_PATTERN_MARK_RE = re.compile(r"""\\\.|\(\[\^|\[\^|\(\.[+*]\)|\)\?|\[\[:""")
+_URL_RUN_END_RE = re.compile(r"""[\s"']""")
+
+
+def _blank_pattern_urls(text: str) -> str:
+    """`_PATTERN_URL_RE.sub(" ", text)`, in one pass: an address with a pattern mark in it (`https://(.*)\\.example`)
+    runs from its scheme to the end of its run of characters other than white space and quotes, so each run is
+    looked at once, however many schemes it holds."""
+    if "://" not in text:
+        return text
+    out, pos, n = [], 0, len(text)
+    m = _PATTERN_URL_START_RE.search(text)
+    while m:
+        end = _URL_RUN_END_RE.search(text, m.end())
+        run_end = end.start() if end else n
+        if _PATTERN_MARK_RE.search(text, m.end(), run_end):
+            out.append(text[pos:m.start()])
+            out.append(" ")
+            pos = run_end
+        # a later scheme in the same run sees only part of what this one saw: it holds a mark only if this one did
+        m = _PATTERN_URL_START_RE.search(text, run_end)
+    out.append(text[pos:])
+    return "".join(out)
 # A here-document opener (`<<EOF`, `<<-'EOF'`), not a here-string (`<<<`).
 # a here-document opener and its delimiter word, in any shell quoting (`<<EOF`, `<<'EOF'`, `<<\EOF`, `<<"E"OF`, `<<1`,
 # `<<'!PY'`); not a here-string (`<<<`) or a shift inside arithmetic (`$((1<<2))`)
@@ -6712,15 +8367,18 @@ _COMMAND_START_SPLIT_RE = re.compile(
 # factor, a CI variable), a Dockerfile instruction and its flags, a recipe's silencing prefix, a prompt,
 # PowerShell's call operator, a wrapper (`sudo`, `env`, `timeout 10`), a variable assignment, a condition,
 # an argv list's opening bracket and quote.
+# (after a key, the white space before and after an optional `|`, `>`, `-` or `+` is read by one `\s*` each, so a
+# long run of white space is not split between two)
 _COMMAND_PREFIX_RE = re.compile(
     r"""^\s*(?:-\s+)?"""
-    r"""(?:[\w.,{}-]+\s*[:=]\s*[|>]?[-+]?\s*)?"""
+    r"""(?:[\w.,{}-]+\s*[:=]\s*(?:[|>][-+]?\s*|[-+]\s*)?)?"""
     r"""(?:\[\s*)?["']?"""
     r"""(?:(?-i:RUN|CMD|ENTRYPOINT|SHELL)(?:\s+--\S+)*\s+(?:\[\s*["']?)?)?"""
     r"""(?:[\w.*|-]+\)\s*)?"""
     r"""(?:[@+-]\s*)?(?:\$\s+|>\s+|PS\S*>\s*|&\s*)?"""
     # cmd's `if exist x`, `if not defined X`, `if errorlevel 1`, `if %A%==b`, and `start "" ` with its window title
-    r"""(?:if\s+(?:/i\s+)?(?:not\s+)?(?:exist\s+\S+|defined\s+\S+|errorlevel\s+\d+|\S+==\S+)\s+"""
+    # (`%A%==b` is one word holding `==` after its first character and before its last, looked for once)
+    r"""(?:if\s+(?:/i\s+)?(?:not\s+)?(?:exist\s+\S+|defined\s+\S+|errorlevel\s+\d+|\S(?=\S*?==\S)\S*)\s+"""
     r"""|start\s+"[^"]*"(?:\s+/\w+)*\s+"""
     # PowerShell's launcher, with the program named directly or by `-FilePath`: `Start-Process curl.exe -ArgumentList`
     r"""|(?:start-process|saps)(?:\s+-(?:wait|nonewwindow|passthru|windowstyle\s+\w+))*(?:\s+-f\w*)?\s+"""
@@ -6731,12 +8389,14 @@ _COMMAND_PREFIX_RE = re.compile(
     # a redirection may stand before the program: `>/dev/null curl ...`, `2> err.log curl ...`
     r"""|\d*(?:[<>]{1,2}|&>>?)&?[^\s<>|;&]+\s+|\d*(?:[<>]{1,2}|&>>?)\s+[^\s<>|;&]+\s+"""
     # a wrapper may be written as a path (`/usr/bin/env python3 -c ...`, `/usr/bin/sudo -u app curl ...`)
-    r"""|(?:(?:/usr)?/s?bin/)?(?:sudo|doas|exec|time|nohup|command|builtin|env|xargs|watch|timeout|nice|ionice|chrt|setsid|unbuffer|chronic|caffeinate|parallel|stdbuf|retry|travis_retry|travis_wait|busybox|shell|coproc|!|if|elif|while"""
+    # (`eval "git pull"` runs its words as a command line)
+    r"""|(?:(?:/usr)?/s?bin/)?(?:sudo|doas|exec|eval|time|nohup|command|builtin|env|xargs|watch|timeout|nice|ionice|chrt|setsid|unbuffer|chronic|caffeinate|parallel|stdbuf|retry|travis_retry|travis_wait|busybox|shell|coproc|!|if|elif|while"""
     r"""|until|call|start|then|do|else|strace|ltrace|torsocks|tsocks|proxychains4?|firejail"""
     r"""|git\s+submodule\s+(?:--quiet\s+)?foreach(?:\s+--recursive)?)"""
     # (an option's value may be quoted or substituted: `sudo -u "$APP_USER"`, `xargs -a "$LIST"`, `nice -n "$(n)"`)
     r"""(?:\s+(?:-{1,2}|/)[\w-]+(?:\{\}|=\S+|\s+(?![-/])(?:"[^"]*"|'[^']*'|\$\([^()]*\)|[^\s"'`|;&]+))?)*\s+"""
-    r"""|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+|\d+[smh]?\s+"""
+    # (a number is the duration `timeout` takes, whole or with a fraction: `timeout 10`, `timeout 2.5`, `timeout .5m`)
+    r"""|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+|(?:\d+(?:\.\d*)?|\.\d+)[smhd]?\s+"""
     # a positional a wrapper takes, held in a variable or a substitution: `timeout "$TIMEOUT"`, `env $(cat prod.env)`
     r"""|\$\([^()]*\)\s+|"\$\([^()"]*\)"\s+|\$\{[A-Za-z_]\w*\}\s+|\$[A-Za-z_]\w*\s+"""
     r"""|"\$(?:[@*]|\{?[A-Za-z_]\w*(?:\[[@*\w]+\])?\}?)"\s+"""
@@ -6802,6 +8462,10 @@ _LOOKUP_ONLY_RE = re.compile(r"""(?:\bcommand\s+-[vV]|\bwhich|\btype(?:\s+-[a-zA
                              r"""|\bGet-Command)\s+$""", re.IGNORECASE)
 # A quote that opens code: after a shell's command flag (`sh -c '...'`, `pwsh -Command "..."`).
 _CODE_QUOTE_FLAG_RE = re.compile(r"""(?:-\w*c|-command|-encodedcommand|/c|/k)\s*$""", re.IGNORECASE)
+# A quote that opens the value of a shell assignment (`x="..."`): text the shell stores, not a command it runs
+_ASSIGNED_QUOTE_RE = re.compile(r"""[A-Za-z_][A-Za-z0-9_]*=$""")
+# ... and of a PowerShell assignment (`$x = "..."`, `$env:X = "..."`, `$x += "..."`): a string the variable holds
+_PS_ASSIGNED_QUOTE_RE = re.compile(r"""\$(?:[A-Za-z]+:)?[A-Za-z_][A-Za-z0-9_]*\s*(?:[-+*/%]|\?\?)?=\s*$""")
 
 
 # A command prefix longer than this is not one: no wrapper, key or launcher chain runs to thousands of characters.
@@ -6810,6 +8474,17 @@ _PREFIX_LIMIT = 2000
 _LONG_PREFIX_RE = re.compile(
     r"""^\s*(?:(?:env|sudo|doas|exec|command|nohup|time|nice|timeout|stdbuf)(?:\s+-{1,2}[\w-]+(?:=\S*)?)*\s+"""
     r"""|[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S*)\s+|\d+(?:\.\d+)?[smhd]?\s+)+""")
+
+
+_LONG_PREFIX_AT_RE = re.compile(_LONG_PREFIX_RE.pattern[1:])
+
+
+@functools.lru_cache(maxsize=4096)
+def _long_prefix_end(line: str, start: int) -> int:
+    """Where the run of wrappers and `VAR=value` settings that `_LONG_PREFIX_RE` sets aside, read from `start` to the
+    end of the line, ends (`start` when there is none)."""
+    m = _LONG_PREFIX_AT_RE.match(line, start)
+    return m.end() if m else start
 
 
 @functools.lru_cache(maxsize=256)
@@ -6826,6 +8501,31 @@ def _line_layout(line: str, style: str) -> tuple:
     splits = tuple(m.end() for m in _COMMAND_START_SPLIT_RE.finditer(masked))
     joins = tuple((m.start(), m.end()) for m in _COMMAND_JOIN_RE.finditer(_ESCAPED_PAIR_RE[style].sub("  ", line)))
     return regions, splits, joins, tuple(s for s, _ in joins)
+
+
+@functools.lru_cache(maxsize=32)
+def _substitution_marks(line: str) -> tuple[list[int], list[int], list[int]]:
+    """For one line, found once: the offsets of each `$(` and backquote not escaped by a backslash, of each such `)`,
+    and of each such backquote, in order."""
+    return ([m.start() for m in re.finditer(r"(?<!\\)(?:\$\(|`)", line)],
+            [m.start() for m in re.finditer(r"(?<!\\)\)", line)],
+            [m.start() for m in re.finditer(r"(?<!\\)`", line)])
+
+
+@functools.lru_cache(maxsize=32)
+def _line_piece(line: str, lo: int, hi: int) -> str:
+    """`line[lo:hi]`, made once for each piece asked for again (the inside of a quoted string of the line)."""
+    return line[lo:hi]
+
+
+@functools.lru_cache(maxsize=32)
+def _quote_opens_code(line: str, qs: int, depth: int, style: str) -> bool:
+    """Whether the quoted string opening at `qs` is code: after a shell's command flag (`sh -c '...'`), as an item of
+    a list (`["sh", "-c", "..."]`), or where a command starts. `style` (the file's escape style, which the reading
+    depends on) keys the cache."""
+    before = line[:qs]
+    return bool(_CODE_QUOTE_FLAG_RE.search(before) or re.search(r"""[\[,]\s*$""", before)
+                or _at_command_start(line[:qs] + "X", qs, depth + 1))
 
 
 def _at_command_start(line: str, at: int, _depth: int = 0) -> bool:
@@ -6847,15 +8547,19 @@ def _at_command_start(line: str, at: int, _depth: int = 0) -> bool:
                 return False
             if line[qs] == '"':
                 # inside double quotes a command substitution still runs: `echo "$(curl -s https://...)"`
-                subs = [m.start() for m in re.finditer(r"(?<!\\)(?:\$\(|`)", line[:at]) if m.start() > qs]
-                sub = subs[-1] if subs else -1
-                if sub > qs and not re.search(r"(?<!\\)" + (r"\)" if line[sub] == "$" else "`"), line[sub + 1:at]):
-                    inner = sub + (2 if line[sub] == "$" else 1)
-                    return _at_command_start(line[inner:qe], at - inner, _depth + 1)
-            before = line[:qs]
-            code = (_CODE_QUOTE_FLAG_RE.search(before) or re.search(r"""[\[,]\s*$""", before)
-                    or _at_command_start(line[:qs] + "X", qs, _depth + 1))
-            return bool(code) and _at_command_start(line[qs + 1:qe], at - qs - 1, _depth + 1)
+                opens, parens, ticks = _substitution_marks(line)
+                j = bisect.bisect_left(opens, at) - 1
+                sub = opens[j] if j >= 0 else -1
+                if sub > qs:
+                    closers = parens if line[sub] == "$" else ticks
+                    c = bisect.bisect_left(closers, sub + 1)
+                    if not (c < len(closers) and closers[c] < at):
+                        inner = sub + (2 if line[sub] == "$" else 1)
+                        return _at_command_start(_line_piece(line, inner, qe), at - inner, _depth + 1)
+            # whether the string is code, and its inside, are worked out once for each string of the line, so a long
+            # quoted command of many programs is not copied again for each one
+            return _quote_opens_code(line, qs, _depth, _ESCAPE_STYLE.get()) and _at_command_start(
+                _line_piece(line, qs + 1, qe), at - qs - 1, _depth + 1)
     # outside quotes: what is inside a quoted string separates no commands
     idx = bisect.bisect_right(splits, at) - 1 if splits and splits[0] <= at else -1
     start = splits[idx] if idx >= 0 else 0
@@ -6868,13 +8572,19 @@ def _at_command_start(line: str, at: int, _depth: int = 0) -> bool:
             start = splits[idx] if idx >= 0 else 0
         else:
             break
-    before = line[start:at]
-    if len(before) > _PREFIX_LIMIT:
+    if at - start > _PREFIX_LIMIT:
         # a long `VAR=value` prefix (a PYTHONPATH of many entries) is still a prefix, after `env` or `sudo` too: the
-        # wrappers and assignments are set aside
-        before = _LONG_PREFIX_RE.sub("", before)
-        if len(before) > _PREFIX_LIMIT:
+        # wrappers and assignments are set aside. Where they end is found once for each place a command starts, so
+        # a long line of programs is not copied again for each one.
+        end = _long_prefix_end(line, start)
+        if end > at:
+            m = _LONG_PREFIX_RE.match(line[start:at])
+            end = start + (m.end() if m else 0)
+        if at - end > _PREFIX_LIMIT:
             return False
+        before = line[end:at]
+    else:
+        before = line[start:at]
     if _COMMAND_PREFIX_RE.match(before):
         return True
     # a launcher's own words may look like a wrapper (`docker exec -i "$C" aws ...`: docker's `exec`, not the shell's),
@@ -6891,6 +8601,142 @@ def _first_command(s: str) -> str:
     """`s` up to its first separator that is not escaped."""
     m = _COMMAND_JOIN_RE.search(_mask_escapes(s))
     return s[:m.start()] if m else s
+
+
+# How many times the commands after a command inside quoted strings or command substitutions are put to be judged
+# for one line, and how many of those strings or substitutions inside one another are read each time
+_ENCLOSED_DEPTH = 4
+_ENCLOSED_LEVELS = 8
+
+
+def _enclosing_span(text: str, at: int, posix: bool, procsub: bool = True) -> tuple[int, int, str] | None:
+    """The outermost quoted string or command substitution of `text` that holds `at`: (start of its inside, end of its
+    inside, its opener: `'`, `"`, `$(`, `<(`, `>(` or a backquote), or None. Read the way the shell reads it, in one
+    pass up to `at` and the end of that one: a backslash escapes the next character (in single quotes it is text), a
+    `)` or a quote inside a quoted string within `$( )` closes nothing (`$(curl "http://x/)" && ...)`), `$( )` nests,
+    and one never closed runs to the end of `text`. A backquote opens a command only in a POSIX shell (in PowerShell
+    it is the escape), and so does a process substitution, unless `procsub` is False (`text` is the inside of a
+    quoted string that is not a command, where bash prints `<(` and `>(`). A quote never closed marks nothing, as
+    `_quote_regions` reads it."""
+    n, k = len(text), 0
+    while k < n and k <= at:
+        c = text[k]
+        if c == "\\":
+            k += 2
+            continue
+        if c in "'\"":
+            j = _quote_end(text, k)
+            if j < 0:
+                k += 1
+                continue
+            if at < j:
+                return (k + 1, j, c) if k < at else None
+            k = j + 1
+            continue
+        if c == "$" and text.startswith("$(", k) or c == "`" and posix or (
+                c in "<>" and posix and procsub and text.startswith("(", k + 1)):
+            # `$( )`, a backquoted command, or a process substitution (`<( )`, `>( )`), which runs a command too
+            j = _substitution_end(text, k, posix)
+            inner = k + (1 if c == "`" else 2)
+            closed = j <= n and j - 1 >= inner and text[j - 1] in ")`"
+            if at < j:
+                return (inner, j - 1 if closed else j, text[k:inner]) if inner <= at else None
+            k = j
+            continue
+        k += 1
+    return None
+
+
+def _quote_end(text: str, k: int) -> int:
+    """The offset of the quote that closes the one opened at `k` (a backslash escapes inside double quotes only), or -1
+    when it is never closed."""
+    q, j, n = text[k], k + 1, len(text)
+    while j < n and text[j] != q:
+        j += 2 if (text[j] == "\\" and q == '"') else 1
+    return j if j < n else -1
+
+
+def _substitution_end(text: str, k: int, posix: bool) -> int:
+    """The end (one past its closer) of the `$( )`, `<( )`, `>( )` or backquoted command opened at `k`; the end of
+    `text` when it is never closed. Inside `$( )` quoted strings are skipped whole, so their brackets close nothing."""
+    n = len(text)
+    if text[k] == "`":
+        j = k + 1
+        while j < n and text[j] != "`":
+            j += 2 if text[j] == "\\" else 1
+        return min(j + 1, n)
+    depth, j = 1, k + 2
+    while j < n and depth:
+        c = text[j]
+        if c == "\\":
+            j += 2
+            continue
+        if c in "'\"":
+            e = _quote_end(text, j)
+            j = j + 1 if e < 0 else e + 1
+            continue
+        if c == "`" and posix:
+            j = _substitution_end(text, j, posix)
+            continue
+        if c == "$" and text.startswith("$(", j):
+            depth += 1
+            j += 2
+            continue
+        depth += {"(": 1, ")": -1}.get(c, 0)
+        j += 1
+    return min(j, n)
+
+
+_DQ_ESCAPE_RE = re.compile(r'\\([\\"$`])')
+
+
+def _enclosed_commands_after(segment: str, at: int) -> list[str]:
+    """The commands that follow the one at `at` inside each quoted command or command substitution holding it, in the
+    order they run: first those after it in the innermost one, then those after the innermost one in the one holding
+    it, and so on outward (`sh -c 'STATUS=$(curl -s http://localhost/) && kubectl apply -f k.yaml'`, `x=$(echo
+    $(curl -sf http://localhost/ && git ls-remote))`). The shell runs each of them, and the line splits none of them
+    off since they stand inside those strings. A quoted string that is not itself a command (`echo "$(curl ...); x"`)
+    adds no commands of its own; the substitution inside it still does, and a `<( )` there is text (`echo
+    "<(curl ...)"`). Inside double quotes a POSIX shell's `\\"`,
+    `\\\\`, `\\$` and a backslash before a backquote are the characters the inner command sees. At most
+    `_ENCLOSED_LEVELS` levels are read. Empty when `at` stands in no quoted string or substitution."""
+    posix = _ESCAPE_STYLE.get() == "posix"
+    levels: list[list[str]] = []
+    text, pos = segment, at
+    procsub = True      # whether `<( )` and `>( )` run a command in `text`
+    for _ in range(_ENCLOSED_LEVELS):
+        span = _enclosing_span(text, pos, posix, procsub)
+        if span is None:
+            break
+        lo, hi, opener = span
+        inner, rel = text[lo:hi], pos - lo
+        if opener == '"' and posix and "\\" in inner:
+            rel -= sum(1 for m in _DQ_ESCAPE_RE.finditer(inner, 0, rel) if m.end() <= rel)
+            inner = _DQ_ESCAPE_RE.sub(r"\1", inner)
+        # a quoted string is a command when the shell is handed it (`sh -c '...'`, an argv item) or it opens where a
+        # command starts; a substitution always is. The value of an assignment (`x="..."`) is text the shell stores
+        code = opener not in ("'", '"') or bool(
+            _CODE_QUOTE_FLAG_RE.search(text, max(0, lo - 1 - 80), lo - 1) or re.search(r"""[\[,]\s*$""", text[max(0, lo - 81):lo - 1])
+            or _at_command_start(text[:lo - 1] + "X", lo - 1)
+            and not _ASSIGNED_QUOTE_RE.search(text, max(0, lo - 1 - 80), lo - 1)
+            and not (_ESCAPE_STYLE.get() == "powershell"
+                     and _PS_ASSIGNED_QUOTE_RE.search(text, max(0, lo - 1 - 80), lo - 1)))
+        after, holding, start_of_holding, p = [], None, 0, 0
+        for piece in _split_commands(inner):
+            found = inner.find(piece, p)
+            start = found if found >= 0 else p
+            p = start + len(piece)
+            if start > rel:
+                after.append(piece)
+            elif rel <= p:
+                holding, start_of_holding = piece, start
+        levels.append(after if code else [])
+        # inside a quoted string that is not a command, `<( )` is text (in double quotes `$( )` and a backquote run)
+        procsub = code
+        if holding is None:
+            break
+        text, pos = holding, rel - start_of_holding
+    return [piece for level in reversed(levels) for piece in level]
 
 
 def _in_printed_part(line: str, at: int) -> bool:
@@ -6912,6 +8758,60 @@ _DOCKER_INSTR_RE = re.compile(
 _DOCKER_ADD_URL_RE = re.compile(r"""^ADD(?:\s+--\S+)*\s+(?:\[\s*)?["']?((?:https?|ftp|git)://\S+|git@\S+)""")
 # `FROM [--platform=...] image [AS name]` and `COPY --from=image ...`
 _DOCKER_FROM_RE = re.compile(r"""^(?:onbuild\s+)?FROM(?:\s+--\S+)*\s+(\S+)(?:\s+AS\s+(\S+))?\s*$""", re.IGNORECASE)
+# A template expression on a line, `{{ ... }}` or `<% ... %>`, the first closer on the same line ending it
+_TEMPLATE_EXPRESSION_RE = re.compile(r"\{\{.*?\}\}|<%.*?%>")
+
+
+class _NextAt:
+    """Where a string next occurs in a text, at or after a place, for places that move forward: each search goes on
+    from the last one found, so every place of a long text is answered in one pass for each string."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self.none = len(text) + 1
+        self.found: dict[str, tuple[int, int]] = {}
+
+    def __call__(self, needle: str, at: int) -> int:
+        """`text.find(needle, at)`, with no occurrence given as the text's length plus one."""
+        last = self.found.get(needle)
+        if last is not None and last[0] <= at <= last[1]:
+            return last[1]
+        k = self.text.find(needle, at)
+        k = self.none if k < 0 else k
+        self.found[needle] = (at, k)
+        return k
+
+
+def _template_expressions_as_words(text: str) -> str:
+    """`text` with the white space inside each template expression removed, as
+    `_TEMPLATE_EXPRESSION_RE.sub(lambda t: re.sub(r"\\s+", "", t.group(0)), text)` gives it. An expression is tried
+    only where its closer comes before the end of its line, so a long run of `{` with no `}}` is read once rather than
+    once from each `{{` in it: when an opener's line holds no closer after it, no later opener of that kind on that
+    line has one either, and the openers up to the line's end are passed over."""
+    find = _NextAt(text)
+    out, last, i = [], 0, 0
+    passed = {"{{": 0, "<%": 0}                 # openers of each kind before this place have no closer on their line
+    while True:
+        at = min(find("{{", max(i, passed["{{"])), find("<%", max(i, passed["<%"])))
+        if at >= find.none:
+            break
+        opener = text[at:at + 2]
+        close = find("}}" if opener == "{{" else "%>", at + 2)
+        line_end = find("\n", at + 2)
+        if close < line_end:
+            m = _TEMPLATE_EXPRESSION_RE.match(text, at)
+            if m is not None:
+                out.append(text[last:at])
+                out.append(re.sub(r"\s+", "", m.group(0)))
+                last = i = m.end()
+                continue
+            i = at + 1
+        else:
+            passed[opener] = line_end
+    out.append(text[last:])
+    return "".join(out)
+
+
 _DOCKER_COPY_FROM_RE = re.compile(r"""^(?:onbuild\s+)?COPY\b(?:\s+--(?!from=)\S+)*\s+--from=(\S+)""", re.IGNORECASE)
 _DOCKER_MOUNT_FROM_RE = re.compile(r"""^(?:onbuild\s+)?RUN\b[^\n]*?\s--mount=\S*?\bfrom=([^,\s]+)""", re.IGNORECASE)
 _DOCKER_EXEC_FORM_RE = re.compile(r"""^(?:onbuild\s+)?(?:RUN|CMD|ENTRYPOINT)\s+(\[.*\])\s*$""", re.IGNORECASE)
@@ -7018,7 +8918,7 @@ def _python_reads_heredoc(line: str, doc: re.Match) -> bool:
     (`python3 - <<EOF`, `sudo python3 <<EOF`), or the first program of the pipe after it (`cat <<EOF | python3`).
     `bash <<EOF && python3 -V` hands it to bash; `docker run -i python bash <<EOF` hands it to bash."""
     before = _mask_escapes(line[:doc.start()])
-    if re.search(r"""(?:^|[\s;&|(`])\S*?(?:python[0-9.]*|pypy[0-9]*)(?:\.exe)?(?:\s+-\S+)*?\s+-[A-Za-z]*c\s*"?\$\(\s*cat\s*$""",
+    if re.search(r"""(?:^|\s)\S*?(?:python[0-9.]*|pypy[0-9]*)(?:\.exe)?(?:\s+-\S+)*?\s+-[A-Za-z]*c\s*"?\$\(\s*cat\s*$""",
                  before):
         return True                     # `python3 -c "$(cat <<'EOF' ... EOF)"`: the here-document is the code
     # the command the here-document belongs to starts after a join, a pipe, `$(`, a backquote or `(`; a shell keyword
@@ -7045,6 +8945,39 @@ def _has_substitution(text: str, makefile: bool = False) -> bool:
 
 
 _PLAIN_SUBSTITUTION_RE = re.compile(r"\$\(|`")
+
+
+def _substitution_spans(text: str) -> list[tuple[int, int]]:
+    """(start, end) of each outermost `$(...)` and backquoted command in `text`, a line of an unquoted here-document
+    body, where the shell runs them: a backslash escapes the next character, `$(` nests to its matching `)`, and one
+    left open runs to the end of the line. One pass over the line."""
+    spans: list[tuple[int, int]] = []
+    k, n = 0, len(text)
+    while k < n:
+        c = text[k]
+        if c == "\\":
+            k += 2
+            continue
+        if c == "`":
+            j = k + 1
+            while j < n and text[j] != "`":
+                j += 2 if text[j] == "\\" else 1
+            spans.append((k, min(j + 1, n)))
+            k = j + 1
+            continue
+        if c == "$" and text[k + 1:k + 2] == "(":
+            depth, j = 1, k + 2
+            while j < n and depth:
+                if text[j] == "\\":
+                    j += 2
+                    continue
+                depth += {"(": 1, ")": -1}.get(text[j], 0)
+                j += 1
+            spans.append((k, min(j, n)))
+            k = j
+            continue
+        k += 1
+    return spans
 
 
 _ANSI_C_ESCAPE_RE = re.compile(r"\\(?:x[0-9A-Fa-f]{1,2}|u[0-9A-Fa-f]{1,4}|U[0-9A-Fa-f]{1,8}|[0-7]{1,3}|.)", re.S)
@@ -7246,6 +9179,9 @@ _PROGRAM_SUFFIX_RE = re.compile(r"""(?<=[\w+-])\.(?:exe|cmd|bat|com)(?=\s|$)""",
 # a program named by a variable with a default: `${CURL:-curl}`, `"${GIT:=git}"` (the default is group 4)
 _DEFAULT_PROGRAM_RE = re.compile(
     r"""(^|[;&|(]\s*|\s)(["']?)(\$\{[A-Za-z_]\w*:?[-=])((?:[\w.~+-]*/)*[A-Za-z][\w.+-]*)(\})(\2)(?=[\s;&|)]|$)""")
+# the words that run the command after them, so a default after one starts a command (`sudo ${CURL:-curl}`);
+# `timeout` takes a duration first (`timeout 5 ${CURL:-curl}`)
+_COMMAND_RUNNER_WORDS = ("sudo", "env", "exec", "time", "nohup", "command", "xargs")
 
 
 # PowerShell's `Start-Process` (and its alias `saps`): its program and its arguments are found by the parameters'
@@ -7408,6 +9344,48 @@ _VALUE_LETTERS = set("CEHZcdefopruw")
 _LOCAL_OPTION_RE = re.compile(r"(?i)offline|no-index|no-deps|find-links|index|no-build-isolation|frozen|locked|no-sync"
                               r"|no-network|no-download|cache-only|no-install")
 _OPTION_PROGRAM_RE = re.compile(r"(?<![\w.\-$])(?:[\w.~${}()-]{0,256}/)?([\w.+-]+?)(?:\.exe)?(?=[ \t]+(?:-|\$|\"\$))")
+# Where a match of `_OPTION_PROGRAM_RE` can start. Every character it takes is in `_OPTION_PROGRAM_RUN_RE`'s class and
+# the space or tab after it is not, so a match ends where a run of that class ends, with its name the last run of
+# `[\w.+-]` there (and its path, if any, the `[\w.~${}()-]` run and `/` before that); the pattern is tried only from
+# there, so a long run (`+` repeated) is not read again from each of its characters.
+_OPTION_PROGRAM_RUN_RE = re.compile(r"[\w.~${}()+/-]+")
+_OPTION_PROGRAM_AFTER_RE = re.compile(r"""[ \t]+(?:-|\$|"\$)""")
+_OPTION_PROGRAM_START_RE = re.compile(r"(?<![\w.\-$])")
+
+
+def _option_programs(line: str):
+    """The matches `_OPTION_PROGRAM_RE.finditer(line)` gives, in order, each tried only where it can start."""
+    def name_char(c: str) -> bool:
+        return c.isalnum() or c in "_.+-"
+
+    def path_char(c: str) -> bool:
+        return c.isalnum() or c in "_.~${}()-"
+
+    for run in _OPTION_PROGRAM_RUN_RE.finditer(line):
+        a, r = run.span()
+        if not _OPTION_PROGRAM_AFTER_RE.match(line, r):
+            continue
+        lo = r
+        while lo > a and name_char(line[lo - 1]):
+            lo -= 1
+        if lo == r:
+            continue
+        if lo > a and line[lo - 1] == "/":
+            slash = lo - 1
+            lo = slash
+            while lo > a and slash - lo < 256 and path_char(line[lo - 1]):
+                lo -= 1
+        pos = lo
+        while pos < r:
+            start = _OPTION_PROGRAM_START_RE.search(line, pos, r)
+            if start is None or start.start() >= r:
+                break
+            m = _OPTION_PROGRAM_RE.match(line, start.start())
+            if m is None:
+                pos = start.start() + 1
+                continue
+            yield m
+            pos = m.end()
 _OPTION_TOKEN_RE = re.compile(
     r"""[ \t]+(\$\{\{[^}\n]*\}\}|"\$\{?\w+\}?"|\$\((?:[^()\n]|\([^()\n]*\))*\)|\$\{\w+\}|\$\w+|[^\s;&|]+)""")
 
@@ -7419,7 +9397,7 @@ def _blank_leading_options(line: str) -> str:
     on this machine (`--offline`, `--no-index`) is kept."""
     out = list(line)
     changed = False
-    for m in _OPTION_PROGRAM_RE.finditer(line):
+    for m in _option_programs(line):
         if m.group(1).lower() not in _OPTION_FIRST_PROGRAMS:
             continue
         variables_only = m.group(1).lower() in _OPTION_READING_PROGRAMS
@@ -7457,6 +9435,29 @@ def _blank_leading_options(line: str) -> str:
     return "".join(out) if changed else line
 
 
+# A word where a command starts (the line's start, after `;`, `&`, `|`, `(`, a backquote or `$(`) spelled with
+# quotes or backslashes inside a name: `c\url`, `cu''rl`, `'cu'rl`, `"git"`. The shell removes them before it looks
+# the program up.
+_QUOTED_COMMAND_WORD_RE = re.compile(
+    r"""(?:^|(?<=[;&|(`]))([ \t]*)((?:[\w.+-]|\\[\w.+-]|'[\w.+-]*'|"[\w.+-]*")+)(?=[ \t]|$)""")
+
+
+def _unquoted_command_word(m: re.Match) -> str:
+    """The word `m` matched as the shell reads it (quotes and backslashes removed), padded with spaces to its length;
+    the word as written when it holds none, or when the name is empty."""
+    word = m.group(2)
+    if not any(c in word for c in "\\'\""):
+        return m.group(0)
+    name = re.sub(r"""\\(.)|'([^']*)'|"([^"]*)\"""", lambda q: q.group(1) or q.group(2) or q.group(3) or "", word)
+    if not re.fullmatch(r"[A-Za-z_][\w.+-]*", name):
+        return m.group(0)
+    return m.group(1) + name + " " * (len(word) - len(name))
+
+
+# cmd's `for /f ["options"] %%v in ('command') do body` (a backquoted command with `usebackq`)
+_BATCH_FOR_F_RE = re.compile(r"""(?i)^(\s*for\s+/f(\s+"[^"]*")?\s+%%?\w\s+in\s+\(\s*)(['`])(.*?)(\3\s*\)\s+do\s+)""")
+
+
 def _normalize_programs(line: str) -> str:
     """`line` with each program written as a quoted path, or with a Windows suffix, written as its bare name; every
     other character kept and the length unchanged, so positions in the line still hold. A program named by a variable
@@ -7464,10 +9465,17 @@ def _normalize_programs(line: str) -> str:
     and PowerShell's `Start-Process git -ArgumentList 'pull'` as the command it starts, `git pull`."""
     if _START_PROCESS_RE.search(line):
         line = _start_process_view(line)
+    if _ESCAPE_STYLE.get() == "posix" and ("\\" in line or "'" in line or '"' in line):
+        line = _QUOTED_COMMAND_WORD_RE.sub(_unquoted_command_word, line)
     if " -" in line or "$" in line or "\t-" in line:
         line = _blank_leading_options(line)
     style = _ESCAPE_STYLE.get()
     if style == "batch" and re.match(r"(?i)\s*for\s", line):
+        # `for /f %%i in ('git ls-remote origin') do ...`: cmd runs the quoted command and reads its output (a
+        # backquoted one with `usebackq`); that command and the body after `do` are two commands
+        f = _BATCH_FOR_F_RE.match(line)
+        if f and (f.group(3) == "`") == ("usebackq" in (f.group(2) or "").lower()):
+            line = " " * f.end(3) + f.group(4) + " &" + " " * (f.end() - f.start(5) - 2) + line[f.end():]
         # `for %%f in (a b) do git -C %%f pull`: the body after `do` is a command
         line = re.sub(r"""(?i)^(\s*for\s+(?:/\w(?:\s+"[^"]*")?\s+)*%%?\w\s+in\s+\([^)]*\)\s+do\s+)""",
                       lambda f: " " * len(f.group(1)), line)
@@ -7476,10 +9484,26 @@ def _normalize_programs(line: str) -> str:
         line = re.sub(r"(?i)(?<=\{)(\s*param\s*\([^()]*\))", lambda f: " " * len(f.group(1)), line)
     if "${" in line:
         def default(m: re.Match) -> str:
-            before = line[:m.start(2)].rstrip()
-            if before and before[-1] not in ";&|(" and not re.search(
-                    r"(?:^|[\s;&|(])(?:sudo|env|exec|time|nohup|command|xargs|timeout\s+\S+)$", before):
-                return m.group(0)
+            # it starts a command when nothing but white space, a separator, or one of the words that run the next
+            # (`sudo`, `env`, `timeout 5`) stands before it. Read from the word before it back, never from the line's
+            # start, so a line of many defaults stays linear: each stretch is walked for one default only.
+            j = m.start(2)
+            while j > 0 and line[j - 1].isspace():
+                j -= 1
+            if j and line[j - 1] not in ";&|(":
+                a = j
+                while a > 0 and not line[a - 1].isspace():
+                    a -= 1
+                word = line[a:j]
+                k = next((k for k in _COMMAND_RUNNER_WORDS if word.endswith(k)), None)
+                if k is None or not (len(word) == len(k) or word[-len(k) - 1] in ";&|("):
+                    # `timeout 5 ${CURL:-curl}`: the word before it is timeout's duration, after `timeout`
+                    b = a
+                    while b > 0 and line[b - 1].isspace():
+                        b -= 1
+                    if not (a > b and b >= 7 and line[b - 7:b] == "timeout"
+                            and (b == 7 or line[b - 8] in ";&|(" or line[b - 8].isspace())):
+                        return m.group(0)
             return m.group(1) + " " * (len(m.group(2)) + len(m.group(3))) + m.group(4) + " " * (len(m.group(5)) + len(m.group(6)))
         line = _DEFAULT_PROGRAM_RE.sub(default, line)
     if "." not in line and '"' not in line and "'" not in line:
@@ -7514,23 +9538,52 @@ def _command_around(line: str, at: int) -> tuple[int, int]:
 
 # A Dockerfile `RUN` with nothing but its flags before a here-document: the body is the program run
 _DOCKER_RUN_ONLY_RE = re.compile(r"\s*(?:onbuild\s+)?run(?:\s+--\S+)*\s*", re.IGNORECASE)
+# a Dockerfile `RUN` and its flags (`RUN --network=none --mount=type=cache,target=/c make`)
+# a line that starts a Dockerfile instruction (`RUN`, `COPY`, `FROM`, ...; any case), after optional white space
+_DOCKER_INSTRUCTION_RE = re.compile(r"\s*(?:FROM|RUN|CMD|LABEL|MAINTAINER|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|"
+                                    r"WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL)(?:\s|$)", re.IGNORECASE)
+_DOCKER_RUN_FLAGS_RE = re.compile(r"\s*(?:onbuild\s+)?run((?:\s+--\S+)*)(?=\s|$)", re.IGNORECASE)
+# what a command run with no network cannot do: every kind that says a line reaches, or may reach, past this machine
+_REACHES_THE_NETWORK = frozenset({"script-network-command", "script-network-word", "external-url", "unresolved-call",
+                                  "network-call", "network-import", "network-target", "network-dependency",
+                                  "subprocess-net-binary", "git-remote", "html-external", "external-link"})
+
+
+def _docker_run_without_network(line: str) -> bool:
+    """A Dockerfile `RUN` whose last `--network=` flag is `--network=none`: its commands run with no network access."""
+    m = _DOCKER_RUN_FLAGS_RE.match(line)
+    nets = [w[len("--network="):] for w in m.group(1).split() if w.startswith("--network=")] if m else []
+    return bool(nets) and nets[-1] == "none"
 _PYTHON_SHEBANG_RE = re.compile(r"#!\s*(?:\S*/)?(?:env\s+(?:-\S+\s+)*)?(?:python|pypy)[\d.]*\b")
-# a pipeline's `shell:` setting, and whether it names Python (`python`, `python3 -u {0}`)
-_YAML_SHELL_RE = re.compile(r"""^\s*(?:-\s+)?shell\s*:\s*['"]?([^'"#\n]*?)['"]?\s*(?:#.*)?$""")
+# a pipeline's `shell:` setting, and whether it names Python (`python`, `python3 -u {0}`). The pipeline value
+# patterns end a value on a character that is not a space (or hold a run of spaces only where more of the value
+# follows it), so a long run of spaces inside a line is read once: time linear in the line
+_YAML_SHELL_RE = re.compile(r"""^\s*(?:-\s+)?shell\s*:\s*+['"]?((?:[^'"#\s]|[^\S\n]+(?=[^'"#\s]|['"]))*)['"]?\s*(?:#.*)?$""")
 _YAML_SHELL_IS_PYTHON_RE = re.compile(r"(?:\S*/)?(?:python|pypy)[\d.]*(?:\s+-\S+)*(?:\s+\{0\})?")
 # a `run:` key with a block (`run: |`) or a value on the same line
-_YAML_RUN_LINE_RE = re.compile(r"""^(\s*(?:-\s+)?)run\s*:\s*(?:([|>][-+0-9]*)\s*(?:#.*)?|(\S.*?))\s*$""")
+_YAML_RUN_LINE_RE = re.compile(r"""^(\s*(?:-\s+)?)run\s*:\s*(?:([|>][-+0-9]*)(?:\s*#.*)?\s*$|(\S(?:.*\S)?)\s*$)""")
 
 
 _JENKINS_DOCKER_IMAGE_RE = re.compile(r"""\bdocker\.image\(\s*['"]([^'"\s]+)['"]\s*\)\.(?:inside|pull|withRun|run)\b""")
 # A Jenkins pipeline step that runs its one-line string: `sh 'curl ...'`, `bat "..."`, `powershell(script: '...')`
-_JENKINS_STEP_RE = re.compile(r"""^(\s*)(?:sh|bat|powershell|pwsh)\s*\(?\s*(?:script\s*:\s*)?(['"])(?!\2\2)(.*?)(?<!\\)\2"""
-                              r"""\s*\)?\s*(?=$|//)""")
-# A step anywhere on a line (`steps { sh 'make' }`, `sh label: 'build', script: 'curl ...'`): its string is the command
+# (white space around an optional `(` or `)` is one run, `\s*(?:\(\s*)?`, so a long run of spaces is read once). It
+# reads lines whose comments are already spaces, so the string ends at the line's end: a `//` left on the line is
+# text in a string (`sh "cp a" + " // x"; sh 'curl ...'` is two steps)
+_JENKINS_STEP_RE = re.compile(r"""^(\s*)(?:sh|bat|powershell|pwsh)\s*(?:\(\s*)?(?:script\s*:\s*)?(['"])(?!\2\2)(.*?)"""
+                              r"""(?<!\\)\2\s*(?:\)\s*)?$""")
+# A step anywhere on a line (`steps { sh 'make' }`, `sh label: 'build', script: 'curl ...'`): its string is the command,
+# read to its closing quote as Groovy reads it, a backslash escaping the character after it (`bat 'copy a C:\\out\\'`
+# ends at its last quote)
 _JENKINS_STEP_ANY_RE = re.compile(
-    r"""(?:^|[{;(]|\s)(?:sh|bat|powershell|pwsh)\s*\(?\s*"""
+    r"""(?:^|[{;(]|\s)(?:sh|bat|powershell|pwsh)\s*(?:\(\s*)?"""
     r"""(?:(?:label|encoding|returnStdout|returnStatus)\s*:\s*(?:(['"])[^'"\n]*\1|\w+)\s*,\s*)*"""
-    r"""(?:script\s*:\s*)?(['"])(?!\2\2)(.*?)(?<!\\)\2""")
+    r"""(?:script\s*:\s*)?(['"])(?!\2\2)((?:\\.|[^\\\n])*?)\2""")
+# A step whose string is triple-quoted and closed on its line (`sh """wget ..."""`, `sh(script: '''...''')`): its
+# string is the command
+_JENKINS_STEP_TRIPLE_RE = re.compile(
+    r"""(?:^|[{;(]|\s)(?:sh|bat|powershell|pwsh)\s*(?:\(\s*)?"""
+    r"""(?:(?:label|encoding|returnStdout|returnStatus)\s*:\s*(?:(['"])[^'"\n]*\1|\w+)\s*,\s*)*"""
+    r"""(?:script\s*:\s*)?('''|\"\"\")(.*?)\2""")
 
 
 # Groovy in a Jenkinsfile that sends a request: the HTTP Request plugin's step (group 1), or an address read
@@ -7538,7 +9591,7 @@ _JENKINS_STEP_ANY_RE = re.compile(
 _JENKINS_GROOVY_NET_RE = re.compile(
     r"""(?:^|[\s{;(=])(httpRequest)\b\s*[(\s'"]"""
     # (group 2) a checkout from the job's repository: `checkout scm`, `checkout([...])`, `git url: '...'`, `git '...'`
-    r"""|(?:^|[\s{;(=])((?:checkout)\s*(?:\(|\[|scm\b)|git\s*(?:\(|\s)\s*(?:url\s*:|branch\s*:|credentialsId\s*:|['"]))"""
+    r"""|(?:^|[\s{;(=])((?:checkout)\s*(?:\(|\[|scm\b)|git(?:\s*\(|\s)\s*(?:url\s*:|branch\s*:|credentialsId\s*:|['"]))"""
     r"""|(?:\bnew\s+URL\s*\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)|\.toURL\s*\(\s*\))\s*\.\s*"""
     r"""(?:text|getText|bytes|getBytes|openConnection|openStream|newReader|withReader|newInputStream|withInputStream|eachLine)\b""")
 
@@ -7578,25 +9631,333 @@ def _flow_commands_line(line: str) -> str:
     return m.group(1) + " " + "".join(body) + " " + line[m.end(2) + 1:]
 
 
-def _jenkins_step_line(line: str) -> str:
+# the characters a Groovy value can follow directly (`x=$/../$`, `f($/../$)`, `[a:$/../$]`), and those it can follow
+# after white space (`x ==~ $/../$`, `a || $/../$`)
+_GROOVY_VALUE_AFTER = "=(,[{:"
+_GROOVY_VALUE_AFTER_SPACE = "=(,[{:?!&|;+-*%<>~^"
+# the keywords a value or a statement follows (`return /x$/`, `case /rel.*/:`, `assert /x/.matcher(v)`, `v in /a/`,
+# `yield /a/`, `throw /a/`, `else /a/.matcher(v)`, `do /a/.matcher(v) while (c)`); every other keyword takes a name, a
+# type or `(` next
+_GROOVY_VALUE_KEYWORDS = ("return", "case", "assert", "in", "yield", "throw", "else", "do")
+
+
+def _groovy_value_starts(text: str, k: int) -> bool:
+    """Whether a Groovy value can start at `k`: at the start of a line, right after `=`, `(`, `,`, `[`, `{` or `:`, or
+    after white space that follows an operator, one of those, the start of a line, or a name that starts a statement
+    (`return $/.../$`, `echo $/.../$`, a call written without parentheses). The `$/` that ends a slashy pattern
+    (`/release-.*$/`, `/^v\\d+$/`, `/main $/`) stands right after a character of the pattern, or after a word inside
+    it, so it opens no dollar-slashy string. Reads back over the white space and the one word before `k` only."""
+    j = k - 1
+    if j < 0 or text[j] == "\n" or text[j] in _GROOVY_VALUE_AFTER:
+        return True
+    if text[j] not in " \t":
+        return False
+    while j >= 0 and text[j] in " \t":
+        j -= 1
+    if j < 0 or text[j] == "\n" or text[j] in _GROOVY_VALUE_AFTER_SPACE:
+        return True
+    end = j + 1
+    while j >= 0 and (text[j].isalnum() or text[j] in "_$."):
+        j -= 1
+    if j + 1 == end:
+        return False
+    while j >= 0 and text[j] in " \t":
+        j -= 1
+    return j < 0 or text[j] in "\n{;"
+
+
+def _groovy_slashy_starts(out: list[str], k: int, slashy_end: int, in_brackets: bool) -> bool:
+    """Whether the `/` at `k` opens a slashy string, read as Groovy's lexer reads it, by the token before it: after a
+    name, a number, a string, `)`, `]`, `}` or a postfix `++` or `--` a `/` divides (`{ it / 1024 }`, `total / 2`,
+    `/a/ / 2`, `i++ / 2`); after an operator, `(`, `[`, `,`, `{`, `;`, `:`, the start of a line or a keyword that
+    takes a value or a statement (`_GROOVY_VALUE_KEYWORDS`) it opens a string (`x ==~ /a$/`, `=~/a/`, `f(/a/)`,
+    `yield /a/`). Inside `( )` or `[ ]` an end of line is white space, as it is to Groovy. A backslash before it (outside a string, where Groovy
+    has none) opens nothing. `out` is the text with the comments read so far set to spaces; `slashy_end` is one past
+    the last slashy string read. Reads back over the white space and the one word before `k` only."""
+    space = " \t\n" if in_brackets else " \t"
+    j = k - 1
+    while j >= 0 and out[j] in space:
+        j -= 1
+    if j < 0 or out[j] == "\n":
+        return True
+    c = out[j]
+    if j + 1 == slashy_end or c in ")]}'\"\\":
+        return False
+    if c in "+-":
+        return j == 0 or out[j - 1] != c
+    if c.isalnum() or c in "_$":
+        end = j + 1
+        while j >= 0 and (out[j].isalnum() or out[j] in "_$"):
+            j -= 1
+        return "".join(out[j + 1:end]) in _GROOVY_VALUE_KEYWORDS
+    return True
+
+
+def _groovy_interpolation_end(text: str, j: int, texts: list[tuple[int, int]] | None = None,
+                              closer: str | None = None) -> int:
+    """One past the `}` that closes the `${` opened just before `j` in a GString, a slashy or a dollar-slashy string,
+    read as Groovy's lexer reads it: the inside is code, with its own `'...'` and `"..."` strings (a `"..."` one has
+    its own `${ }`), and braces nest (`${a.join('/')}`, `${p ?: "https://x"}`, `${m.collect { it }}`). Read on its
+    line only: one not closed there ends at the end of its line. With `texts`, where the text of each string read
+    inside stands is added to it (`'run checkout scm'` in `${p ?: 'run checkout scm'}` is text, not code); the text
+    of one that does not close on the line is left as it is. With `closer`, the delimiter that ends the string the
+    `${` stands in when that string goes on over lines (`\"\"\"`, `/$`), the `${ }` goes on over lines as Groovy reads
+    it (`def v = \"\"\"${`, then `new URL(u).text`, then `}\"\"\"`), a `"..."` string inside it ending with its line,
+    and it ends early only where `closer` stands in its code. One pass, with a stack, over the characters it reads."""
+    n = len(text)
+    stack: list[int | str] = [0]    # for each level: the braces open in its code, or '"' for a string inside it
+    seg: list[int] = []             # for each '"' level: where the text being read in it started
+    while j < n:
+        c = text[j]
+        if c == "\n":
+            if closer is None:
+                break
+            if stack[-1] == '"':
+                # a one-line string inside the `${ }` left open ends with its line
+                stack.pop()
+                if texts is not None:
+                    texts.append((seg[-1], j))
+                seg.pop()
+            j += 1
+            continue
+        if closer is not None and len(stack) == 1 and text.startswith(closer, j):
+            break
+        if c == "\\" and stack[-1] == '"':
+            j += 1 if text[j + 1:j + 2] in ("", "\n") else 2       # an escape, never past the end of the line
+            continue
+        if stack[-1] == '"':
+            if c == '"':
+                stack.pop()
+                if texts is not None:
+                    texts.append((seg[-1], j))
+                seg.pop()
+                j += 1
+            elif text.startswith("${", j):
+                if texts is not None:
+                    texts.append((seg[-1], j))
+                stack.append(0)
+                j += 2
+            else:
+                j += 1
+            continue
+        if c == "'":
+            j += 1
+            start = j
+            while j < n and text[j] not in "'\n":
+                j += 2 if text[j] == "\\" and text[j + 1:j + 2] not in ("", "\n") else 1
+            if j < n and text[j] == "'":
+                if texts is not None:
+                    texts.append((start, j))
+                j += 1
+            continue
+        if c == '"':
+            stack.append('"')
+            seg.append(j + 1)
+        elif c == "{":
+            stack[-1] += 1
+        elif c == "}":
+            if stack[-1] == 0:
+                stack.pop()
+                if not stack:
+                    return j + 1
+                seg[-1] = j + 1         # back in the string that holds this `${ }`
+            else:
+                stack[-1] -= 1
+        j += 1
+    return j
+
+
+def _gstring_end(text: str, j: int) -> int:
+    """The offset of the `"` that closes the one-line GString whose text starts at `j`, each `${ ... }` in it read
+    whole (`_groovy_interpolation_end`), so a quote inside one ends nothing (`"cd ${d ?: "/tmp"} && wget ..."`);
+    -1 when it is not closed on its line."""
+    n = len(text)
+    while j < n and text[j] != "\n":
+        c = text[j]
+        if c == "\\":
+            j += 1 if text[j + 1:j + 2] in ("", "\n") else 2
+        elif c == '"':
+            return j
+        elif text.startswith("${", j):
+            j = _groovy_interpolation_end(text, j + 2)
+        else:
+            j += 1
+    return -1
+
+
+def _blank_groovy_comments(lines: list[str], strings: bool = False) -> list[str]:
+    """A Jenkinsfile's lines with Groovy's comments set to spaces (`// ...` to the end of its line, `/* ... */` across
+    lines), the number of lines and each line's length kept. A `//` or `/*` inside a string (`'...'`, `"..."`, `'''`,
+    `\"\"\"`, a dollar-slashy `$/ ... /$` opened where a value can start, a slashy `/.../` opened where Groovy opens
+    one and closed on its line) is text: `sh 'curl https://host/x'` keeps its address. A `${ ... }` inside a `"`
+    string, a slashy or a dollar-slashy one is code read whole, with its own strings. With `strings`, the text of each
+    string is set to spaces too, a string inside a `${ ... }` included (the quotes and the code of a `${ ... }` kept),
+    so what is left is the code. One pass over the text."""
+    text = "\n".join(lines)
+    if "/" not in text and not strings:
+        return lines
+    texts: list[tuple[int, int]] = []   # with `strings`: where the text of each string read stands
+    seg = 0                             # where the text of the string being read started
+    out, k, n, quote = list(text), 0, len(text), None
+    slashy_end, brackets = -1, []       # one past the last slashy string read; the brackets open around `k`
+    slashy_open_to = -1                 # where the last slashy string not closed on its line stopped being read
+    while k < n:
+        c = text[k]
+        if quote == "/$":
+            # a dollar-slashy string (`$/ ... /$`, across lines): `$$` and `$/` are its escapes, a backslash is text;
+            # a `${ ... }` in it is code with its own strings, read over lines to its `}`, so a `/$` inside one ends
+            # nothing (`$/${m['/$']}/$`)
+            if text.startswith(("$$", "$/"), k):
+                k += 2
+            elif text.startswith("/$", k):
+                texts.append((seg, k))
+                k += 2
+                quote = None
+            elif text.startswith("${", k):
+                texts.append((seg, k))
+                k = seg = _groovy_interpolation_end(text, k + 2, texts, "/$")
+            else:
+                k += 1
+            continue
+        if quote:
+            if c == "\\":
+                k += 2
+                continue
+            if quote[0] == '"' and text.startswith("${", k):
+                # a GString's `${ ... }` is code with its own strings (`"${p ?: "https://x"}/y"` is one string); in a
+                # `"""` string it goes on over lines to its `}`
+                texts.append((seg, k))
+                k = seg = _groovy_interpolation_end(text, k + 2, texts, '"""' if quote == '"""' else None)
+                continue
+            if text.startswith(quote, k):
+                texts.append((seg, k))
+                k += len(quote)
+                quote = None
+                continue
+            if c == "\n" and len(quote) == 1:
+                texts.append((seg, k))
+                quote = None            # a one-line string left open ends with its line
+            k += 1
+            continue
+        if c in "'\"":
+            quote = c * 3 if text.startswith(c * 3, k) else c
+            k = seg = k + len(quote)
+            continue
+        if text.startswith("$/", k) and _groovy_value_starts(text, k):
+            quote = "/$"
+            k = seg = k + 2
+            continue
+        if c == "/" and k > slashy_open_to and text[k + 1:k + 2] not in ("/", "*") and _groovy_slashy_starts(
+                out, k, slashy_end, bool(brackets) and brackets[-1] in "(["):
+            # a slashy string (`/release-.*$/`, `~/a$/`, `return /x$/`) where Groovy starts one, closed on its line (a
+            # backslash escapes the next character, an end of line too): text, so a `/*`, a quote or a `$/` inside it
+            # opens nothing; a `/` that divides (`{ it / 1024 }; sh '...'`) leaves the line as it is. A `${ ... }`
+            # inside it is code, read whole, so a `/` there ends nothing (`/${a.join('/')}-.*/`). One not closed on
+            # its line is not read as one, and no `/` after it on that line opens one, so each line is read for this
+            # once.
+            j = seg = k + 1
+            parts = []
+            while j < n and text[j] not in "/\n":
+                if text.startswith("${", j):
+                    parts.append((seg, j))
+                    j = seg = _groovy_interpolation_end(text, j + 2, parts)
+                    continue
+                j += 2 if text[j] == "\\" else 1
+            if j < n and text[j] == "/":
+                texts += parts + [(seg, j)]
+                k = slashy_end = j + 1
+                continue
+            slashy_open_to = j
+        if c in "([{":
+            brackets.append(c)
+        elif c in ")]}" and brackets:
+            brackets.pop()
+        if text.startswith("//", k):
+            end = text.find("\n", k)
+            end = n if end < 0 else end
+            out[k:end] = " " * (end - k)
+            k = end
+            continue
+        if text.startswith("/*", k):
+            end = text.find("*/", k + 2)
+            end = n if end < 0 else end + 2
+            out[k:end] = [ch if ch == "\n" else " " for ch in text[k:end]]
+            k = end
+            continue
+        k += 1
+    if quote:
+        texts.append((seg, n))
+    if strings:
+        for a, b in texts:
+            out[a:b] = [ch if ch == "\n" else " " for ch in text[a:b]]
+    return "".join(out).split("\n")
+
+
+def _jenkins_groovy_net(line: str) -> re.Match[str] | None:
+    """The Groovy call on a Jenkinsfile line that reaches the network (`_JENKINS_GROOVY_NET_RE`), or None when there is
+    none, the line starts a comment, or the call stands inside a string the line quotes (`echo "use httpRequest"`)."""
+    if line.lstrip().startswith(("//", "*", "/*")):
+        return None
+    g = _JENKINS_GROOVY_NET_RE.search(line)
+    before = line[:g.start()] if g else ""
+    if g and (before.count('"') - before.count('\\"')) % 2 == 0 and before.count("'") % 2 == 0:
+        return g
+    return None
+
+
+def _jenkins_steps(line: str) -> tuple[str, list[tuple[int, int]]]:
     """A Jenkinsfile line as the commands its steps run: the line's indentation and each step's string, joined as one
-    command line (`sh 'a'; sh 'b'` runs both). A line with no step is left as it is."""
+    command line (`sh 'a'; sh 'b'` runs both); and where on the line the steps read stand (each from the character
+    before the step's name to its closing quote), so the Groovy beside them can be read too. A line with no step is
+    left as it is, with no steps."""
     m = _JENKINS_STEP_RE.match(line)
     if m:
-        return m.group(1) + m.group(3)
-    steps = [s.group(3) for s in _JENKINS_STEP_ANY_RE.finditer(line)]
-    if not steps:
-        return line
-    return line[:len(line) - len(line.lstrip())] + "; ".join(steps)
+        # a line that starts with a step and ends with its quote is read as that one step's string, the Groovy on the
+        # line kept: two steps there (`sh 'a'; sh 'b'`) are read as the one string `a'; sh 'b`
+        return m.group(1) + m.group(3), [(0, len(line))]
+    # each step anywhere on the line, in the order written: a one-line triple-quoted one (`sh """wget ..."""`) and a
+    # one-quoted one, whose `"..."` string goes on past a quote inside a `${ ... }` (`sh "cd ${d ?: "/tmp"} && ..."`);
+    # a step written inside another's string is that string's text
+    found: list[tuple[int, int, str]] = [(s.start(), s.end(), s.group(3)) for s in _JENKINS_STEP_TRIPLE_RE.finditer(line)]
+    triple = [(start, end) for start, end, _ in found]
+    pos, gstring_open, t = 0, False, 0  # after one GString not closed on its line, the pattern's reading is kept
+    while True:
+        s = _JENKINS_STEP_ANY_RE.search(line, pos)
+        if not s:
+            break
+        start, end, command = s.start(), s.end(), s.group(3)
+        while t < len(triple) and triple[t][1] <= start:
+            t += 1
+        if t < len(triple) and triple[t][0] <= start:
+            # a step name and a quote inside a one-line triple-quoted step's string (`sh """echo sh 'a"""`) are that
+            # string's text: the search goes on after it
+            pos = triple[t][1]
+            continue
+        if s.group(2) == '"' and "${" in command and not gstring_open:
+            close = _gstring_end(line, s.start(3))
+            gstring_open = close < 0
+            if close >= 0:
+                end, command = close + 1, line[s.start(3):close]
+        found.append((start, end, command))
+        pos = end
+    if not found:
+        return line, []
+    steps, spans, last = [], [], 0
+    for start, end, command in sorted(found):
+        if start >= last:
+            steps.append(command)
+            spans.append((start, end))
+            last = end
+    return line[:len(line) - len(line.lstrip())] + "; ".join(steps), spans
 
 
 # A command key whose value is folded (`run: >-` then its lines) or a plain scalar continued on the next lines
 # (`run: pip` then `install requests`): YAML joins the lines with spaces into one command
 _YAML_FOLDED_KEY_RE = re.compile(r"""^(\s*(?:-\s+)?)([\w.-]+)\s*:\s*>[-+0-9]*\s*(?:#.*)?$""")
-_YAML_PLAIN_KEY_RE = re.compile(r"""^(\s*(?:-\s+)?)([\w.-]+)\s*:\s*([^\s|>'"#&*!%@`{\[][^#]*?)\s*$""")
+_YAML_PLAIN_KEY_RE = re.compile(r"""^(\s*(?:-\s+)?)([\w.-]+)\s*:\s*([^\s|>'"#&*!%@`{\[](?:[^#]*[^#\s])?)\s*$""")
 # a list item of a command list (`script:` then `- >` and its lines, or `- python -m pip` continued below)
 _YAML_FOLDED_ITEM_RE = re.compile(r"""^(\s*)-\s+>[-+0-9]*\s*(?:#.*)?$""")
-_YAML_PLAIN_ITEM_RE = re.compile(r"""^(\s*)-\s+(?![\w.-]+\s*:(?:\s|$))([^\s|>'"#&*!%@`{\[-][^#]*?)\s*$""")
+_YAML_PLAIN_ITEM_RE = re.compile(r"""^(\s*)-\s+(?![\w.-]+\s*:(?:\s|$))([^\s|>'"#&*!%@`{\[-](?:[^#]*[^#\s])?)\s*$""")
 _YAML_KEY_LINE_RE = re.compile(r"""^(\s*)(?:-\s+)?([\w.-]+)\s*:\s*(?:#.*)?$""")
 # a command key whose quoted value is not closed on its line (`run: "pip`)
 _YAML_QUOTED_OPEN_RE = re.compile(r"""^(\s*(?:-\s+)?)([\w.-]+)\s*:\s*(["'])([^"'\n]*)$""")
@@ -7737,17 +10098,34 @@ def _cloudbuild_images(lines: list[str]) -> dict[int, str]:
         if m and "$" not in m.group(1):
             out[n] = m.group(1)
     return out
-# `image: python:3.12`, `- image: cimg/base`, `container: node:20`, `uses: docker://alpine:3.19`
-_CI_IMAGE_RE = re.compile(r"""^\s*(?:-\s+)?(?:image|container)\s*:\s*(?![|>]\s*$)(\S.*?)\s*(?:\s#.*)?$""")
 # keys under which `image:` is a value handed on (an action's input, a matrix entry naming a runner), not a container
 _CI_NOT_A_CONTAINER_KEYS = {"with", "env", "variables", "inputs", "outputs", "args", "parameters", "matrix", "strategy",
                             "include", "exclude", "vars", "secrets"}
 
 
+# A YAML node's properties after a key's colon: an anchor (`&w`), a tag (`!!map`, `!custom`, `!<tag:...>`), or both
+# in either order. A key that carries them and nothing else is read as the same key with nothing after its colon.
+# An anchor or a tag ends at white space: a `#` straight after it is part of it (`!!map#x`), as `_ci_image_value`
+# reads it, and a comment starts after white space. Each part takes all it can and gives none back (possessive), so a
+# line is read once.
+_YAML_NODE_PROPERTIES = r"(?:&\S++\s*+(?:!\S*+\s*+)?|!\S*+\s*+(?:&\S++\s*+)?)"
+# `image: python:3.12`, `- image: cimg/base`, `container: node:20`, `uses: docker://alpine:3.19`, the key quoted or
+# not (`'image':`); the image ends before a run of spaces that a comment (`#`) or the end of the line follows, a
+# `#` straight after the colon's white space starts a comment, not an image, and a block scalar's indicator (`|`,
+# `>-`, `>2`, a tag or an anchor before it or not) is no image: its value is on the next line
+_CI_BLOCK_HEADER = r"""[|>][-+1-9]{0,2}(?:\s+#.*)?\s*$"""
+_CI_IMAGE_RE = re.compile(r"""^\s*(?:-\s+)?(?:image|container|'(?:image|container)'|"(?:image|container)")\s*:\s*"""
+                          r"""(?!""" + _YAML_NODE_PROPERTIES + "?" + _CI_BLOCK_HEADER
+                          + r""")(?!#)(\S(?:\S|[^\S\n]+[^\s#])*)\s*(?:\s#.*)?$""")
+
+
 def _ci_image_value(value: str) -> str:
     """An image as written after `image:`, without quotes or a YAML anchor (`&py cimg/python:3.12`); "" for a YAML alias
-    (`*py`, reported where the anchor is written), a mapping in braces, or nothing."""
+    (`*py`, reported where the anchor is written), a mapping in braces, an anchor or a tag alone (`image: &i !!map`, its
+    `name:` on the lines below), or nothing."""
     value = value.strip()
+    if re.fullmatch(_YAML_NODE_PROPERTIES, value):
+        return ""
     value = re.sub(r"^&\S+\s*", "", value)
     if not value or value[0] in "*{[" or value.startswith("<<:"):
         return ""
@@ -7756,48 +10134,144 @@ def _ci_image_value(value: str) -> str:
     if value[0] in "'\"" and value[-1:] == value[0]:
         value = value[1:-1].strip()
     return value
-_CI_DOCKER_USES_RE = re.compile(r"""^\s*(?:-\s+)?uses\s*:\s*['"]?docker://([^\s'"#]+)""")
+_CI_DOCKER_USES_RE = re.compile(r"""^\s*(?:-\s+)?(?:uses|'uses'|"uses")\s*:\s*['"]?docker://([^\s'"#]+)""")
 # under `image:` or a services list with no value on the key's line: `name: postgres:16`
-_CI_NAME_RE = re.compile(r"""^\s*(?:-\s+)?name\s*:\s*['"]?([^\s'"#]+)""")
-# a GitLab services list entry written as a string: `- postgres:16`
-_CI_LIST_ITEM_RE = re.compile(r"""^\s*-\s+['"]?([\w.-]+(?:/[\w.-]+)*(?::[\w.-]+)?(?:@sha256:[0-9a-f]+)?)['"]?\s*(?:#.*)?$""")
+_CI_NAME_RE = re.compile(r"""^\s*(?:-\s+)?(?:name|'name'|"name")\s*:\s*['"]?([^\s'"#]+)""")
+# a line that is no value but a list item, an explicit key (`? key`) or a mapping key, after an anchor or a tag or
+# not: a quoted key (`'it''s':`, `"a\"b":`), or a plain one, whose text ends at a colon a space or the line's end
+# follows and holds no `#` after white space (`my image:`, `a [0]:`, `<< :`). The anchors and tags before it are
+# taken whole and none is given back (possessive), so a value that starts with them and then a flow mapping
+# (`!!map {name: alpine:3.19}`) is no key, and a line is read once.
+_CI_NEXT_LINE_KEY_RE = re.compile(r"""\s*(?:[-?](?:\s|$)|(?:[!&]\S*+\s++)*+(?:(?:'(?:[^']|'')*+'|"(?:[^"\\]|\\.)*+")"""
+                                  r"""[^#]*?|[^\s#'"{\[](?:\S|\s++(?!#))*?):(?:\s|$))""")
+# a GitLab services list entry written as a string: `- postgres:16`, `- localhost:5000/pg:16`, `- $CI_REGISTRY/pg`,
+# `- ${REG}/redis`, `- postgres:$PG_VERSION`; a port only before a `/`, a brace only as a variable's `${NAME}`
+_CI_LIST_PART = r"""(?:[\w.-]|\$(?:\{\w+\})?)+"""
+_CI_LIST_ITEM = (r"""['"]?(""" + _CI_LIST_PART + r"""(?::\d+(?=/))?(?:/""" + _CI_LIST_PART
+                 + r""")*(?::""" + _CI_LIST_PART + r""")?(?:@sha256:[0-9a-f]+)?)['"]?""")
+_CI_LIST_ITEM_RE = re.compile(r"""^\s*-\s+""" + _CI_LIST_ITEM + r"""\s*(?:#.*)?$""")
+# the same entry as an item of a flow list (`services: [postgres:16, redis:7]`)
+_CI_FLOW_ITEM_RE = re.compile(_CI_LIST_ITEM)
+# `services:` with a flow list on its line, an anchor or a tag before it or not (`services: !!seq [postgres:16]`)
+_CI_SERVICES_FLOW_RE = re.compile(r"""^\s*(?:-\s+)?(?:services|'services'|"services")\s*:\s*"""
+                                  + _YAML_NODE_PROPERTIES + r"""?(\[.*\])\s*(?:\s#.*)?$""")
+# a key of a flow mapping that names the image (`{name: alpine:3.19, entrypoint: ['']}`, `{image: node:20}`)
+_CI_FLOW_NAME_RE = re.compile(r"""(?:(?:name|image)\s*:\s+|(?:'(?:name|image)'|"(?:name|image)")\s*:\s*)(\S.*)""")
 
 
-def _ci_pulled_images(lines: list[str]) -> dict[int, str]:
+def _ci_flow_image(value: str) -> str:
+    """The image a flow mapping names by its `image:`, or else its `name:` (`{name: alpine:3.19, entrypoint: ['']}`,
+    `!!map {name: alpine:3.19}`, a service's `{name: db, image: mysql:8}`), as `_ci_image_value` reads it; "" when
+    the value is no flow mapping on one line or names none."""
+    value = re.sub("^" + _YAML_NODE_PROPERTIES, "", value.strip())
+    if value[:1] + value[-1:] != "{}":
+        return ""
+    named = ""
+    for item in _yaml_flow_items(value[1:-1]):
+        kv = _CI_FLOW_NAME_RE.fullmatch(item)
+        if kv and "image" in item[:kv.start(1)]:
+            return _ci_image_value(kv.group(1))
+        if kv and not named:
+            named = _ci_image_value(kv.group(1))
+    return named
+
+
+def _ci_flow_services(value: str) -> list[str]:
+    """The images of a flow list of services (`[postgres:16, {name: redis:7, alias: cache}]`), each read as the same
+    entry in a block list is: a string with a `:` or a `/`, or a flow mapping's `name:`."""
+    out = []
+    for item in _yaml_flow_items(value[1:-1]):
+        string = _CI_FLOW_ITEM_RE.fullmatch(item)
+        image = (string.group(1) if string and (":" in string.group(1) or "/" in string.group(1))
+                 else _ci_flow_image(item))
+        if image:
+            out.append(image)
+    return out
+
+
+def _ci_pulled_images(lines: list[str], gitlab: bool = False) -> dict[int, str]:
     """{line index: image} for each container image a CI pipeline's jobs run in or beside: `image:`, `container:`,
-    `uses: docker://`, and GitLab's `services:` entries."""
+    `uses: docker://`, and GitLab's `services:` entries. A key may be quoted (`'image':`); a value may be a flow
+    mapping on the key's line (`image: {name: alpine:3.19}`), a flow list of services (`services: [postgres:16]`), or
+    the image alone on the line after `image:` or `container:`. `gitlab`: the lines are a GitLab pipeline's, whose
+    top-level keys other than its keywords are jobs."""
     out: dict[int, str] = {}
     parent: list[tuple[int, str]] = []          # (indent, key) of the keys above the current line
     # Azure Pipelines names a container resource in a list (`resources: containers: - container: py`, with its
     # `image:` beside it) and a job refers to it by that name (`container: py`): neither is an image
-    aliases = {m.group(1) for m in (re.match(r"\s*-\s+container\s*:\s*['\"]?([\w.-]+)['\"]?\s*(?:#.*)?$", ln)
+    container = r"""(?:container|'container'|"container")"""
+    aliases = {m.group(1) for m in (re.match(r"\s*-\s+" + container + r"\s*:\s*['\"]?([\w.-]+)['\"]?\s*(?:#.*)?$", ln)
                                     for ln in lines) if m}
+    # the same name alone on the line after `- container:` (blank and comment lines between), more indented than the dash
+    above = -1                                  # the indent of a `- container:` line with no value, until its value
+    for ln in lines:
+        if not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        if above >= 0 and _yaml_indent(ln) > above:
+            aliases.add(_ci_image_value(_yaml_uncomment(ln)))
+        above = _yaml_indent(ln) if re.match(r"\s*-\s+" + container + r"\s*:\s*(?:#.*)?$", ln) else -1
+    key_n = last_n = -1                         # the last key line, and the last line read
     for n, line in enumerate(lines):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
-        ref = re.match(r"\s*(-\s+)?container\s*:\s*['\"]?([\w.-]+)['\"]?\s*(?:#.*)?$", line)
+        ref = re.match(r"\s*(-\s+)?" + container + r"\s*:\s*['\"]?([\w.-]+)['\"]?\s*(?:#.*)?$", line)
         if ref and (ref.group(1) or ref.group(2) in aliases):
             continue
         indent = _yaml_indent(line)
         while parent and parent[-1][0] >= indent and not (parent[-1][0] == indent and line.lstrip().startswith("-")
                                                           and parent[-1][1] == "services"):
             parent.pop()
-        key = re.match(r"\s*(?:-\s+)?([\w.-]+)\s*:\s*(?:#.*)?$", line)
+        # a key whose value is on the lines below it, an anchor or a tag on it or not, quoted or not (`with:`,
+        # `with: &w`, `image: !!map`, `'image':`)
+        key = re.match(r"""\s*(?:-\s+)?(['"]?)([\w.-]+)\1\s*:\s*""" + _YAML_NODE_PROPERTIES + r"?(?:#.*)?$", line) \
+            or re.match(r"""\s*(?:-\s+)?(['"]?)(image|container)\1\s*:\s*""" + _YAML_NODE_PROPERTIES + "?"
+                        + _CI_BLOCK_HEADER, line)  # `image: >-`: the image on the next line
+        # a key that hands its value on (`with:`, `variables:`, `matrix:`): what is under it is a value, except that
+        # at the top of a GitLab file a key other than `variables:` or `include:` is a job (`env:`, `matrix:`), and
+        # the `name:` and services entries below it are its own
+        entries_handed_on = any(k in _CI_NOT_A_CONTAINER_KEYS
+                                and (at > 0 or not gitlab or k in ("variables", "include")) for at, k in parent)
         m = _CI_IMAGE_RE.match(line) or _CI_DOCKER_USES_RE.match(line)
-        if any(k in _CI_NOT_A_CONTAINER_KEYS for _, k in parent):
+        if entries_handed_on:
             m = None            # an action's input, a variable or a matrix entry named `image`: a value handed on
+            # (a top-level GitLab job named like such a key, `env:`, keeps its own `image:` line)
+        flow = None if m or entries_handed_on or "services" not in line else _CI_SERVICES_FLOW_RE.match(
+            _yaml_uncomment(line))
         if m:
-            image = _ci_image_value(m.group(1))
+            image = _ci_flow_image(_yaml_uncomment(line[m.start(1):])) or _ci_image_value(m.group(1))
             if image:
                 out[n] = image
+        elif flow:
+            images = _ci_flow_services(flow.group(1))
+            if images:
+                out[n] = ", ".join(images)
+        elif entries_handed_on:
+            pass                # a value handed on: neither a `name:` below it nor a services entry is an image
         elif parent and parent[-1][1] in ("image", "container") and _CI_NAME_RE.match(line):
             out[n] = _ci_image_value(_CI_NAME_RE.match(line).group(1)) or _CI_NAME_RE.match(line).group(1)
+        elif (parent and parent[-1][1] in ("image", "container") and indent > parent[-1][0] and last_n == key_n
+              and not _CI_NEXT_LINE_KEY_RE.match(line)):
+            value = _yaml_uncomment(line)       # `image:` then the image alone on the next line
+            image = _ci_flow_image(value) or _ci_image_value(value)
+            if image and parent[-1][1] == "container" and image in aliases:
+                image = ""      # an Azure container resource's name (`- container:`), or a job's reference to one
+            if image:
+                out[n] = image
         elif parent and parent[-1][1] == "services" and not key:
             item = _CI_NAME_RE.match(line) or _CI_LIST_ITEM_RE.match(line)
             if item and (":" in item.group(1) or "/" in item.group(1) or _CI_NAME_RE.match(line)):
                 out[n] = item.group(1)
+            else:
+                # an entry or a named service written as a flow mapping (`- {name: postgres:16, alias: db}`,
+                # `db: {image: postgres:16}`)
+                entry = re.match(r"""\s*(?:-\s+|(['"]?)[\w.-]+\1\s*:\s+)(\{.*)""", line)
+                image = _ci_flow_image(_yaml_uncomment(entry.group(2))) if entry else ""
+                if image:
+                    out[n] = image
         if key:
-            parent.append((indent, key.group(1)))
+            parent.append((indent, key.group(2)))
+            key_n = n
+        last_n = n
     return out
 
 
@@ -7832,6 +10306,336 @@ def _compose_pulled_images(lines: list[str]) -> dict[int, str]:
         if (parent[n], ind) not in builds:
             out[n] = image
     return dict(sorted(out.items()))
+
+
+# a block scalar's opening line (`run: |`, `script: >-`, a list item `- |`): the lines it holds are text of the value
+_YAML_ANY_BLOCK_OPENER_RE = re.compile(r"""^(\s*(?:-\s+)?)((?:[\w.-]+|'[^'\n]*'|"[^"\n]*")\s*:\s*)?[|>][-+0-9]*\s*(?:#.*)?$""")
+
+
+def _yaml_block_scalar_lines(lines: list[str]) -> set[int]:
+    """Line indices held by a YAML block scalar (the lines of a `run: |` or a `- >-` value), whatever its key."""
+    held: set[int] = set()
+    n = 0
+    while n < len(lines):
+        m = _YAML_ANY_BLOCK_OPENER_RE.match(lines[n])
+        if not m:
+            n += 1
+            continue
+        # the value is indented past its key (past the `- ` of a list item that is the value itself)
+        indent = len(m.group(1)) if m.group(2) else _yaml_indent(lines[n])
+        k = n + 1
+        while k < len(lines) and (not lines[k].strip() or _yaml_indent(lines[k]) > indent):
+            held.add(k)
+            k += 1
+        n = k
+    return held
+
+
+def _yaml_uncomment(value: str) -> str:
+    """A YAML value with a trailing ` # comment` (outside quotes) removed, stripped."""
+    quote = None
+    for k, c in enumerate(value):
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"" and (k == 0 or value[k - 1] in " \t[{,:"):
+            quote = c
+        elif c == "#" and (k == 0 or value[k - 1] in " \t"):
+            return value[:k].strip()
+    return value.strip()
+
+
+def _yaml_scalar(value: str) -> str:
+    """A YAML scalar as written, without its quotes."""
+    value = value.strip()
+    if len(value) > 1 and value[0] in "'\"" and value[-1] == value[0]:
+        return value[1:-1].strip()
+    return value
+
+
+def _yaml_flow_items(text: str) -> list[str]:
+    """The items of a flow sequence or mapping's inside (`a, 'b, c', {x: 1}`), split at its top-level commas."""
+    items, cur, depth, quote = [], [], 0, None
+    for c in text:
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c in "[{":
+            depth += 1
+        elif c in "]}":
+            depth -= 1
+        elif c == "," and depth == 0:
+            items.append("".join(cur).strip())
+            cur = []
+            continue
+        cur.append(c)
+    items.append("".join(cur).strip())
+    return [s for s in items if s]
+
+
+def _yaml_scalars(value: str) -> list[str]:
+    """A YAML value that is a scalar or a flow sequence of scalars, as the scalars written."""
+    value = value.strip()
+    if value[:1] + value[-1:] == "[]":
+        return [_yaml_scalar(s) for s in _yaml_flow_items(value[1:-1])]
+    return [_yaml_scalar(value)] if value else []
+
+
+# GitHub Actions: a workflow (`.github/workflows/`) and an action's own definition (`action.yml`, whose composite steps
+# use other actions)
+_GITHUB_WORKFLOW_FILE_RE = re.compile(r"(?:^|/)(?:\.github/workflows/[^/]+|action\.ya?ml)$", re.IGNORECASE)
+# a step's `uses: actions/checkout@v4` or `uses: owner/repo/path@ref`, a job's `uses: owner/repo/.github/workflows/
+# x.yml@ref` (a reusable workflow); not `uses: ./path` (in this repository) and not `uses: docker://` (an image). The
+# key may be quoted (`"uses":`); the value may stand alone on the next line (`_GITHUB_USES_VALUE_RE`)
+_GITHUB_REF = r"""[A-Za-z0-9][\w.-]*/[\w.-]+(?:/[^\s'"@#]*)?@[^\s'"#]+"""
+_GITHUB_USES_RE = re.compile(
+    r"""^\s*(?:-\s+)?(?:uses|'uses'|"uses")\s*:\s*(['"]?)(""" + _GITHUB_REF + r""")\1\s*(?:#.*)?$""")
+_GITHUB_USES_VALUE_RE = re.compile(r"""^\s*(['"]?)(""" + _GITHUB_REF + r""")\1\s*(?:#.*)?$""")
+
+
+def _github_fetched_actions(lines: list[str], held: set[int]) -> dict[int, str]:
+    """{line index: what it fetches} for each action and reusable workflow a GitHub Actions file uses from another
+    repository, written as a step's or a job's `uses:` key on its own line (not inside a block scalar, an action's
+    input or a matrix)."""
+    out: dict[int, str] = {}
+    # (indent, column of the key, key) of the keys above the current line; for `- with:` the indent is the dash's
+    parent: list[tuple[int, int, str]] = []
+    handed_on = 0                               # how many of them hand their values on (`with:`, `matrix:`, ...)
+    uses_key_col = None                         # the column of a `uses:` key with no value on the line before
+    for n, line in enumerate(lines):
+        if n in held or not line.strip() or line.lstrip().startswith("#"):
+            continue
+        indent = _yaml_indent(line)
+        value_col, uses_key_col = uses_key_col, None
+        # a key written after a dash (`- with:`) holds only the lines indented past the key itself, so the step's next
+        # key at that column (`uses:`) is beside it, not under it; a list item is compared with the dash's column
+        at = 0 if re.match(r"\s*-(?:\s|$)", line) else 1
+        while parent and parent[-1][at] >= indent:
+            handed_on -= parent.pop()[2] in _CI_NOT_A_CONTAINER_KEYS
+        m = _GITHUB_USES_RE.match(line) if "uses" in line else None
+        if m is None and value_col is not None and indent > value_col:
+            m = _GITHUB_USES_VALUE_RE.match(line)  # `uses:` then the reference alone on the next line, indented
+        if m and not handed_on:
+            ref = m.group(2)[:200]
+            out[n] = (f"uses: {ref}: a reusable workflow, fetched from its repository and run when the workflow runs"
+                      if "/.github/workflows/" in ref.split("@", 1)[0] else
+                      f"uses: {ref}: the action is fetched from its repository and run when the job runs")
+        # a key whose value is on the lines below it, an anchor or a tag on it or not (`with:`, `with: &w`,
+        # `with: !!map`); a `uses:` value with an anchor or a tag is not read
+        key = re.match(r"""\s*(?:-\s+)?(['"]?)([\w.-]+)\1\s*:\s*(""" + _YAML_NODE_PROPERTIES + r""")?(?:#.*)?$""", line)
+        if key:
+            parent.append((indent, key.start(1), key.group(2)))
+            handed_on += key.group(2) in _CI_NOT_A_CONTAINER_KEYS
+            if key.group(2) == "uses" and not key.group(3):
+                uses_key_col = key.start(1)
+    return out
+
+
+# GitLab CI: `.gitlab-ci.yml` (or `*.gitlab-ci.yml`) and the files under `.gitlab/ci/`; and the files those include by
+# path (`_GITLAB_INCLUDED`)
+_GITLAB_FILE_RE = re.compile(r"(?:^|/)(?:[^/]*\.gitlab-ci\.ya?ml|\.gitlab/ci/[^/]+\.ya?ml)$", re.IGNORECASE)
+_GITLAB_INCLUDE_RE = re.compile(r"""^(\s*)(?:include|'include'|"include")\s*:(?:\s+((?:\S(?:.*\S)?)?))?\s*$""")
+_GITLAB_INCLUDE_KEY_RE = re.compile(r"""^\s*(['"]?)([\w-]+)\1\s*:(?:\s+((?:\S(?:.*\S)?)?))?\s*$""")
+
+
+def _gitlab_include_item(text: str, n: int) -> dict:
+    """One entry of a GitLab `include:` as written at line index `n`: a flow map (`{project: g/p, file: x.yml}`), the
+    first `key: value` of a mapping, or a string (a path or an address). {key: (value, line)}; `_string` for a string."""
+    text = _yaml_uncomment(text)
+    if text[:1] + text[-1:] == "{}":
+        entry: dict = {}
+        for item in _yaml_flow_items(text[1:-1]):
+            kv = _GITLAB_INCLUDE_KEY_RE.match(item)
+            if kv:
+                entry[kv.group(2)] = (kv.group(3) or "", n)
+        return entry
+    kv = _GITLAB_INCLUDE_KEY_RE.match(text)
+    if kv:
+        return {kv.group(2): (kv.group(3) or "", n)}
+    return {"_string": (text, n)} if text else {}
+
+
+def _gitlab_include_said(entry: dict) -> tuple[int, str, bool] | None:
+    """(line index, what it fetches, whether the entry is an address) for an `include:` entry that names a file outside
+    the repository; None for `local:`, a path of the repository, or an artifact of this pipeline."""
+    def value(key: str) -> str:
+        return _yaml_scalar(entry[key][0])[:200] if key in entry else ""
+    if value("project"):
+        what = f"include: project {value('project')}"
+        if value("ref"):
+            what += f", ref {value('ref')}"
+        files = (_yaml_scalars(entry["file"][0]) if "file" in entry else []) + entry.get("_files", [])
+        if files:
+            what += ", file " + ", ".join(f[:200] for f in files[:20])
+        return entry["project"][1], what + ": the pipeline's configuration is fetched from that project when the " \
+                                           "pipeline is created", False
+    if value("component"):
+        return entry["component"][1], f"include: component {value('component')}: a CI/CD component, fetched from its " \
+                                      "project when the pipeline is created", False
+    if value("template"):
+        return entry["template"][1], f"include: template {value('template')}: a template the GitLab instance " \
+                                     "provides, read from it when the pipeline is created", False
+    if value("remote"):
+        return entry["remote"][1], f"include: remote {value('remote')}: the configuration is fetched from that " \
+                                   "address when the pipeline is created", True
+    if "://" in value("_string"):
+        return entry["_string"][1], f"include: {value('_string')}: the configuration is fetched from that address " \
+                                    "when the pipeline is created", True
+    return None
+
+
+def _gitlab_include_references(lines: list[str], held: set[int]) -> tuple[dict[int, list[str]], set[int]]:
+    """{line index: [what it fetches]} for each entry of a GitLab pipeline's `include:` (or a `trigger:`'s) that names
+    a file outside the repository: `project:` with its `ref:` and `file:`, `component:`, `template:`, `remote:`, and
+    an address written as the entry itself (`include: 'https://...'`); and the line indices of the entries that are
+    addresses. `local:` and a path of the repository name the repository's own files (`_gitlab_local_includes`)."""
+    found: dict[int, list[str]] = {}
+    addresses: set[int] = set()
+
+    def done(entry: dict | None) -> None:
+        said = _gitlab_include_said(entry) if entry else None
+        if said:
+            found.setdefault(said[0], []).append(said[1])
+            if said[2]:
+                addresses.add(said[0])
+
+    def flow(value: str, n: int) -> None:
+        # `include: 'https://...'`, `include: [a.yml, 'https://...']`, `include: {project: g/p, file: x.yml}`
+        for item in (_yaml_flow_items(value[1:-1]) if value[:1] + value[-1:] == "[]" else [value]):
+            done(_gitlab_include_item(item, n))
+
+    # a CI variable named `include` (`variables:` then `include: 'https://...'`) is a value, not an include
+    variables = _yaml_lines_under_key(lines, "variables", held) if any("variables" in ln for ln in lines) else set()
+    n = 0
+    while n < len(lines):
+        m = None if n in held or n in variables or "include" not in lines[n] else _GITLAB_INCLUDE_RE.match(lines[n])
+        n += 1
+        if not m:
+            continue
+        base, value = len(m.group(1)), _yaml_uncomment(m.group(2) or "")
+        if re.fullmatch(_YAML_NODE_PROPERTIES + r"(?:#.*)?", value):
+            # `include: &inc`, `include: !!seq`: its entries below it; a `#` after the properties' white space starts
+            # a comment, as the key readers read it
+            value = ""
+        if value:
+            flow(value, n - 1)
+            continue
+        entry: dict | None = None
+        item_col = key_col = file_col = None    # the column of an entry's `-`, of its keys, of an open `file:` key
+        open_key: tuple[int, str] | None = None  # (column, key) of an entry key with no value on its line
+        while n < len(lines):
+            ln = lines[n]
+            if n in held or not ln.strip() or ln.lstrip().startswith("#"):
+                n += 1
+                continue
+            ind = _yaml_indent(ln)
+            item = re.match(r"\s*-(?:\s+|$)", ln)
+            if ind < base or (ind == base and not item):
+                break
+            value_of, open_key = open_key, None
+            if value_of and not item and ind > value_of[0] and not _GITLAB_INCLUDE_KEY_RE.match(ln):
+                # `- remote:` then the address alone on the next line, indented: the key's value
+                entry[value_of[1]] = (_yaml_uncomment(ln.strip()), n)
+                n += 1
+                continue
+            if item and ((entry is None and item_col is None) or ind == item_col):
+                done(entry)                     # the next entry of the list
+                item_col, key_col = ind, item.end()
+                entry = _gitlab_include_item(ln[item.end():], n)
+                opened = next((k for k, (v, _) in entry.items() if not v), None)
+                file_col = key_col if opened == "file" else None
+                open_key = (key_col, opened) if opened else None
+            elif entry is None:
+                if not item and not _GITLAB_INCLUDE_KEY_RE.match(ln):
+                    flow(_yaml_uncomment(ln.strip()), n)    # `include:` then its value alone on the next line
+                    n += 1
+                    break
+                entry, key_col = {}, ind        # one mapping, not a list (`include:` then `project:` and `file:`)
+            if entry is not None and not (item and ind == item_col):
+                kv = _GITLAB_INCLUDE_KEY_RE.match(ln) if ind == key_col and not item else None
+                if kv:
+                    entry[kv.group(2)] = (kv.group(3) or "", n)
+                    file_col = ind if kv.group(2) == "file" and not kv.group(3) else None
+                    open_key = (ind, kv.group(2)) if not kv.group(3) else None
+                elif item and file_col is not None and ind >= file_col:
+                    entry.setdefault("_files", []).append(_yaml_scalar(_yaml_uncomment(ln[item.end():])))
+            n += 1
+        done(entry)
+    return found, addresses
+
+
+def _yaml_lines_under_key(lines: list[str], name: str, held: set[int]) -> set[int]:
+    """The indices of the lines inside the value of any key named `name` (`variables:`), at any depth, in one pass."""
+    out: set[int] = set()
+    parent: list[tuple[int, bool]] = []         # (indent, whether the key is `name`) of the keys above the line
+    inside = 0
+    for n, ln in enumerate(lines):
+        if n in held or not ln.strip() or ln.lstrip().startswith("#"):
+            continue
+        ind = _yaml_indent(ln)
+        while parent and parent[-1][0] >= ind:
+            inside -= parent.pop()[1]
+        if inside:
+            out.add(n)
+        # a key whose value is on the lines below it, an anchor or a tag on it or not (`variables:`, `variables: &v`,
+        # `variables: !!map`)
+        key = re.match(r"""\s*(?:-\s+)?(['"]?)([\w.-]+)\1\s*:\s*""" + _YAML_NODE_PROPERTIES + r"""?(?:#.*)?$""", ln)
+        if key:
+            parent.append((ind, key.group(2) == name))
+            inside += key.group(2) == name
+    return out
+
+
+# a Jenkins shared library: `@Library('lib@1.0') _`, `@Library(['a', 'b@main']) _`, loaded when the pipeline is
+# compiled; the `library 'lib@1.0'` step and `library identifier: 'lib@main', retriever: modernSCM(...)`, loaded when
+# the step runs
+_JENKINS_LIBRARY_ANNOTATION_RE = re.compile(r"@Library\s*\(([^()\n]*)\)?")
+# the step's arguments: named ones with a word or a quoted string as their value (`changelog: false,`) may come before
+# `identifier:`; one whose value has parentheses (`retriever: modernSCM(...)`) may not
+_JENKINS_LIBRARY_ARGS = r"""(?:(?:(?:\w+\s*:\s*(?:\w+|'[^'\n]*'|"[^"\n]*")\s*,\s*)*identifier\s*:\s*)?(['"])([^'"\n]+)\1)"""
+_JENKINS_LIBRARY_STEP_RE = re.compile(r"""(?<![\w.$@])library\s*(?:\(\s*)?""" + _JENKINS_LIBRARY_ARGS)
+# `library(` closing its line, its arguments on the lines after it
+_JENKINS_LIBRARY_OPEN_RE = re.compile(r"""(?<![\w.$@])library\s*\(\s*$""")
+_JENKINS_LIBRARY_ARGS_RE = re.compile(r"\s*" + _JENKINS_LIBRARY_ARGS)
+_GROOVY_QUOTED_RE = re.compile(r"""'([^'\n]*)'|"([^"\n]*)\"""")
+
+
+def _jenkins_libraries(written: list[str], code: list[str]) -> dict[int, list[str]]:
+    """{line index: [what it fetches]} for each shared library a Jenkinsfile loads, where the annotation or the step
+    is Groovy code (`code`: the lines with comments and strings' text set to spaces), not text inside a string."""
+    out: dict[int, list[str]] = {}
+    for n, ln in enumerate(written):
+        if "ibrary" not in ln:
+            continue
+        for m in _JENKINS_LIBRARY_ANNOTATION_RE.finditer(ln):
+            if code[n][m.start():m.start() + 1] == "@":
+                names = [a if a is not None else b for a, b in _GROOVY_QUOTED_RE.findall(m.group(1))]
+                if not m.group(0).endswith(")") and not ln[m.end():].strip():
+                    # `@Library([` with its names on the next lines, to the line that closes it
+                    for k in range(n + 1, min(n + 50, len(written))):
+                        if "@Library" in written[k]:
+                            break
+                        names += [a if a is not None else b for a, b in
+                                  _GROOVY_QUOTED_RE.findall(written[k].split(")", 1)[0])]
+                        if ")" in written[k] or len(names) > 20:
+                            break
+                shown = ", ".join(x[:200] for x in names[:20] if x) or f"({m.group(1).strip()[:200]})"
+                out.setdefault(n, []).append(f"@Library {shown}: a Jenkins shared library, fetched from the source "
+                                             "Jenkins is configured to retrieve it from and run when the pipeline is "
+                                             "compiled")
+        for m in _JENKINS_LIBRARY_STEP_RE.finditer(ln):
+            if code[n][m.start():m.start() + 1] == "l":
+                out.setdefault(n, []).append(f"library {m.group(2)[:200]}: a Jenkins shared library, fetched from "
+                                             "the source the step or Jenkins names and loaded when the step runs")
+        opened = _JENKINS_LIBRARY_OPEN_RE.search(ln)
+        if opened and code[n][opened.start():opened.start() + 1] == "l":
+            # `library(` then `identifier: 'lib@1',` (or the name) on the next lines: the first five lines with text
+            args = " ".join([s for s in (w.strip() for w in written[n + 1:n + 20]) if s][:5])
+            a = _JENKINS_LIBRARY_ARGS_RE.match(args)
+            if a:
+                out.setdefault(n, []).append(f"library {a.group(2)[:200]}: a Jenkins shared library, fetched from "
+                                             "the source the step or Jenkins names and loaded when the step runs")
+    return out
 
 
 def _python_default_ranges(lines: list[str]) -> list[tuple[int, int]]:
@@ -7927,7 +10731,7 @@ def _python_run_blocks(lines: list[str]) -> dict[int, tuple[int, str]]:
 _DEV_TCP_RE = re.compile(r"(?<![\w.])/dev/(?:tcp|udp)/([^/\s'\"]*)")
 # `\\server\share`, not `\\?\C:\...` or `\\.\pipe\...` (this machine's long-path and device prefixes)
 # a daemon address given to docker or podman in front of the command (`DOCKER_HOST=ssh://host docker ps`)
-_DOCKER_HOST_RE = re.compile(r"""\b(?:DOCKER_HOST|CONTAINER_HOST)=['"]?([^\s'"]+)['"]?\s+(?:\S+=\S*\s+)*$""")
+_DOCKER_HOST_RE = re.compile(r"""\b(?:DOCKER_HOST|CONTAINER_HOST)=['"]?([^\s'"]+)['"]?\s+(?:\S[^\s=]*=\S*\s+)*$""")
 # A Windows remote administration command and the machine it is given as `\\server`
 # (psexec's options may stand before the machine, which may be a list file, `@computers.txt`; the query tools take
 # the machine after `/s`, with or without `\\`)
@@ -7994,7 +10798,7 @@ _SCRIPT_INSTALL_RE = re.compile(  # (`uv run --with x` fetches x; `--with-editab
     r"""|(?:apt-get|apt|aptitude)(?:\s+-{1,2}[\w=.-]+)*\s+(?:update|upgrade|dist-upgrade|full-upgrade|source|download|build-dep)"""
     r"""|(?:yum|dnf|microdnf|tdnf)(?:\s+-{1,2}[\w=.-]+)*\s+(?:update|upgrade|makecache|check-update|download|reinstall|distro-sync|groupinstall)|(?:microdnf|tdnf)(?:\s+-{1,2}[\w=.-]+)*\s+install"""
     r"""|brew\s+(?:update|upgrade|tap|fetch|bundle|reinstall)|gem\s+(?:update|push|fetch|sources\s+-a|yank)|snap\s+(?:refresh|download)"""
-    r"""|pip[\d.]*\s+(?:wheel|index)|pip-compile|tox(?=\s|$)|nox(?=\s|$)|pre-commit\s+(?:run|autoupdate|install-hooks|try-repo|install\s+(?:.*\s)?--install-hooks)"""
+    r"""|pip[\d.]*\s+(?:wheel|index)|pip-compile|tox(?=\s|$)|nox(?=\s|$)|pre-commit\s+(?:run|autoupdate|install-hooks|try-repo|install\s+(?:\S.*\s)?--install-hooks)"""
     r"""|git-lfs\s+(?:fetch|pull|push|clone)|(?:huggingface-cli|hf)\s+(?:download|upload|login)|kaggle\s+(?:competitions|datasets|kernels|models)"""
     r"""|dvc\s+(?:pull|push|fetch|import|import-url|get|get-url|update)|ollama\s+(?:pull|push|run)"""
     r"""|dotnet\s+(?:run|pack|add\s+(?:\S+\s+)?package)|pulumi\s+(?:up|preview|destroy|refresh|import|login|plugin\s+install|new)"""
@@ -8007,11 +10811,62 @@ _SCRIPT_INSTALL_RE = re.compile(  # (`uv run --with x` fetches x; `--with-editab
     re.IGNORECASE)
 # The host a ping-like tool is pointed at, when it is this machine
 _HOST_TOOL_LOOPBACK_RE = re.compile(r"""(?:^|\s)(?:localhost|127(?:\.\d{1,3}){3}|::1|0\.0\.0\.0)(?=\s|$)""")
+# Settings for one command's environment before its program (`PGHOST=db `, `env -i A=1 `): the command still runs the
+# program, which reads the settings
+_DB_ENV_PREFIX_RE = re.compile(r"""\s*(?:env(?:\s+-{1,2}[\w-]+)*\s+)?(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|[^\s"']*)\s+)+"""
+                               r"""|\s*env(?:\s+-{1,2}[\w-]+)*\s+""")
+
+
+def _db_env_prefix(line: str, at: int) -> bool:
+    """The program at `at` is given environment settings for its own command (`PGHOST=db psql`, `x; env A=1 psql`,
+    `if PGHOST=db psql; then`, `sudo PGHOST=db psql`, `PGPASSWORD="$(cat pw)" PGHOST=db psql`): the words just before
+    it are `NAME=value` settings, or `env` and its options. The caller has already found that a command starts there.
+    The look-back is bounded, so a line of many clients stays linear."""
+    lo = max(0, at - 1000)
+    pieces = re.split(r"&&|\|\||[;&|(`]", line[lo:at])
+    if not (lo and len(pieces) == 1) and _DB_ENV_PREFIX_RE.fullmatch(pieces[-1]) is not None:
+        return True
+    # the words before the program, read backwards a whole word at a time (a quoted part, a `$(...)` or a backquoted
+    # part taken whole, so a setting whose value holds one is still a setting), up to a separator
+    words: list[str] = []
+    k = at
+    while k > lo and len(words) < 64:
+        while k > lo and line[k - 1] in " \t":
+            k -= 1
+        end = k
+        while k > lo and line[k - 1] not in " \t;&|<>":
+            c = line[k - 1]
+            if c in "'\"`":
+                opener = line.rfind(c, lo, k - 1)
+                if opener < 0:
+                    return False
+                k = opener
+            elif c == ")" and line.find("$(", lo, k) >= 0:
+                depth, k = 1, k - 1
+                while k > lo and depth:
+                    depth += {")": 1, "(": -1}.get(line[k - 1], 0)
+                    k -= 1
+                if depth:
+                    return False
+            else:
+                k -= 1
+        if k == end:
+            break                       # a separator, or the start of the window
+        words.append(line[k:end])
+    settings = 0
+    for w in words:                     # nearest first
+        if re.match(r"[A-Za-z_]\w*=", w):
+            settings += 1
+        elif settings == 0 and w.startswith("-"):
+            continue                    # `env -i psql`: env's options
+        else:
+            return settings > 0 or w == "env"
+    return settings > 0
 # Programs judged, on a script line, by the same argument rules as an argv list Python hands them.
 _SCRIPT_ARGV_PROGRAM_RE = re.compile(
-    r"""(?<![\w./-])(?:[\w.~${}()-]{0,256}/)?(aws|gcloud|gsutil|az|kubectl|helm|docker|podman|psql|mysql|redis-cli|mongosh"""
+    r"""(?<![\w./-])(?:[\w.~${}()-]{0,256}/){0,8}(aws|gcloud|gsutil|az|kubectl|helm|docker|podman|psql|mysql|redis-cli|mongosh"""
     r"""|pg_dump|pg_dumpall|pg_restore|mysqldump|mongodump|mongorestore"""
-    r"""|openssl|hg|svn|socat|smbclient|mosquitto_pub|mosquitto_sub|docker-compose|podman-compose)(?:\.exe)?(?=[ \t]|$)""")
+    r"""|openssl|hg|svn|socat|smbclient|mosquitto_pub|mosquitto_sub|docker-compose|podman-compose)(?:\.exe)?(?=[ \t;&|]|$)""")
 
 
 def _make_runs_now(line: str, at: int) -> bool:
@@ -8080,6 +10935,73 @@ def _printed_text(program: str, words: list[str]) -> str | None:
     return "".join(out)
 
 
+_SHELL_PROGRAMS = {"sh", "bash", "dash", "zsh", "ksh", "ash", "mksh", "yash"}
+
+
+def _shell_reads_stdin(words: list[str]) -> bool:
+    """`sh`, `bash -s`, `sudo bash -`, `zsh -eu`: a shell that runs what it reads on standard input (no `-c` string and
+    no script file before `-s` or `-`)."""
+    k = 0
+    while k < len(words) and words[k] in ("sudo", "doas", "env", "exec", "command", "nohup"):
+        k += 1
+        while k < len(words) and re.fullmatch(r"-[A-Za-z]+|[A-Za-z_]\w*=\S*", words[k]):
+            k += 1
+    if k >= len(words) or _argv_basename(words[k]) not in _SHELL_PROGRAMS:
+        return False
+    for w in words[k + 1:]:
+        if w in ("-", "-s", "--") or re.fullmatch(r"-[A-Za-z]*s[A-Za-z]*", w):
+            return True             # what follows are the script's arguments
+        if not w.startswith(("-", "+")) or re.fullmatch(r"-[A-Za-z]*c[A-Za-z]*", w):
+            return False            # a script file, or `-c` code: standard input is data
+    return True
+
+
+def _piped_shell_text(line: str) -> list[tuple[str, str]]:
+    """(how, text) for each `echo` or `printf` on a script line whose output is piped into a shell that runs it
+    (`printf 'git pull\\n' | sh`) or into `xargs PROGRAM`, which runs PROGRAM with the printed words added (`echo pull
+    | xargs git`; with `-I R`, R in its arguments replaced by each line). The text is the command lines that run."""
+    out = []
+    for m in _PRINT_INTO_RE.finditer(line):
+        if not _at_command_start(line, m.start()):
+            continue
+        words, end = _command_words_to(line, m.end())
+        rest = line[end:].lstrip()
+        if not rest.startswith("|") or rest.startswith("||") or _ARGV_HOLE in words:
+            continue
+        receiver = re.split(r"[;&|)]", rest[1:], maxsplit=1)[0].split()
+        text = _printed_text(m.group(1), list(words))
+        if text is None or len(text) > 10000 or not receiver:
+            continue
+        if _shell_reads_stdin(receiver):
+            out.append((f"piped into a shell by `{m.group(1)}`", text))
+            continue
+        if receiver[0] != "xargs":
+            continue
+        k, replace = 1, None
+        while k < len(receiver) and receiver[k].startswith("-"):
+            w = receiver[k]
+            if w in ("-I", "-i") and k + 1 < len(receiver):
+                replace, k = receiver[k + 1], k + 2
+            elif w.startswith("-I") and len(w) > 2:
+                replace, k = w[2:], k + 1
+            elif w in ("-n", "-L", "-P", "-d", "-s", "-a", "-E", "--max-args", "--max-procs", "--delimiter",
+                       "--arg-file", "--max-lines") and k + 1 < len(receiver):
+                k += 2
+            else:
+                k += 1
+        program = receiver[k:] or ["echo"]
+        bare = _SCRIPT_NET_COMMAND_RE.match(program[0])
+        if bare and bare.end() == len(program[0]):
+            continue                # `| xargs wget`: the line's own reading already has xargs run that program
+        if replace is not None:
+            quoted = [(item, "'" + item.replace("'", "'\\''") + "'") for item in text.splitlines() if item.strip()]
+            lines = [" ".join(q if w == replace else w.replace(replace, item) for w in program) for item, q in quoted]
+        else:
+            lines = [" ".join(program + text.split())]
+        out.append((f"piped into `xargs {program[0]}` by `{m.group(1)}`", "\n".join(lines)))
+    return out
+
+
 def _command_words(line: str, at: int, limit: int = 64) -> list[str]:
     """The words of the command starting at `at`, as the shell hands them over, up to the first separator or
     redirection. A word holding a variable is a hole (`_ARGV_HOLE`): its value is not known here."""
@@ -8098,27 +11020,63 @@ def _command_words(line: str, at: int, limit: int = 64) -> list[str]:
     return words
 
 
+def _brace_marks(line: str) -> tuple[list[int], list[int]]:
+    """Where each `${` and each `}` of a line starts, in order: computed once per line, so asking for many programs on
+    one long line whether they stand inside `${VAR:-...}` stays linear."""
+    return [m.start() for m in re.finditer(r"\$\{", line)], [m.start() for m in re.finditer(r"\}", line)]
+
+
+def _inside_braced_variable(marks: tuple[list[int], list[int]], at: int) -> bool:
+    """The last `${` wholly before `at` comes after the last `}` before it: `at` is inside `${VAR:-...}`."""
+    opens, closes = marks
+    o = bisect.bisect_right(opens, at - 2) - 1
+    c = bisect.bisect_right(closes, at - 1) - 1
+    return (opens[o] if o >= 0 else -1) > (closes[c] if c >= 0 else -1)
+
+
+def _word_before(line: str, at: int) -> str:
+    """The last white-space-separated word before `at` on `line` (empty when there is none), found by looking back from
+    `at` only as far as that word reaches."""
+    j = at
+    while j > 0 and line[j - 1].isspace():
+        j -= 1
+    k = j
+    while k > 0 and not line[k - 1].isspace():
+        k -= 1
+    return line[k:j]
+
+
+# after a name, what makes it a key or a setting rather than a program (`mysql = ...`, `docker:`), read in place
+_KEY_MARK_RE = re.compile(r"[ \t]*[=:]")
+
+
 def _script_argv_findings(rel: str, lineno: int, line: str, parsed: list, held: bool, makefile: bool) -> list[Finding]:
     """A program such as `aws`, `kubectl`, `docker` or `psql` on a script line, judged with its arguments by the
     rules `_argv_findings` applies to an argv list (`docker logs` and `kubectl config` act on this machine)."""
     out: list[Finding] = []
+    braces = None
+    alone = line.strip()
     for m in _SCRIPT_ARGV_PROGRAM_RE.finditer(line):
         if any(qs < m.start() < qe for qs, qe in parsed) or _in_printed_part(line, m.start()):
             continue
         # a value (`DB=mysql`, `--group aws`), a key (`mysql = ...`, `docker:`), or text inside `${VAR:-...}`
-        before = line[:m.start()]
-        prev_word = before.split()[-1] if before.split() else ""
-        if before[-1:] in ("=", ",") or re.match(r"[ \t]*[=:]", line[m.end():]) \
+        if braces is None:
+            braces = _brace_marks(line)
+        prev_word = _word_before(line, m.start())
+        if line[m.start() - 1:m.start()] in ("=", ",") or _KEY_MARK_RE.match(line, m.end()) \
                 or (prev_word.startswith("--") and prev_word != "--" and "=" not in prev_word) \
-                or (before.rfind("${") > before.rfind("}")):
+                or _inside_braced_variable(braces, m.start()):
             continue
         if not (_at_command_start(line, m.start()) or (makefile and _make_runs_now(line, m.start()))):
             continue
         words = _command_words(line, m.start())
         if len(words) < 2 and not (_argv_basename(words[0] if words else "") in _DB_CLIENT_HOST_FLAGS and (
-                re.search(r"(?:^|\s)--\s*$", line[:m.start()]) or line.strip() == m.group(0).strip())):
-            # a program named with nothing after it is a word in a list; a database client alone on its line or
-            # after a launcher's `--` (`dotenv run -- psql`) connects, as it does run bare
+                re.search(r"(?:^|\s)--\s*$", line[max(0, m.start() - 256):m.start()])
+                or alone == m.group(0).strip()
+                or _db_env_prefix(line, m.start()))):
+            # a program named with nothing after it is a word in a list; a database client alone on its line, after
+            # a launcher's `--` (`dotenv run -- psql`), or after settings for its environment (`PGHOST=db psql`,
+            # `env A=1 psql`) connects, as it does run bare
             continue
         word_only = held and not (makefile and _make_runs_now(line, m.start()))
         exe0 = _argv_basename(words[0])
@@ -8177,14 +11135,16 @@ def _script_install_findings(rel: str, lineno: int, line: str, parsed: list, hel
                              makefile: bool) -> list[Finding]:
     """A package manager, build tool or fetcher of another ecosystem where a command starts (`yarn`, `poetry
     install`, `cargo build`, `ping host`)."""
+    braces = None
     for m in _SCRIPT_INSTALL_RE.finditer(line):
         if any(qs < m.start() < qe for qs, qe in parsed) or _in_printed_part(line, m.start()):
             continue
-        before = line[:m.start()]
-        prev_word = before.split()[-1] if before.split() else ""
-        if before[-1:] in ("=", ",") or re.match(r"[ \t]*[=:]", line[m.end():]) \
+        if braces is None:
+            braces = _brace_marks(line)
+        prev_word = _word_before(line, m.start())
+        if line[m.start() - 1:m.start()] in ("=", ",") or _KEY_MARK_RE.match(line, m.end()) \
                 or (prev_word.startswith("--") and prev_word != "--" and "=" not in prev_word) \
-                or before.rfind("${") > before.rfind("}"):
+                or _inside_braced_variable(braces, m.start()):
             continue
         if not (_at_command_start(line, m.start()) or (makefile and _make_runs_now(line, m.start()))):
             continue
@@ -8320,11 +11280,17 @@ def _offline_install(command: str) -> bool:
     """A package install that reads only this machine: `--no-index` / `--offline`, or `--no-deps` with every package
     named a local file (a wheel, or a path with build isolation off). With the index off pip still fetches what the
     command names by address (`--find-links https://...`, `git+https://...`, a wheel's URL), so a command naming one is
-    not offline."""
+    not offline, nor is one naming a share on another machine (`--find-links //fs01/wheels`, `-r file://fs01/r.txt`),
+    which is read from that machine."""
     command = _launcher_own_part(command)
+    if any(_pip_place_elsewhere(w, False) for w in command.split()):
+        return False
     if re.search(r"(?<!\S)--(?:no-index|offline)(?![\w-])", command):
+        # each scheme (`https://`) is the run of scheme characters before `://` from its first letter: the search starts
+        # where such a run starts, so a long run with no `://` after it is read once
         return not (re.search(r"(?i)(?:git|hg|svn|bzr)\+", command) or any(
-            m.group(1).lower() != "file" for m in re.finditer(r"(?i)([a-z][a-z0-9+.-]*)://", command)))
+            m.group(1).lower() != "file"
+            for m in re.finditer(r"(?i)(?<![a-z0-9+.-])[0-9+.-]*+([a-z][a-z0-9+.-]*)://", command)))
     if not re.search(r"(?<!\S)--no-deps(?![\w-])", command):
         return False
     words = command.split()
@@ -8370,33 +11336,106 @@ def _check_script(path: Path, rel: str, text: str | None = None) -> list[Finding
         _ESCAPE_STYLE.reset(token)
 
 
+# Copies of Makefile values are made to this many characters in all, each charged before it is made: a value naming
+# its own old one doubles on every line, so past this the file is reported as not fully read. A value's own text,
+# however long, costs nothing until it is copied.
+_MAKE_COPY_BUDGET = 8_000_000
+# Past the budget, a value this short with no variable in it (`CURL = curl -fsSL`) is still expanded, to a second
+# budget of the same size: each such copy is at most this long, so the reading stays linear in the file
+_MAKE_SHORT_VALUE = 64
 # `NAME = value`, `NAME := value`, `NAME ?= value` (a value of words, variables and paths, with no shell syntax in it)
 _MAKE_SIMPLE_VARIABLE_RE = re.compile(
     r"^(?:export\s+|override\s+)?([A-Za-z_][\w-]*)\s*(?::{1,3}|\?)?=\s*([\w./+@:=,$(){}-]+(?:[ \t]+[\w./+@:=,$(){}-]+)*)\s*$")
+# `NAME += value`, the same value (the white space after a value is read inside the optional part, so a line with no
+# value and a long run of white space is not split between two runs of `\s*`)
+_MAKE_APPEND_VARIABLE_RE = re.compile(
+    r"^(?:export\s+|override\s+)?([A-Za-z_][\w-]*)\s*\+=\s*(?:([\w./+@:=,$(){}-]+(?:[ \t]+[\w./+@:=,$(){}-]+)*)\s*)?$")
 _MAKE_REFERENCE_RE = re.compile(r"\$\(([A-Za-z_][\w-]*)\)|\$\{([A-Za-z_][\w-]*)\}")
 _MAKE_FUNCTION_RE = re.compile(r"[$][({][a-z-]+[ \t]")
 # a recipe line whose command starts with a variable (`\t@$(PIP) install -r requirements.txt`)
 _MAKE_RECIPE_VARIABLE_RE = re.compile(r"^(\t[ \t@+-]*)\$(?:\(([A-Za-z_][\w-]*)\)|\{([A-Za-z_][\w-]*)\})((?:[ \t].*)?)$")
+# a comment after white space that does not follow a backslash (`X = a # note`; `X = a\ #b` keeps `#b`): the match
+# starts where a run of white space starts, or one character into a run that follows a backslash, so each run is
+# tried once and a long run with no `#` after it is read in linear time
+_MAKE_COMMENT_RE = re.compile(r"(?:(?<![\\\s])|(?<=\\\s))\s+#.*$")
+# `NAME op value`, with `export`, `override` or `private` before it; the value ends on a character that is not white
+# space, so the white space after it is one run read once
+_MAKE_ASSIGNMENT_RE = re.compile(
+    r"^(?:(?:export|override|private)\s+)*([A-Za-z_][\w-]*)\s*(::?=|:::=|\?=|\+=|!=|=)\s*((?:\S(?:.*\S)?)?)\s*$")
 
 
-def _make_programs_named(lines: list[str]) -> list[str]:
+def _make_programs_named(lines: list[str], over: list[int] | None = None) -> list[str]:
     """A Makefile's lines with `$(NAME)` and `${NAME}` written as the value of a variable the file sets to plain words
     (`PIP = pip`, `PIP := $(VENV)/bin/pip`, `PIP = $(PYTHON) -m pip`, `KUBECTL ?= kubectl --context prod`), read
     through the variables it names, so `$(PIP) install requests` is read as the command it runs. A variable set more
     than once is read when every value starts with the same program (`pip` in one branch, `pip3` in another); one set
     another way (`+=`, `!=`, `$(shell ...)`) is left as written, as is a name the file does not set (`$(HOME)`).
     One set to different programs in different conditional branches is read once per value (`py -m pip install ...`
-    and `pip3 install ...` on the same line); a later plain assignment replaces what came before it."""
+    and `pip3 install ...` on the same line); a later plain assignment replaces what came before it.
+    Each copy of a value is charged before it is made: past `_MAKE_COPY_BUDGET` characters in all (a variable that
+    appends itself doubles on every line) a value is left as written, except a short one with no variable in it
+    (`_MAKE_SHORT_VALUE`), and the index of the first line where that happened is put in `over`: the file is not
+    fully read. A value built by `+=` is kept as its parts and joined once, where it is read, so a long list written
+    on many `+=` lines costs its own length."""
+    spent = [0, 0]
+
+    def charge(size: int, at: int, value: str | None = None) -> bool:
+        if spent[0] + size <= _MAKE_COPY_BUDGET:
+            spent[0] += size
+            return True
+        if value is not None and size <= _MAKE_SHORT_VALUE and "$" not in value \
+                and spent[1] + size <= _MAKE_COPY_BUDGET:
+            spent[1] += size
+            if over is not None and not over:
+                over.append(at)
+            return True
+        if over is not None and not over:
+            over.append(at)
+        return False
+
+    # a value built by `+=`: (the value before it, the text appended, the joined length); joined once, when it is
+    # read, and charged by its length before the join
+    joined: dict[int, str | None] = {}
+
+    def size_of(value) -> int:
+        return value[2] if isinstance(value, tuple) else len(value)
+
+    def appended(prior, rhs: str):
+        size = size_of(prior) + len(rhs) + (1 if size_of(prior) and rhs else 0)
+        return (prior, rhs, size)
+
+    def text_of(value, at: int) -> str | None:
+        if not isinstance(value, tuple):
+            return value
+        if id(value) not in joined:
+            # the parts back to the nearest value already joined (or the plain value the `+=` lines start from), so
+            # values read one after another walk each part once
+            parts, v = [], value
+            while isinstance(v, tuple) and id(v) not in joined:
+                parts.append(v[1])
+                v = v[0]
+            base = joined[id(v)] if isinstance(v, tuple) else v
+            new = [p for p in reversed(parts) if p]
+            if base is None and isinstance(v, tuple):
+                result = None           # the value it extends was not joined, so neither is this longer one
+            elif not charge(value[2], at):
+                result = None
+            else:
+                # (nothing appended, `X +=` alone: the same text)
+                result = " ".join(([base] if base else []) + new) if new else base
+            joined[id(value)] = result
+        return joined[id(value)]
+
     # each assignment with whether it stands inside a conditional (`ifeq ... else ... endif`)
-    assignments: dict[str, list[tuple[str | None, bool]]] = {}
+    assignments: dict[str, list[tuple]] = {}
     depth = 0
     defining: list = []         # inside `define NAME` ... `endef`: [name, inside a conditional, body lines]
-    for ln in lines:
+    for at, ln in enumerate(lines):
         if defining:
             if re.match(r"^\s*endef\b", ln):
                 body = [x.strip() for x in defining[2] if x.strip()]
                 assignments.setdefault(defining[0], []).append(
-                    (body[0] if len(body) == 1 and not _MAKE_FUNCTION_RE.search(body[0]) else None, defining[1]))
+                    (body[0] if len(body) == 1 and not _MAKE_FUNCTION_RE.search(body[0]) else None, defining[1], at))
                 defining = []
             else:
                 defining[2].append(ln)
@@ -8410,17 +11449,19 @@ def _make_programs_named(lines: list[str]) -> list[str]:
             defining = [d.group(1), depth > 0, []]
             continue
         # `NAME op value`, with `export`, `override` or `private` before it and a comment after it set aside
-        a = re.match(r"^(?:(?:export|override|private)\s+)*([A-Za-z_][\w-]*)\s*(::?=|:::=|\?=|\+=|!=|=)\s*(.*?)\s*$",
-                     re.sub(r"(?<!\\)\s+#.*$", "", ln))
+        a = _MAKE_ASSIGNMENT_RE.match(_MAKE_COMMENT_RE.sub("", ln))
         if not a or ln[:1] == "\t":
             continue
         name, op, rhs = a.groups()
-        rhs = re.sub(r"\$[({]strip\s+([^(){}]*)[)}]", r"\1", rhs).strip()        # `$(strip git)` is `git`
+        rhs = re.sub(r"\$[({]strip\s+((?:[^(){}\s][^(){}]*)?)[)}]", r"\1", rhs).strip()        # `$(strip git)` is `git`
         before = assignments.get(name, [])
         prior = before[-1][0] if before else None
         # a reference to the name's own value (`FETCH := $(FETCH) -C repo`), read as the value it had
-        if prior is not None and re.search(r"\$[({]" + re.escape(name) + r"[)}]", rhs):
-            rhs = re.sub(r"\$[({]" + re.escape(name) + r"[)}]", lambda _r: prior, rhs)
+        own = re.compile(r"\$[({]" + re.escape(name) + r"[)}]")
+        if prior is not None and own.search(rhs):
+            copies = len(own.findall(rhs))
+            old = text_of(prior, at) if charge(len(rhs) + copies * size_of(prior), at) else None
+            rhs = None if old is None else own.sub(lambda _r: old, rhs)
         elif re.search(r"\$[({]" + re.escape(name) + r"[)}]", rhs):
             rhs = None
         if op == "?=" and before:
@@ -8429,27 +11470,29 @@ def _make_programs_named(lines: list[str]) -> list[str]:
                 or not re.fullmatch(r"[\w./+@:=,$(){}~ \t-]*", rhs):
             value = None                        # set by a command or a function: not read
         elif op == "+=":
-            value = (prior + " " + rhs).strip() if prior is not None and before else (rhs if not before else None)
+            value = appended(prior, rhs) if prior is not None and before else (rhs if not before else None)
         else:
             value = rhs
-        assignments.setdefault(name, []).append((value, depth > 0))
+        assignments.setdefault(name, []).append((value, depth > 0, at))
     # the values a name may hold where its recipes run: an assignment outside any conditional replaces what came
     # before it (`TOOL = pip` then `TOOL = echo` is `echo`); those after it, inside branches, are alternatives
     values: dict[str, list[str | None]] = {}
     for k, v in assignments.items():
-        last_plain = max((i for i, (_, inside) in enumerate(v) if not inside), default=0)
-        values[k] = [x for x, _ in v[last_plain:]]
+        last_plain = max((i for i, (_, inside, _at) in enumerate(v) if not inside), default=0)
+        values[k] = [text_of(x, where) for x, _, where in v[last_plain:]]
 
-    def expand(text: str, depth: int = 0) -> str:
+    def expand(text: str, depth: int = 0, at: int = 0) -> str:
         if depth > 6:
             return text
         return _MAKE_REFERENCE_RE.sub(
-            lambda r: expand(chosen[r.group(1) or r.group(2)], depth + 1)
-            if (r.group(1) or r.group(2)) in chosen else r.group(0), text)
+            lambda r: expand(chosen[r.group(1) or r.group(2)], depth + 1, at)
+            if (r.group(1) or r.group(2)) in chosen
+            and charge(len(chosen[r.group(1) or r.group(2)]), at, chosen[r.group(1) or r.group(2)])
+            else r.group(0), text)
 
     def program(text: str) -> str:
         first = text.split()[0] if text.split() else ""
-        return re.sub(r"[\d.]+$", "", first.rsplit("/", 1)[-1])
+        return re.sub(r"(?<![\d.])[\d.]+$", "", first.rsplit("/", 1)[-1])
 
     chosen: dict[str, str] = {}
     for k, v in values.items():
@@ -8462,7 +11505,7 @@ def _make_programs_named(lines: list[str]) -> list[str]:
             del chosen[k]
             branches[k] = list(dict.fromkeys(v))
     out = []
-    for ln in lines:
+    for at, ln in enumerate(lines):
         q = re.match(r"^(\t[ \t@+-]*)\$[({]([A-Za-z_][\w-]*)[)}](?=[\w./$])", ln)
         if q and q.group(2) not in branches and (
                 q.group(2) not in chosen or expand(chosen[q.group(2)]).strip() in ("", "@", "-", "+", "@-", "-@")):
@@ -8472,10 +11515,14 @@ def _make_programs_named(lines: list[str]) -> list[str]:
         name = (m.group(2) or m.group(3)) if m else None
         if name and name in branches and not ln.rstrip().endswith("\\"):
             # set to different programs in different branches: each is a command this line may run
-            ln = m.group(1) + " ; ".join(expand(v) + m.group(4) for v in branches[name])
-        if "$" in ln and chosen and not _MAKE_SIMPLE_VARIABLE_RE.match(ln):
-            ln = _MAKE_REFERENCE_RE.sub(lambda r: expand(chosen[r.group(1) or r.group(2)])
-                                        if (r.group(1) or r.group(2)) in chosen else r.group(0), ln)
+            ln = m.group(1) + " ; ".join(expand(v, 0, at) + m.group(4) for v in branches[name])
+        # (an assignment of plain words is not a command, `+=` included, unless make runs a shell function in it)
+        if "$" in ln and chosen and not _MAKE_SIMPLE_VARIABLE_RE.match(ln) \
+                and not (_MAKE_APPEND_VARIABLE_RE.match(ln) and not _MAKE_FUNCTION_RE.search(ln)):
+            ln = _MAKE_REFERENCE_RE.sub(lambda r: expand(chosen[r.group(1) or r.group(2)], 0, at)
+                                        if (r.group(1) or r.group(2)) in chosen
+                                        and charge(len(chosen[r.group(1) or r.group(2)]), at,
+                                                   chosen[r.group(1) or r.group(2)]) else r.group(0), ln)
         out.append(ln)
     return out
 
@@ -8517,6 +11564,184 @@ def _dockerfile_programs_named(lines: list[str]) -> list[str]:
     return out
 
 
+# PowerShell strings, blanked when braces are counted
+_PS_STRING_RE = re.compile(r"""'[^'\n]*'|"(?:[^"`\n]|`.)*\"""")
+# a line that starts by closing a block and goes on with a parameter sending the command to another computer
+_PS_BLOCK_CLOSE_PARAMETER_RE = re.compile(r"^(\s*)\}(?=[^\n;|]{0,2000}?" + _PS_REMOTE_PARAMETER + ")", re.IGNORECASE)
+
+
+def _ps_block_parameters(lines: list[str]) -> list[str]:
+    """A PowerShell script's lines with a block closed at the start of a line and followed by a remote parameter
+    (`Invoke-Command -ScriptBlock {` ... `} -ComputerName srv01`) written as the command that opened the block, so the
+    closing line reads `Invoke-Command -ComputerName srv01`: the parameter belongs to the cmdlet whose script block
+    opened on an earlier line. The cmdlet is the first cmdlet word of the pipeline stage the brace stands in, read
+    inside the parentheses that hold it (`Write-Output (Invoke-Command -ScriptBlock {` opens the block of
+    `Invoke-Command`). Braces inside strings and comments are not counted. One pass over the lines; each opening line
+    is read once, however many of its blocks close later."""
+    out = lines
+    stack: list[tuple[int, int]] = []          # each open brace: (line, column)
+    heads: dict[int, tuple[dict[int, int], list[int], list[str]]] = {}
+    for k, ln in enumerate(lines):
+        if "{" not in ln and "}" not in ln:
+            continue
+        code = _PS_STRING_RE.sub(lambda m: " " * len(m.group()), ln)
+        hash_at = code.find("#")
+        if hash_at >= 0:
+            code = code[:hash_at]
+        close = _PS_BLOCK_CLOSE_PARAMETER_RE.match(ln)
+        for b in re.finditer(r"[{}]", code):
+            if b.group() == "{":
+                stack.append((k, b.start()))
+                continue
+            opened = stack.pop() if stack else None
+            if close and b.start() == close.end(1) and opened and opened[0] < k:
+                if opened[0] not in heads:
+                    heads[opened[0]] = _ps_brace_heads(lines[opened[0]])
+                starts, words_at, words = heads[opened[0]]
+                stage = starts.get(opened[1], 0)
+                w = bisect.bisect_left(words_at, stage)
+                if w < len(words_at) and words_at[w] < opened[1]:
+                    if out is lines:
+                        out = list(lines)
+                    out[k] = ln[:b.start()] + words[w] + ln[b.end():]
+    return out
+
+
+def _ps_brace_heads(line: str) -> tuple[dict[int, int], list[int], list[str]]:
+    """For one PowerShell line, read once: where the pipeline stage holding each `{` starts (after the last `;` or `|`
+    at its own level of parentheses and braces, or after the `(`, `$(`, `@(` or `{` that holds it), and the line's
+    cmdlet words (their starts in order, and the words). Strings and a comment are not read."""
+    code = _PS_STRING_RE.sub(lambda m: " " * len(m.group()), line)
+    hash_at = code.find("#")
+    if hash_at >= 0:
+        code = code[:hash_at]
+    starts: dict[int, int] = {}
+    levels = [0]                    # where the current stage of each open level starts, innermost last
+    for m in re.finditer(r"[(){};|]", code):
+        c = m.group()
+        if c == "{":
+            starts[m.start()] = levels[-1]
+            levels.append(m.end())
+        elif c == "(":
+            levels.append(m.end())
+        elif c in ")}":
+            if len(levels) > 1:
+                levels.pop()
+        else:
+            levels[-1] = m.end()
+    found = list(_PS_CMDLET_WORD_RE.finditer(code))
+    return starts, [w.start(1) for w in found], [w.group(1) for w in found]
+
+
+# A cmdlet whose computer may be given where this tool does not read it: `Invoke-Command` (and `icm`) with its first
+# argument by position (`Invoke-Command srv01 { ... }`, `Invoke-Command $servers { ... }`) or splatted
+# (`Invoke-Command @p`); any cmdlet splatted (`Get-Service @p`) in a file whose hashtables set a remote parameter
+_PS_POSITIONAL_REMOTE_RE = re.compile(
+    r"(?<![\w./-])(Invoke-Command|icm)(?:\.exe)?[ \t]+"
+    r"(?![-{;|]|localhost\b|\.(?:\s|$)|127\.0\.0\.1\b|\$env:COMPUTERNAME\b|['\"]localhost['\"])(\S+)", re.IGNORECASE)
+_PS_SPLAT_RE = re.compile(r"[ \t]@([A-Za-z_]\w*)")
+_PS_REMOTE_KEY_RE = re.compile(
+    r"(?<![\w$-])['\"]?(?:ComputerName|Session|CimSession|ToSession|FromSession|Cn)['\"]?[ \t]*=[ \t]*"
+    r"(?!['\"]?(?:localhost|\.|127\.0\.0\.1|\$env:COMPUTERNAME)['\"]?(?:[\s;}]|$))[^\s;}]", re.IGNORECASE)
+
+
+def _ps_remote_unshown(command: str, remote_names: frozenset[str],
+                       block_names: frozenset[str] = frozenset()) -> str | None:
+    """How the cmdlet that starts `command` may be sent to another computer where this tool does not read the
+    computer, or None. `remote_names`: the variables whose hashtable the script sets a remote parameter in (a splat of
+    one of them, outside a string, is read); `block_names`: the variables it sets only to a script block."""
+    regions = _line_layout(command, _ESCAPE_STYLE.get())[0]
+
+    def quoted(at: int) -> bool:
+        """A cmdlet named inside a string (the regions are in order and do not overlap)."""
+        k = bisect.bisect_left(regions, (at, -1)) - 1
+        return k >= 0 and regions[k][0] < at < regions[k][1]
+
+    m = _PS_POSITIONAL_REMOTE_RE.search(command)
+    # a variable the script sets only to a script block (`$sb = { Get-Date }`, then `Invoke-Command $sb`) is the block
+    # the cmdlet runs here, not a computer
+    block = m is not None and re.fullmatch(r"\$([A-Za-z_]\w*)", m.group(2)) is not None \
+        and m.group(2)[1:].lower() in block_names
+    if m and not block and _at_command_start(command, m.start(1)) and not quoted(m.start(1)):
+        how = "splatted from @" + m.group(2)[1:] if m.group(2).startswith("@") and m.group(2)[1:2] not in ("(", "{") \
+            else f"given by position ({m.group(2)[:60]})"
+        return f"runs {m.group(1)} with its first argument {how}, which may name another computer"
+    # the first splat of such a variable in the command, and the cmdlet it is handed to: the first cmdlet word at a command
+    # start in the same pipeline stage, looked for at most `_PS_REMOTE_REACH` characters back (so a long line stays
+    # linear)
+    s = next((s for s in _PS_SPLAT_RE.finditer(command)
+              if s.group(1).lower() in remote_names and not quoted(s.start() + 1)), None) if remote_names else None
+    if s:
+        lo = max(0, s.start() - _PS_REMOTE_REACH)
+        cut = max(command.rfind(";", lo, s.start()), command.rfind("|", lo, s.start()))
+        if cut >= 0:
+            lo = cut + 1
+        w = next((w for w in _PS_CMDLET_WORD_RE.finditer(command, lo, s.start())
+                  if _at_command_start(command, w.start(1)) and not quoted(w.start(1))), None)
+        if w:
+            return (f"runs {w.group(1)} with parameters splatted from @{s.group(1)}, and this script sets a remote "
+                    f"parameter (ComputerName, Session, CimSession) to another computer in ${s.group(1)}")
+    return None
+
+
+# a hashtable assigned to a variable (`$p = @{`, `$p += [ordered]@{`, `[hashtable]$p = @{`), and a remote key set on a
+# variable's hashtable one at a time (`$p.ComputerName = 'srv01'`, `$p['Session'] = $s`)
+_PS_HASHTABLE_ASSIGN_RE = re.compile(r"\$(?:script:|global:|local:)?([A-Za-z_]\w*)[ \t]*\+?=[ \t]*(?:\[ordered\][ \t]*)?@\{",
+                                     re.IGNORECASE)
+_PS_REMOTE_MEMBER_RE = re.compile(
+    r"\$(?:script:|global:|local:)?([A-Za-z_]\w*)(?:\.|\[[ \t]*['\"]?)(?:ComputerName|Session|CimSession|ToSession"
+    r"|FromSession|Cn)['\"]?[ \t]*(?:\][ \t]*)?=[ \t]*"
+    r"(?!['\"]?(?:localhost|\.|127\.0\.0\.1|\$env:COMPUTERNAME)['\"]?(?:[\s;}]|$))[^\s;}]", re.IGNORECASE)
+
+
+_PS_ASSIGN_RE = re.compile(r"\$(?:script:|global:|local:)?([A-Za-z_]\w*)[ \t]*[-+*/%]?=(?!=)[ \t]*(\{)?", re.IGNORECASE)
+
+
+def _ps_block_names(text: str) -> frozenset[str]:
+    """The variables (lower case) a PowerShell script sets, every time it sets them, to a script block written there
+    (`$sb = { Get-Date }`). Comments and strings are not read."""
+    blocks: set[str] = set()
+    other: set[str] = set()
+    for ln in text.split("\n"):
+        code = _PS_STRING_RE.sub(lambda m: " " * len(m.group()), ln)
+        hash_at = code.find("#")
+        for m in _PS_ASSIGN_RE.finditer(code, 0, hash_at if hash_at >= 0 else len(code)):
+            (blocks if m.group(2) else other).add(m.group(1).lower())
+    return frozenset(blocks - other)
+
+
+def _ps_remote_splat_names(text: str) -> frozenset[str]:
+    """The variables (lower case) a PowerShell script gives a hashtable that sets a remote parameter to another
+    computer: `$p = @{ ComputerName = 'srv01' }` (the key standing in that hashtable itself, not in a script block or
+    another hashtable inside it), or `$p.ComputerName = 'srv01'`. A `#` comment is not read, and a brace inside a
+    string is not counted. One pass over the text."""
+    cut, plain = [], []
+    for ln in text.split("\n"):
+        code = _PS_STRING_RE.sub(lambda m: " " * len(m.group()), ln)
+        hash_at = code.find("#")
+        if hash_at >= 0:
+            ln, code = ln[:hash_at] + " " * (len(ln) - hash_at), code[:hash_at] + " " * (len(code) - hash_at)
+        cut.append(ln)
+        plain.append(code)
+    cut_text, plain_text = "\n".join(cut), "\n".join(plain)
+    names = {m.group(1).lower() for m in _PS_REMOTE_MEMBER_RE.finditer(cut_text)}
+    if "@{" not in plain_text:
+        return frozenset(names)
+    owners = {m.end() - 1: m.group(1).lower() for m in _PS_HASHTABLE_ASSIGN_RE.finditer(plain_text)}
+    events = sorted([(b.start(), 0, b.group()) for b in re.finditer(r"[{}]", plain_text)]
+                    + [(k.start(), 1, "") for k in _PS_REMOTE_KEY_RE.finditer(cut_text)])
+    stack: list[str | None] = []        # the variable each open brace's hashtable is assigned to, or None
+    for at, is_key, brace in events:
+        if is_key:
+            if stack and stack[-1]:
+                names.add(stack[-1])
+        elif brace == "{":
+            stack.append(owners.get(at))
+        elif stack:
+            stack.pop()
+    return frozenset(names)
+
+
 def _windows_programs_named(lines: list[str], batch: bool) -> list[str]:
     """A batch or PowerShell script's lines with a variable that starts a command written as its value, when the
     script sets it once, alone on a line, to one word: `set VCS=git` then `%VCS% pull`, `$vcs = "git"` then `& $vcs
@@ -8526,7 +11751,7 @@ def _windows_programs_named(lines: list[str], batch: bool) -> list[str]:
         any_set = re.compile(r"(?i)^\s*@?set\s+(?:/[ap]\s+)?\"?([A-Za-z_][\w]*)=")
         use = r"""^(\s*@?)%{}%(?=\s|$)"""
     else:
-        set_re = re.compile(r"""^\s*\$([A-Za-z_]\w*)\s*=\s*(?:"([^"\s$`]+)"|'([^'\s]+)')\s*;?\s*$""")
+        set_re = re.compile(r"""^\s*\$([A-Za-z_]\w*)\s*=\s*(?:"([^"\s$`]+)"|'([^'\s]+)')\s*(?:;\s*)?$""")
         any_set = re.compile(r"\$([A-Za-z_]\w*)\s*[+\-]?=")
         use = r"""^(\s*&\s*)(?:\$\{{{0}\}}|"\${0}"|\${0})(?=\s|$)"""
     counts: dict[str, int] = {}
@@ -8538,17 +11763,161 @@ def _windows_programs_named(lines: list[str], batch: bool) -> list[str]:
         if m:
             values[m.group(1).lower()] = next(g for g in m.groups()[1:] if g)
     once = {k: v for k, v in values.items() if counts.get(k) == 1}
-    if not once:
+    # PowerShell's `Set-Alias g git` (`New-Alias`, `sal`, `nal`, with `-Name` and `-Value` or without): a line after
+    # it that starts with the alias runs the program it names, while the alias is in force
+    aliased = _ps_alias_at_line_start(lines) if not batch else [None] * len(lines)
+    if not once and not any(aliased):
         return lines
     out = []
-    for ln in lines:
+    for at, ln in enumerate(lines):
         for name, value in once.items():
             r = re.match(use.format(re.escape(name)), ln, re.IGNORECASE)
             if r:
                 ln = r.group(1) + value + ln[r.end():]
                 break
+        else:
+            r = re.match(r"^(\s*)([\w-]+)(?=\s|$)", ln) if aliased[at] else None
+            if r and not any(p.match(ln, r.start(2)) for p in (_SCRIPT_NET_COMMAND_RE, _SCRIPT_ARGV_PROGRAM_RE,
+                                                                 _SCRIPT_INSTALL_RE)):
+                # (a name that is itself a program this tool reads keeps its reading: an alias may run something
+                # else, but that is not shown, and a finding is never removed on that ground)
+                ln = r.group(1) + aliased[at] + ln[r.end():]
         out.append(ln)
     return out
+
+
+def _ps_alias_at_line_start(lines: list[str]) -> list[str | None]:
+    """For each line of a PowerShell script, the program its first word runs when that word is an alias set by an
+    earlier line and still in force there, else None. An alias (`Set-Alias`, `New-Alias`, `sal`, `nal`) is in force
+    from the line after it; one set inside a function's braces ends where the function does, unless it is set for a
+    scope above the function's (`-Scope Global`, `Script` or a number) or the script dot-sources the function
+    (`. Set-Mine`, which runs it in the caller's scope); one set with `-WhatIf` is not set; `Remove-Alias NAME` and
+    `Remove-Item alias:NAME` end it only outside every block (one in a branch or a function may not run). A
+    here-string (`@'` ... `'@`, `@"` ... `"@`) is text: it sets nothing and runs nothing. One pass: what a function
+    sets is undone from a log when its block closes. Where an alias's reach is not shown, it is kept: an alias only
+    ever adds a reading."""
+    out: list[str | None] = []
+    current: dict[str, str] = {}
+    undo: list[tuple[str, str | None]] = []          # (name, the value it had) for each change inside a function
+    scopes: list[int | None] = []                    # each open brace: the undo position of a function's, else None
+    here = None
+    # the functions the script dot-sources: what they set stays in the caller's scope
+    dotted = {d.group(1).lower() for ln in lines if "." in ln
+              for d in re.finditer(r"(?:^|[;{(|&])\s*\.\s+([A-Za-z_][\w-]*)(?=\s|;|$)", ln)}
+    for ln in lines:
+        if here:
+            out.append(None)
+            if ln.startswith(here):
+                here = None
+            continue
+        first = re.match(r"\s*([\w-]+)(?=\s|$)", ln) if current else None
+        a = _ps_alias(ln)
+        out.append(current.get(first.group(1).lower()) if first and a is None else None)
+
+        def change(name: str, value: str | None, logged: bool) -> None:
+            if logged and any(s is not None for s in scopes):
+                undo.append((name, current.get(name)))
+            if value is None:
+                current.pop(name, None)
+            else:
+                current[name] = value
+        if a and not re.search(r"(?i)\s-WhatIf\b", ln):
+            change(a[0].lower(), a[1],
+                   not re.search(r"(?i)\s-Scope[\s:]+['\"]?(?:Global|Script|[1-9]\d*)\b", ln))
+        removals = list(re.finditer(r"(?i)\b(?:Remove-Alias(?:\s+-Name)?\s+['\"]?([\w-]+)"
+                                    r"|(?:Remove-Item|del|erase|rm|ri)\s+(?:-Path\s+)?['\"]?alias:\\?([\w-]+))", ln))
+        if removals and not scopes:
+            # (a removal inside a block this line opens may not run either: the depth of each, braces in strings
+            # not counted)
+            depth, k = 0, 0
+            marks = [b.start() for b in re.finditer(r"""'[^']*'|"(?:[^"`]|`.)*"|[{}]""", ln) if b.group(0) in "{}"]
+            for gone in removals:
+                while k < len(marks) and marks[k] < gone.start():
+                    depth += 1 if ln[marks[k]] == "{" else -1
+                    k += 1
+                if depth <= 0:
+                    change((gone.group(1) or gone.group(2)).lower(), None, True)
+        # braces outside strings and comments open and close blocks
+        code = re.sub(r"#.*$", "", re.sub(r"""'[^']*'|"(?:[^"`]|`.)*\"""", "", ln))
+        defined = re.match(r"(?i)\s*(?:function|filter|workflow)\s+(?:[A-Za-z]+:)?([^\s{(]+)", code)
+        function = defined is not None and defined.group(1).lower() not in dotted
+        for ch in code:
+            if ch == "{":
+                scopes.append(len(undo) if function else None)
+                function = False
+            elif ch == "}" and scopes:
+                mark = scopes.pop()
+                while mark is not None and len(undo) > mark:
+                    name, value = undo.pop()
+                    if value is None:
+                        current.pop(name, None)
+                    else:
+                        current[name] = value
+        h = re.search(r"""@(['"])\s*$""", code)
+        if h:
+            here = h.group(1) + "@"
+    return out
+
+
+# An alias line: `Set-Alias`, `New-Alias`, `sal` or `nal` at the start (case aside), the name (after `-Name` if it is
+# there) and the value (after `-Value` if it is there), each in quotes or not, then options to the end of the line
+# (`-x`, `-x:y`, `-x y`), read as the one pattern
+#   (?i)^\s*(?:Set-Alias|New-Alias|sal|nal)\s+(?:-Name\s+)?['"]?([\w-]+)['"]?\s+
+#   (?:-Value\s+)?['"]?([\w.\\/:-]+)['"]?\s*(?:-\w+(?::\S+|\s+\S+)?\s*)*$
+# reads it, in two parts. The part before the value has one reading for each choice of `-Name` and `-Value` (each
+# tried first, as the pattern tries them); the value is the longest run of its characters after which the rest of the
+# line reads as the pattern's tail, and which places the tail can start is worked out once for the whole line, from
+# its end. (The pattern itself tries the tail again from each place in the value, and each way of splitting options
+# that may end at the next one, so it is never compiled here.)
+_PS_ALIAS_HEADS = [re.compile(r"""(?i)^\s*(?:Set-Alias|New-Alias|sal|nal)\s+""" + name + r"""['"]?([\w-]+)['"]?\s+"""
+                              + value + r"""['"]?""") for name in (r"-Name\s+", "") for value in (r"-Value\s+", "")]
+_PS_ALIAS_VALUE_RE = re.compile(r"(?i)[\w.\\/:-]+")
+
+
+def _ps_alias_tail_starts(line: str) -> bytearray:
+    """For each place in `line`, 1 when the rest of the line reads as `['"]?\\s*(?:-\\w+(?::\\S+|\\s+\\S+)?\\s*)*` to its
+    end, else 0, worked out from the end of the line in one pass. Each name is whether a part of the tail can start at
+    the place after the one being read: `after_space` white space then the options (`(?:-\\w+...)*`), `word` a word's
+    characters, `after_name` an option's name read, `rest_of_word` a non-space run, `space_then_word` white space then
+    one; `options`, the options themselves, is read at the same place only. One byte is kept for each place."""
+    n = len(line)
+    tail = bytearray(n + 1)
+    tail[n] = 1
+    # at the end of the line: white space then options, an option's name read, and the tail itself are each empty
+    after_space = after_name = True
+    word = rest_of_word = space_then_word = False
+    for p in range(n - 1, -1, -1):
+        c = line[p]
+        space = c.isspace()
+        rest_of_word_here = not space and (rest_of_word or after_space)
+        space_then_word_here = (space and space_then_word) or rest_of_word_here
+        word_here = (c.isalnum() or c == "_") and (word or after_name)
+        options_here = c == "-" and word
+        after_space_here = options_here or (space and after_space)
+        after_name_here = after_space_here or (c == ":" and rest_of_word) or (space and space_then_word)
+        tail[p] = (c in "'\"" and after_space) or after_space_here
+        rest_of_word, space_then_word, word = rest_of_word_here, space_then_word_here, word_here
+        after_space, after_name = after_space_here, after_name_here
+    return tail
+
+
+def _ps_alias(line: str) -> tuple[str, str] | None:
+    """The name and value of an alias line (the pattern written above `_PS_ALIAS_HEADS`, its groups 1 and 2), or None
+    when the line is not one."""
+    tail = None
+    for head in _PS_ALIAS_HEADS:
+        h = head.match(line)
+        if not h:
+            continue
+        value = _PS_ALIAS_VALUE_RE.match(line, h.end())
+        if not value:
+            continue
+        if tail is None:
+            tail = _ps_alias_tail_starts(line)
+        for end in range(value.end(), value.start(), -1):
+            if tail[end]:
+                return h.group(1), line[value.start():end]
+    return None
 
 
 def _shell_programs_named(lines: list[str]) -> list[str]:
@@ -8577,7 +11946,7 @@ def _shell_programs_named(lines: list[str]) -> list[str]:
         values[k] = list(dict.fromkeys(x for x, _ in v[last_plain:]))
 
     def program(value: str) -> str:
-        return re.sub(r"(?i)[\d.]*(?:\.exe)?$", "", value.rsplit("/", 1)[-1])
+        return re.sub(r"(?i)(?<![\d.])[\d.]*(?:\.exe)?$", "", value.rsplit("/", 1)[-1])
     # one value, or values in branches that all run the same program (`PIP="$VENV/bin/pip"` or `PIP="pip"`)
     once = {k: v[0] for k, v in values.items()
             if v and all(v) and len({program(x) for x in v}) == 1}
@@ -8645,9 +12014,14 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
     dockerfile = low in ("dockerfile", "containerfile") or low.startswith(("dockerfile.", "containerfile.")) \
         or _reads.suffix_of(path).lower() in (".dockerfile", ".containerfile")
     comment = ("rem ", "::", "@rem ") if batch else ("#", ";") if ini else ("#",)
-    if _reads.suffix_of(path).lower() in (".ps1", ".psm1", ".psd1"):
+    ps_file = _reads.suffix_of(path).lower() in (".ps1", ".psm1", ".psd1")
+    if ps_file:
         # `<# ... #>` is a block comment (comment-based help lives in one); line count kept
         text = _blank_spans(text, _delimited_spans(text, (("<#", "#>"),)), lambda s: "\n" * s.count("\n"))
+    # a PowerShell script that sets a remote parameter in a variable's hashtable (`$p = @{ ComputerName = 'srv01' }`)
+    # may splat that variable
+    ps_sets_remote = _ps_remote_splat_names(text) if ps_file else frozenset()
+    ps_blocks = _ps_block_names(text) if ps_file else frozenset()
     # lines end where the shell ends them, at a line feed: a form feed, a vertical tab or a Unicode line separator is a
     # character inside a line (`str.splitlines` would end lines there that the shell does not)
     lines = _shell_lines(text)
@@ -8663,13 +12037,37 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                                    f"# syntax={directive.group(2)[:120]} names the build frontend image, pulled from a "
                                    "registry when it is not already present"))
     if makefile:
-        lines = _make_programs_named(lines)
+        over: list[int] = []
+        lines = _make_programs_named(lines, over)
+        if over:
+            out.append(Finding(rel, over[0] + 1, "unparseable-source",
+                               f"copies of Makefile variables made in reading it pass {_MAKE_COPY_BUDGET:,} characters "
+                               f"here; from here on a longer value is NOT expanded (one of up to {_MAKE_SHORT_VALUE} "
+                               "characters with no variable in it still is), so the file is not fully read, and absence "
+                               "of findings where a longer variable is used is not evidence of absence"))
     elif not (pipeline or dockerfile or batch or ini) and _ESCAPE_STYLE.get() == "posix":
         lines = _shell_programs_named(lines)
     elif batch or _ESCAPE_STYLE.get() == "powershell":
         lines = _windows_programs_named(lines, batch)
+    if ps_file:
+        lines = _ps_block_parameters(lines)
     elif dockerfile:
         lines = _dockerfile_programs_named(lines)
+    # what a CI service fetches from elsewhere and runs, read from the pipeline file as written: a GitHub Actions step's
+    # or job's `uses: owner/repo@ref`, a GitLab `include:` of another project, a component, a template or an address;
+    # a Jenkins shared library (below). {line index: [what]}, each a `declared-remote-source` at its line
+    fetched: dict[int, list[str]] = {}
+    include_addresses: set[int] = set()     # line indices of a GitLab `include:` entry that is an address
+    if pipeline and (_GITHUB_WORKFLOW_FILE_RE.search(rel) or _GITLAB_FILE_RE.search(rel)
+                     or rel in _GITLAB_INCLUDED.get()):
+        held = _yaml_block_scalar_lines(lines)
+        if _GITHUB_WORKFLOW_FILE_RE.search(rel):
+            for n, what in _github_fetched_actions(lines, held).items():
+                fetched.setdefault(n, []).append(what)
+        if _GITLAB_FILE_RE.search(rel) or rel in _GITLAB_INCLUDED.get():
+            found, include_addresses = _gitlab_include_references(lines, held)
+            for n, whats in found.items():
+                fetched.setdefault(n, []).extend(whats)
     if pipeline:
         lines = _fold_yaml_commands(lines)
         lines = _blank_action_inputs(lines)
@@ -8681,9 +12079,31 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                  if "command" in ln else ln for ln in lines]
         lines = [_flow_commands_line(ln) if "[" in ln else ln for ln in lines]
     agent_images: dict[int, str] = {}
+    jenkins_code: list[str] = []    # a Jenkinsfile's lines as written, its comments and its strings' text set to spaces
+    jenkins_as_written: set[int] = set()
+    jenkins_beside: dict[int, str] = {}     # a step line's Groovy beside its steps
+    jenkins_said: set[int] = set()          # Jenkinsfile lines with a finding beyond a loopback call or a listener
     if low == "jenkinsfile" or low.endswith(".jenkinsfile") or low.startswith("jenkinsfile."):
-        # a Jenkins step runs its string: `sh 'curl ...'`, `bat "..."`, `powershell(script: '...')`
-        lines = [_jenkins_step_line(ln) for ln in lines]
+        # a Jenkins step runs its string: `sh 'curl ...'`, `bat "..."`, `powershell(script: '...')`; Groovy's `//` and
+        # `/* */` comments outside strings hold no step
+        jenkins_code = _blank_groovy_comments(lines, strings=True)
+        written = _blank_groovy_comments(lines)
+        read = [_jenkins_steps(ln) for ln in written]
+        lines = [ln for ln, _ in read]
+        # the lines left as written (no step on them), whose positions are those of `jenkins_code`
+        jenkins_as_written = {n for n, (a, b) in enumerate(zip(written, lines)) if a == b}
+        # on a line read as its steps' strings, the Groovy beside the steps (`docker.image('node:20').inside { sh
+        # 'make' }`, `def u = 'https://...'; sh '''make'''`), the steps set to spaces and the positions kept
+        for n, (ln, spans) in enumerate(read):
+            if n not in jenkins_as_written:
+                side = list(written[n])
+                for a, b in spans:
+                    side[a:b] = " " * (b - a)
+                side_text = "".join(side)
+                if side_text.strip():
+                    jenkins_beside[n] = side_text
+        for n, whats in _jenkins_libraries(written, jenkins_code).items():
+            fetched.setdefault(n, []).extend(whats)
         # `agent { docker { image 'python:3' } }`, on one line or several: the job runs in that image, pulled from a
         # registry; `docker {` there is a block of the pipeline, not a command
         for n, ln in enumerate(lines):
@@ -8691,7 +12111,7 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                 depth, k, at = 0, n, d.end() - 1
                 while k < len(lines) and k < n + 50:
                     text = lines[k][at:] if k == n else lines[k]
-                    img = re.search(r"""\bimage\s*\(?\s*['"]([^'"\s]+)['"]""", text)
+                    img = re.search(r"""\bimage\s*(?:\(\s*)?['"]([^'"\s]+)['"]""", text)
                     if img and depth >= 0:
                         agent_images[k] = img.group(1)
                         break
@@ -8736,7 +12156,8 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
         "justfile", ".justfile") or low.endswith(".just") else {}
     # a Compose file's `image:` is pulled from a registry, unless its service builds that image here (`build:`)
     compose = pipeline and path.name.lower().startswith(("docker-compose", "compose."))
-    compose_pulls = _compose_pulled_images(lines) if compose else _ci_pulled_images(lines) if (
+    compose_pulls = _compose_pulled_images(lines) if compose else _ci_pulled_images(
+        lines, gitlab=bool(_GITLAB_FILE_RE.search(rel) or rel in _GITLAB_INCLUDED.get())) if (
         pipeline and (_CI_FILE_RE.search(rel) or rel in _CI_INCLUDED.get())) else {}
     step_images = _cloudbuild_images(lines) if pipeline and _CLOUDBUILD_FILE_RE.search(rel) else {}
     compose_pulls = {**compose_pulls, **step_images}
@@ -8745,15 +12166,28 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
         # `docker.image('node:20').inside { ... }`, `docker.image('x').pull()`: the pipeline runs in a pulled image
         compose_pulls = {n: m.group(1) for n, m in
                          ((n, _JENKINS_DOCKER_IMAGE_RE.search(ln)) for n, ln in enumerate(lines)) if m}
+        # one pulled in the Groovy beside a line's steps (`docker.image('node:20').inside { sh 'make' }`), where the
+        # code reading has code (not `echo "docker.image('x').pull()"`)
+        for n, side_text in jenkins_beside.items():
+            m = n not in compose_pulls and next((m for m in _JENKINS_DOCKER_IMAGE_RE.finditer(side_text)
+                                                 if jenkins_code[n][m.start()] != " "), None)
+            if m:
+                compose_pulls[n] = m.group(1)
         compose_pulls.update({n: image for n, image in agent_images.items() if n not in compose_pulls})
-        # Groovy in the pipeline that reaches the network itself: the HTTP Request plugin's step, a URL read
+        # Groovy in the pipeline that reaches the network itself: the HTTP Request plugin's step, a URL read. Each line
+        # is read as its steps' commands and as its Groovy code, so a call written beside a step (`checkout scm; sh
+        # 'make'`) is read; a call named in a string (`echo "use httpRequest"`) is not code. On a line with no step, a
+        # call the line's quote count takes for code is not one where the code reading finds string text (a string
+        # inside a `${ }`: `def u = "${a ?: "x"}"; echo "${b ?: "use httpRequest"}"`)
         for n, ln in enumerate(lines):
-            if ln.lstrip().startswith(("//", "*", "/*")):
-                continue
-            g = _JENKINS_GROOVY_NET_RE.search(ln)
-            before = ln[:g.start()] if g else ""
-            if g and (before.count('"') - before.count('\\"')) % 2 == 0 and before.count("'") % 2 == 0:
-                # (not inside a string the line quotes: `echo "use httpRequest"`)
+            g = _jenkins_groovy_net(ln)
+            if g and n in jenkins_as_written:
+                at = g.start() + len(g.group(0)) - len(g.group(0).lstrip(" \t{;(="))
+                if jenkins_code[n][at:at + 1] == " ":
+                    g = None
+            g = g or _JENKINS_GROOVY_NET_RE.search(jenkins_code[n])
+            if g:
+                jenkins_said.add(n + 1)
                 out.append(Finding(rel, n + 1, "script-network-command",
                                    "runs Jenkins' httpRequest step, which sends an HTTP request" if g.group(1)
                                    else "checks out the job's source from its repository, a fetch from the Jenkins node"
@@ -8767,6 +12201,15 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
     text_until = -1             # the last line of a body Python reads that is read as lines
     unterminated_checked = -1   # the end of the last body with no terminator already checked as Python
     open_quote = None           # in a script, the quote a string left open at the end of the line before
+    jenkins_line_of: dict[int, int] = {}    # a Jenkinsfile line -> the line its command is reported at
+    no_network_lines: set[int] = set()      # the lines (1-based) of a Dockerfile `RUN --network=none` and its bodies
+    # in a Dockerfile, for each line index the index of the first line at or after it that starts an instruction
+    # (`RUN curl ...`): a body with no terminator line ends there for `--network=none`
+    next_instruction: list[int] = []
+    if dockerfile:
+        next_instruction = [len(lines)] * (len(lines) + 1)
+        for k in range(len(lines) - 1, -1, -1):
+            next_instruction[k] = k if _DOCKER_INSTRUCTION_RE.match(lines[k]) else next_instruction[k + 1]
     while i < len(lines):
         if i in skip:
             i += 1
@@ -8776,6 +12219,8 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                                (f"name: {compose_pulls[i]}: the step runs in this image, pulled from a registry when "
                                 if i in step_images else f"image: {compose_pulls[i]}: the image is pulled from a registry when ")
                                + f"{pulled_when} and it is not already present"))
+        for what in fetched.pop(i, ()):
+            out.append(Finding(rel, i + 1, "declared-remote-source", what))
         if i in py_steps:
             end, body = py_steps[i]
             found = _check_python(path, rel, source=body)
@@ -8785,7 +12230,7 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                         for f in found]
                 judged = {i + f.line for f in found}
                 for k in range(i, end):
-                    text_k = _GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", lines[k]))
+                    text_k = _GLOB_URL_RE.sub(" ", _blank_pattern_urls(lines[k]))
                     if k + 1 not in judged and _has_external_url(text_k):
                         out.append(_script_url_finding(rel, k + 1, text_k))
                 skip.update(range(i, end))
@@ -8803,7 +12248,7 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                 if not expands:
                     judged = {i + f.line for f in found}
                     for k in range(i + 1, end):
-                        text_k = _GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", lines[k]))
+                        text_k = _GLOB_URL_RE.sub(" ", _blank_pattern_urls(lines[k]))
                         if k + 1 not in judged and _has_external_url(text_k):
                             out.append(_script_url_finding(rel, k + 1, text_k))
                     # the command is read from the closing line on (it may go on with a trailing backslash), reported
@@ -8846,6 +12291,11 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
             stripped = _exec_form_as_words(stripped)
         # `git.exe pull`, `& "C:\Program Files\Git\bin\git.exe" pull`: the program by its bare name
         stripped = _normalize_programs(stripped)
+        # `RUN --network=none ...`: the instruction's lines, and the here-documents it runs (not one it writes to a
+        # file, which runs later), reach no network
+        no_network = dockerfile and _docker_run_without_network(stripped)
+        if no_network:
+            no_network_lines.update(range(first, i + 1))
         # Every here-document opened on this line, in order: the first body starts on the next line, each later one
         # where the one before it ended (`cat <<A; python3 - <<B`). An opener inside quotes is text
         # (`echo 'PROMPT<<PROMPT_EOF'` is a CI output's delimiter), and one with no terminator line after where its
@@ -8918,6 +12368,11 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
             target = _HEREDOC_TARGET_RE.search(segment)
             # (a Dockerfile's `COPY <<EOF /entry.sh` writes its body to that file, as `cat > /entry.sh <<EOF` does)
             to_file = to_file or (target is not None and dockerfile)
+            if no_network and not to_file:
+                # a body with no terminator line holds no later instruction (`RUN --network=none <<EOF` and then
+                # `RUN curl ...` with no `EOF`): only the lines before the next instruction run with no network
+                no_network_lines.update(range(body_start + 1, min(j, next_instruction[body_start]) + 1 if unterminated
+                                              else j + 1))
             written_py = target is not None and target.group(target.lastindex).strip("'\"").endswith((".py", ".pyw"))
             # an interpreter that reads the body is handed it whatever its own output is sent to
             # (`python3 - <<EOF > out.json`); `>` decides only for a program that writes the body out (`cat > x <<EOF`)
@@ -8957,7 +12412,7 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                         judged = {body_start + f.line for f in found}
                         for k, body_line in enumerate(lines[body_start:j]):
                             # an address on a line the Python check said nothing about is still an address here
-                            text_k = _GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", body_line))
+                            text_k = _GLOB_URL_RE.sub(" ", _blank_pattern_urls(body_line))
                             if body_start + k + 1 not in judged and _has_external_url(text_k):
                                 out.append(_script_url_finding(rel, body_start + k + 1, text_k))
                         skip.update(range(body_start, j + 1))
@@ -8966,11 +12421,26 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                 # A here-document handed to a program that is not a shell or an interpreter is text it reads:
                 # `cat <<EOF` prints it, `cat <<EOF | gh release create --notes-file=-` makes it release notes.
                 # Its lines are read for addresses, not for commands. The opening line itself is a command line.
+                # With an unquoted delimiter the shell first runs each `$(...)` and backquoted command in the body:
+                # a line holding one is read as a command line made of those commands alone (the text around them
+                # set to spaces, the length kept), and its other text for addresses.
                 for k in range(body_start, j):
-                    text = _GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", lines[k]))
+                    spans = [] if body_quoted or makefile else _substitution_spans(lines[k])
+                    outside = lines[k]
+                    if spans:
+                        kept = [" "] * len(lines[k])
+                        chars = list(lines[k])
+                        for s, e in spans:
+                            kept[s:e] = lines[k][s:e]
+                            chars[s:e] = " " * (e - s)
+                        outside = "".join(chars)
+                        lines[k] = "".join(kept)
+                    else:
+                        skip.add(k)
+                    text = _GLOB_URL_RE.sub(" ", _blank_pattern_urls(outside))
                     if _has_external_url(text):
                         out.append(_script_url_finding(rel, k + 1, text))
-                skip.update(range(body_start, j + 1))
+                skip.add(j)
             else:
                 opened.append(j)                    # a body a shell or another program reads, read as lines here
             body_start = j + 1
@@ -8982,6 +12452,10 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
             if km:
                 stripped = km.group(1).upper() + stripped[km.end(1):]
         base = _DOCKER_FROM_RE.match(stripped) if dockerfile else None
+        if dockerfile and not base and ("{{" in stripped or "<%" in stripped):
+            # a template's `FROM {{ base_image }}` or `FROM python:{{ v }}`: the image is a template expression, read
+            # as one word
+            base = _DOCKER_FROM_RE.match(_template_expressions_as_words(stripped))
         if base:
             # `FROM python:3.12 AS build`: the builder pulls the base image from a registry unless it is already
             # present; `FROM scratch` and an earlier stage's name pull nothing
@@ -9038,12 +12512,20 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
         # one that reaches nothing, or only this machine, does not speak for the rest. Once a command has been
         # reported as reaching further, the line has said what it does.
         line_start = len(out)
-        for stripped in _split_commands(stripped):
+        looked = line_start         # the findings of this line before this index have been looked at
+        # the commands to judge, next one last: the line's own, and those found after a command inside a quoted string
+        # or a command substitution (`sh -c "curl -sf http://localhost/ && npm install"`), with how deep they stand
+        segments = _split_commands(stripped)
+        work = [(segment, 0) for segment in reversed(segments)]
+        while work:
+            stripped, enclosed_depth = work.pop()
             # an address only mentioned (`echo "see https://..." && curl ... | sh`), or a program only named (`hash curl
-            # && curl ... | sh`, `mytool curl x; curl ... | sh`), does not end the judging either
-            if any(f.kind not in ("loopback-call", "inbound-listener", "external-url", "script-network-word")
-                   for f in out[line_start:]):
+            # && curl ... | sh`, `mytool curl x; curl ... | sh`), does not end the judging either (each finding is
+            # looked at once, so a line of many commands stays linear)
+            if any(out[k].kind not in ("loopback-call", "inbound-listener", "external-url", "script-network-word")
+                   for k in range(looked, len(out))):
                 break
+            looked = len(out)
             parsed: list[tuple[int, int]] = []        # `python -c` strings that parse: read as Python
             reported: list[tuple[int, int]] = []      # ... and that the Python check reported on
             for item in _inline_python(stripped, makefile):
@@ -9160,9 +12642,16 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                     continue
                 out += [Finding(rel, first, f.kind, f"in a -EncodedCommand script: {f.detail}")
                         for f in _check_script(Path("encoded.ps1"), rel, text=decoded)]
+            # `printf 'git pull\n' | sh`, `echo pull | xargs git`: the printed text is the shell's script, or the words
+            # xargs adds to the command it runs
+            for piped in (_piped_shell_text(stripped) if "|" in stripped else ()):
+                how, code = piped
+                out += [Finding(rel, first, f.kind, f"in text {how}: {f.detail}")
+                        for f in _check_script(Path("piped.sh"), rel, text=code)]
             hit = None if printed_line else next(
-                (m for m in _SCRIPT_NET_COMMAND_RE.finditer(stripped)
+                (m for m in _by_position(_SCRIPT_NET_COMMAND_RE.finditer(stripped), _far_remote_cmdlets(stripped))
                  if not any(qs < m.start() < qe for qs, qe in parsed)
+                 and not _colon_form_off_powershell(m, stripped)
                  and ((m.start() == m.start(1) and not stripped[m.end(1):m.end()]) or _at_command_start(stripped, m.start())
                       or (makefile and _make_runs_now(stripped, m.start())))
                  and (m.group(1).lower() not in _BARE_TOOLS
@@ -9178,6 +12667,11 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
             make_now = bool(hit) and makefile and _make_runs_now(stripped, hit.start())
             held = held and not make_now
             at_start = bool(hit) and (make_now or _at_command_start(stripped, hit.start()))
+            if hit and at_start and not held and enclosed_depth < _ENCLOSED_DEPTH:
+                # the commands after this one inside its quoted string or substitution run too: each is judged on its
+                # own once this one is found to reach no further (a line that reaches further stops the judging)
+                work.extend((piece, enclosed_depth + 1)
+                            for piece in reversed(_enclosed_commands_after(stripped, hit.start())))
             if not hit and not printed_line:
                 # programs judged by their arguments, by the same rules as the argv lists Python hands them
                 argv_found = _script_argv_findings(rel, first, stripped, parsed, held, makefile)
@@ -9211,10 +12705,13 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                 if tool == "npx" and _install_stays_here(command):
                     continue    # `npx --no-install tool`: runs a package already installed and fetches nothing
                 if tool == "curl" and "file://" in command and not URL_RE.search(command) and all(
-                        w.startswith(("-", "file://", "'file://", '"file://')) or (k > 1 and words[k - 1] in (
+                        # (a drive letter, `.` and a variable that holds a path are this machine: `file://C:/x`,
+                        # `file://$HOME/x`)
+                        (w.startswith("-") or re.match(r"['" r'"]?file://(?:localhost|[A-Za-z][:|]|\.|\$\{?(?:HOME|PWD|TMPDIR|USERPROFILE)\}?)?/',
+                                                       w, re.I)) or (k > 1 and words[k - 1] in (
                             "-o", "--output", "-H", "--header", "-A", "--user-agent", "-w", "--write-out"))
                         for k, w in enumerate(words[1:], 1)):
-                    continue    # `curl file:///etc/hosts`: reads a file on this machine
+                    continue    # `curl file:///etc/hosts`: reads a file on this machine (`file://host/share` names another)
                 if tool == "dig" and re.search(r"(?<!\S)@(?:localhost|127(?:\.\d{1,3}){3}|::1)(?!\S)", command):
                     out.append(Finding(rel, first, "loopback-call",
                                        "runs 'dig' against a name server on this machine; nothing leaves it at this line"))
@@ -9241,19 +12738,20 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                                    f"names {' '.join(hit.group(1).split())!r}, a program that reaches the network, "
                                    "in a place this line is NOT shown to run it from"))
                 continue
-            if hit and hit.group(1).lower() in ("curl", "wget") and URL_RE.search(stripped) and not _has_external_url(stripped):
+            if hit and hit.group(1).lower() in ("curl", "wget") and URL_RE.search(stripped) and not _has_external_url(stripped)                     and not _fetch_routed(hit.group(1), stripped[:hit.start()], stripped[hit.start():]):
                 # `curl http://localhost:8086/ping`: every address on the line is this machine
                 out.append(Finding(rel, first, "loopback-call",
                                    f"runs {hit.group(1)!r} against an address on this machine; nothing leaves it at this line"))
             elif hit and hit.group(1).lower() in _HOST_TOOLS and _SCRIPT_LOOPBACK_ARG_RE.search(stripped[hit.end():]) \
-                    and not _has_external_url(stripped) and not _ssh_routed(hit.group(1), stripped[hit.end():]):
+                    and not _has_external_url(stripped) and not _ssh_routed(hit.group(1), stripped[hit.end():])                     and not (hit.group(1).lower() in ("nc", "ncat", "netcat") and _fetch_routed(
+                        hit.group(1), stripped[:hit.start()], _first_command(stripped[hit.start():]))):
                 # `nc -z localhost 4100`, `ssh user@127.0.0.1`: the host named is this machine
                 out.append(Finding(rel, first, "loopback-call",
                                    f"runs {hit.group(1)!r} against an address on this machine; nothing leaves it at this line"))
             elif hit and hit.group(1).lower() in _COPY_TOOLS and at_start and not held \
                     and (hosts := _REMOTE_SPEC_HOST_RE.findall(_first_command(stripped[hit.end():]))) \
                     and all(_THIS_MACHINE_HOST_RE.fullmatch(h) for h in hosts) \
-                    and not re.search(r"\$|\w+://", _first_command(stripped[hit.end():])) \
+                    and not re.search(r"\$|(?<!\w)\w+://", _first_command(stripped[hit.end():])) \
                     and not _ssh_routed(hit.group(1), stripped[hit.end():]):
                 # `scp dist.tgz localhost:/srv/`: every host it names is this machine
                 out.append(Finding(rel, first, "loopback-call",
@@ -9272,8 +12770,8 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                 out.append(Finding(rel, first, "script-network-word",
                                    f"names {' '.join(hit.group(1).split())!r}, a program that reaches the network, "
                                    "in a place this line is NOT shown to run it from"))
-            elif _has_external_url(_GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", plain))):
-                out.append(_script_url_finding(rel, first, _GLOB_URL_RE.sub(" ", _PATTERN_URL_RE.sub(" ", plain))))
+            elif _has_external_url(_GLOB_URL_RE.sub(" ", _blank_pattern_urls(plain))):
+                out.append(_script_url_finding(rel, first, _GLOB_URL_RE.sub(" ", _blank_pattern_urls(plain))))
         # a line with a command that reaches further says so once; an address an earlier command only mentions is
         # then part of that claim, as it was when the line was judged whole
         if any(f.kind not in ("loopback-call", "inbound-listener", "external-url") for f in out[line_start:]):
@@ -9284,9 +12782,11 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
             out[line_start:] = [f for f in out[line_start:] if f.kind != "script-network-word"]
         else:
             words = [k for k, f in enumerate(out[line_start:]) if f.kind == "script-network-word"]
-            out[line_start:] = [f for k, f in enumerate(out[line_start:]) if k not in words[1:]]
+            drop = set(words[1:])       # a set: one lookup per row keeps a line of many names linear
+            out[line_start:] = [f for k, f in enumerate(out[line_start:]) if k not in drop]
         # a command whose program is a variable this file does not resolve, run with a subcommand that fetches
         # (`$(INSTALLER) install requests`, `"$VCS" pull`): what runs is not shown, and that it may fetch is
+        stripped = segments[-1]
         unresolved = None if len(out) > line_start else _UNRESOLVED_PROGRAM_RE.search(stripped)
         if unresolved and re.sub(r"[\"$%(){}]", "", unresolved.group(1)) in _MAKE_BUILTIN_PROGRAMS:
             unresolved = None       # `$(MAKE) install`: make's own variable for make, running a target here
@@ -9296,6 +12796,35 @@ def _check_script_lines(path: Path, rel: str, text: str | None = None) -> list[F
                                f"runs the program {' '.join(unresolved.group(1).split())} names, with "
                                f"{unresolved.group(2)!r}, a subcommand that fetches for the package managers and "
                                "version control tools that have it; which program runs is NOT shown"))
+        if ps_file and len(out) == line_start:
+            for segment in segments:
+                how = _ps_remote_unshown(segment, ps_sets_remote, ps_blocks)
+                if how:
+                    out.append(Finding(rel, first, "unresolved-call",
+                                       f"{how}; whether it runs on another computer is NOT shown"))
+                    break
+        if jenkins_beside:
+            for k in range(first - 1, min(i, len(lines))):
+                jenkins_line_of[k] = first
+            if any(f.kind not in ("loopback-call", "inbound-listener") for f in out[line_start:]):
+                jenkins_said.add(first)
+    # an address written in the Groovy beside a Jenkinsfile line's steps (`def u = 'https://...'; sh '''make'''`) is
+    # read as it is on a line with no step, unless the line's commands already gave a finding that says as much
+    for n, side_text in jenkins_beside.items():
+        at = jenkins_line_of.get(n, n + 1)
+        side_text = _GLOB_URL_RE.sub(" ", _blank_pattern_urls(side_text))
+        if at not in jenkins_said and _has_external_url(side_text):
+            out.append(_script_url_finding(rel, at, side_text))
+            jenkins_said.add(at)
+    # a fetch on a line the reading above passed over (inside a command it read as one)
+    for n in sorted(fetched):
+        out += [Finding(rel, n + 1, "declared-remote-source", what) for what in fetched[n]]
+    # a GitLab `include:` of an address is reported once, as what the pipeline fetches, not again as an address
+    if include_addresses:
+        out = [f for f in out if not (f.kind == "external-url" and f.line - 1 in include_addresses)]
+    # a Dockerfile `RUN --network=none` runs with no network: nothing its commands do is reported as reaching it
+    if no_network_lines:
+        out = [f for f in out if f.line not in no_network_lines or f.kind not in _REACHES_THE_NETWORK]
     return out
 
 
@@ -9352,7 +12881,7 @@ def line_magic_python(magic: str, text: str) -> str | None:
 
 
 # `files = !ls`, `out = %sx curl ...`, `a, b = %time f()`: IPython assigns what a shell escape or a line magic returns
-_ASSIGN_MAGIC_RE = re.compile(r"(\s*)(?:[A-Za-z_]\w*(?:\.\w+)*\s*,\s*)*[A-Za-z_]\w*(?:\.\w+)*\s*,?\s*=\s*(?=[!%])")
+_ASSIGN_MAGIC_RE = re.compile(r"(\s*)(?:[A-Za-z_]\w*(?:\.\w+)*\s*,\s*)*[A-Za-z_]\w*(?:\.\w+)*\s*(?:,\s*)?=\s*(?=[!%])")
 
 
 def _unassigned(line: str) -> str:
@@ -9532,6 +13061,16 @@ def python_units(path: Path) -> list[tuple[str, int | None]] | None:
     return None
 
 
+def _shown_cell_type(value) -> str:
+    """A notebook cell type the format does not have, as the report shows it: a string's first 40 characters in
+    quotes (`'ccc...'` when it is longer), any other value shortened by `reprlib`, so the text is bounded and its
+    quotes are paired."""
+    import reprlib
+    if isinstance(value, str):
+        return repr(value[:40]) + ("..." if len(value) > 40 else "")
+    return reprlib.repr(value)
+
+
 def _check_notebook(path: Path, rel: str, local_modules: frozenset[str] = frozenset(),
                     shadowed: set[str] | None = None, unlisted: set[str] | None = None,
                     own_names: frozenset[str] = frozenset(),
@@ -9559,6 +13098,18 @@ def _check_notebook(path: Path, rel: str, local_modules: frozenset[str] = frozen
     for number, text in cells:
         out += _check_cell_text(path, rel, number, text, f"cell {number}", local_modules, shadowed, unlisted,
                                 own_names, importable)
+    # A cell whose type is none of the format's (`code`, `markdown`, `raw`, and nbformat 3's `heading`; compared as
+    # written, as nbformat's schema does) makes the notebook one nbformat and Jupyter refuse to open: its text is not
+    # read as any kind of cell here, and the report says so.
+    known_types = {"code", "markdown", "raw"} | (set() if isinstance(data.get("cells"), list) else {"heading"})
+    for number, cell in _notebook_all_cells(data):
+        cell_type = cell.get("cell_type")
+        if not (isinstance(cell_type, str) and cell_type in known_types):
+            given = "no cell type" if cell_type is None else \
+                f"the cell type {_shown_cell_type(cell_type)}, which the notebook format does not have"
+            out.append(Finding(rel, number, "unparseable-source",
+                               f"cell {number} has {given}, so it was NOT analysed; "
+                               "absence of findings in it is not evidence of absence"))
     # What the notebook shows when it is opened: a markdown cell's images and markup, and the HTML or JavaScript a
     # cell saved as its output, which a trusted notebook renders and runs.
     for number, cell in _notebook_all_cells(data):
@@ -9948,6 +13499,239 @@ def _tag_blocks(text: str, names: tuple = ("script", "style")) -> list[re.Match]
         pos = close.end()
 
 
+# Where an HTML comment ends: `-->`, or `--!>`, which a browser also takes as the end
+_HTML_COMMENT_END_RE = re.compile(r"--!?>")
+# `<!--[if IE]>`: a conditional comment, whose content the browsers that honour it read as markup
+_CONDITIONAL_COMMENT_RE = re.compile(r"<!--\s*\[if\b", re.I)
+# Pages that a Jinja or Django engine may render
+_JINJA_PAGE_EXTS = frozenset({".html", ".htm", ".xhtml", ".svg"})
+# The template engines whose comment is `{# ... #}`, by their own extension
+_JINJA_TEMPLATE_EXTS = frozenset({".j2", ".jinja", ".jinja2", ".njk", ".twig"})
+# A page that is a Jinja or Django template: it holds a statement tag (`{% extends %}`, `{% block x %}`)
+_JINJA_STATEMENT_RE = re.compile(r"\{%[-+~]?\s*[A-Za-z]")
+# Elements whose text a browser reads as text, not markup (a `<!--` there opens no comment), and `<plaintext>`
+_RAW_TEXT_OPEN_RE = re.compile(r"<(title|textarea|xmp|iframe|noscript|noembed|noframes|plaintext)\b", re.I)
+_RAW_TEXT_CLOSE_RE = {name: re.compile(r"</" + name + r"\s*>", re.I)
+                      for name in ("title", "textarea", "xmp", "iframe", "noscript", "noembed", "noframes")}
+# A block whose text the engine prints as it stands: Jinja's `{% raw %}` with its `-` and `+` modifiers, Twig's and
+# Nunjucks' `{% verbatim %}`, Twig's `~` modifier. Its end is the tag of the same word; Twig's `~` (which Jinja refuses)
+# ends one only after a `verbatim` or a `~` opener, so a Jinja raw block is ended only where Jinja ends it.
+_JINJA_RAW_RE = re.compile(r"\{%([-+~]?)\s*(raw|verbatim)\s*([-+~]?)%\}")
+_JINJA_ENDRAW_RE = {(word, tilde): re.compile(r"\{%[-+" + ("~" if tilde else "") + r"]?\s*end" + word + r"\s*[-+"
+                                              + ("~" if tilde else "") + r"]?%\}")
+                    for word in ("raw", "verbatim") for tilde in (False, True)}
+# Inside a Jinja expression or statement: a string (a delimiter in it ends nothing), a bracket, or a delimiter's start
+_JINJA_TAG_SPECIAL_RE = re.compile(r"""['"{}()\[\]%]""")
+_JINJA_STRING_RE = re.compile(r"""'[^'\\]*(?:\\.[^'\\]*)*'|"[^"\\]*(?:\\.[^"\\]*)*\"""", re.S)
+_JINJA_CLOSERS = {"{": "}", "(": ")", "[": "]"}
+# Django's `{% verbatim %}` block, whose text Django does not read as tags
+_DJANGO_VERBATIM_RE = re.compile(r"\{%\s*verbatim\b")
+
+
+def _jinja_tag_end(text: str, at: int, kind: str) -> int:
+    """Where the `{{ ... }}` (`kind` "{") or `{% ... %}` (`kind` "%") tag opened at `at` ends, past its delimiter, as
+    the Jinja lexer reads it: a delimiter inside a string, or inside brackets the tag opened, does not end it. -1 when
+    it does not end, or holds what the lexer refuses (an unclosed string, a bracket closed that it did not open)."""
+    stack: list[str] = []
+    i = at + 2
+    while True:
+        s = _JINJA_TAG_SPECIAL_RE.search(text, i)
+        if s is None:
+            return -1
+        i, c = s.start(), s.group(0)
+        if c in "'\"":
+            q = _JINJA_STRING_RE.match(text, i)
+            if q is None:
+                return -1
+            i = q.end()
+            continue
+        if not stack and text.startswith("}}" if kind == "{" else "%}", i):
+            return i + 2
+        if c in _JINJA_CLOSERS:
+            stack.append(_JINJA_CLOSERS[c])
+        elif c != "%":
+            if not stack or stack[-1] != c:
+                return -1
+            stack.pop()
+        i += 1
+
+
+def _jinja_comment_spans(text: str) -> list[tuple[int, int]]:
+    """(start, end) of each `{# ... #}` comment as the Jinja lexer finds one: not inside a `{{ ... }}` expression, a
+    `{% ... %}` statement (whose strings and brackets are read as the lexer reads them) or a `{% raw %}` block, whose
+    text the engine reads another way. Past an expression or statement that does not close, which the engine refuses,
+    nothing more is taken as a comment, so no text is hidden; each tag is read once, so the pass is linear."""
+    spans: list[tuple[int, int]] = []
+    pos, n = 0, len(text)
+    no_endraw_after: dict[tuple[str, bool], int] = {}     # for each kind of end: none after this point
+    comment_end = [-1]
+    opener = re.compile(r"\{[{%#]")
+    while True:
+        m = opener.search(text, pos)
+        if not m:
+            return spans
+        at, kind = m.start(), text[m.start() + 1]
+        if kind == "#":
+            if comment_end[0] < at + 2:
+                c = text.find("#}", at + 2)
+                comment_end[0] = c if c >= 0 else n + 2
+            if comment_end[0] >= n:
+                return spans                # no `#}` after here: no comment closes
+            spans.append((at, comment_end[0] + 2))
+            pos = comment_end[0] + 2
+        elif kind == "%" and _JINJA_RAW_RE.match(text, at):
+            raw = _JINJA_RAW_RE.match(text, at)
+            which = (raw.group(2), raw.group(2) == "verbatim" or "~" in (raw.group(1), raw.group(3)))
+            end = _JINJA_ENDRAW_RE[which].search(text, raw.end()) if raw.end() < no_endraw_after.get(which, n + 1) \
+                else None
+            if end is None:
+                no_endraw_after[which] = min(no_endraw_after.get(which, n + 1), raw.end())
+                pos = raw.end()
+            else:
+                pos = end.end()
+        else:
+            pos = _jinja_tag_end(text, at, kind)
+            if pos < 0:
+                return spans
+
+
+# A template engine's own comments, by the template's extension: Jinja's `{# ... #}`, ERB's and EJS's `<%# ... %>`,
+# Handlebars' `{{!-- ... --}}` and `{{! ... }}`
+_TEMPLATE_COMMENT_PAIRS = {".erb": (("<%#", "%>"),), ".ejs": (("<%#", "%>"),),
+                           ".hbs": (("{{!--", "--}}"), ("{{!", "}}"))}
+
+
+def _blank_template_comments(text: str, engines: tuple[str, ...]) -> str:
+    """`text` of a template with the comments of each of its engines (`engines`, the template's own extensions)
+    blanked, spaces for characters and newlines kept: the engine removes them before anything reads the result."""
+    for ext in engines:
+        if ext in _JINJA_TEMPLATE_EXTS:
+            if "{#" in text:
+                text = _blank_spans(text, _jinja_comment_spans(text), _spaces_keep_newlines)
+        elif ext in _TEMPLATE_COMMENT_PAIRS:
+            pairs = _TEMPLATE_COMMENT_PAIRS[ext]
+            if any(a in text for a, _ in pairs):
+                text = _blank_spans(text, _delimited_spans(text, pairs), _spaces_keep_newlines)
+    return text
+
+
+def _blank_markup_comments(text: str, template_comments_span_blocks: bool | str = True, markup_from: int = 0) -> str:
+    """`text` with its comments blanked (spaces, newlines kept), each where it is one. First a template comment
+    (`{# ... #}`): in a Jinja-family template (`template_comments_span_blocks`) each one the Jinja lexer finds (not
+    inside a `{{ }}` expression, a `{% %}` statement or a `{% raw %}` block), which the engine removes with what it
+    holds before a browser reads the page; with "line" (a page that is a Django or Jinja template) only those that open
+    and close on one line, and none in a page holding `{% verbatim %}`. Elsewhere `{#` may be no comment (Svelte's
+    `{#if}`, Handlebars'
+    `{{#each}}`, a static page's text), and only one that opens outside a `<script>` or `<style>` block and closes
+    before the next is blanked. Then an HTML comment, from `markup_from` on (an Astro component's front matter, before
+    it, is code), as a browser's tokenizer reads one: it opens with `<!--` outside a tag, outside a script or style
+    block, outside the text of a raw-text element (`<title>`, `<textarea>`, `<xmp>`, `<iframe>`, `<noscript>`), a
+    CDATA section, a doctype, a processing instruction and an end tag, and ends at the first `-->` or `--!>` after it
+    (`<!-->` and `<!--->` are empty comments), so a `<script>` or `<style>` element inside it is not read. A conditional
+    comment (`<!--[if IE]> ... <![endif]-->`) is read as markup: the browsers that honour one load what it holds. A
+    `<!--` that nothing closes blanks nothing, so the rest of the file is read. Each step goes forward, and each
+    closing delimiter is searched for at most once past any point, so the pass is linear in the text."""
+    def spans_outside_blocks(src: str, find_next, end_of) -> list[tuple[int, int]]:
+        blocks = [(m.start(), m.end()) for m in _tag_blocks(src)]
+        spans, pos, k = [], 0, 0
+        while True:
+            at = find_next(src, pos)
+            if at < 0:
+                return spans
+            while k < len(blocks) and blocks[k][1] <= at:
+                k += 1
+            if k < len(blocks) and blocks[k][0] <= at:
+                pos = blocks[k][1]          # inside a script or style block: not a comment
+                continue
+            end, pos = end_of(src, at, blocks[k][0] if k < len(blocks) else len(src))
+            if end is not None:
+                spans.append((at, end))
+
+    jinja_close = [-1]
+
+    def jinja_next(src: str, pos: int) -> int:
+        return src.find("{#", pos)
+
+    def jinja_end(src: str, at: int, next_block: int) -> tuple[int | None, int]:
+        if jinja_close[0] < at + 2:
+            c = src.find("#}", at + 2)
+            jinja_close[0] = c if c >= 0 else len(src) + 2
+        c = jinja_close[0]
+        if c >= len(src) or (c + 2 > next_block and not template_comments_span_blocks):
+            return None, at + 2
+        return c + 2, c + 2
+
+    if "{#" in text and template_comments_span_blocks == "line":
+        # a page that is a Django or Jinja template, which of the two not known: a `{# ... #}` the Jinja lexer finds
+        # that opens and closes on one line is a comment to both (Django's ends at the line's end, and Django reads
+        # no tag inside `{% verbatim %}`)
+        text = _blank_spans(text, [] if _DJANGO_VERBATIM_RE.search(text) else [
+            (a, b) for a, b in _jinja_comment_spans(text) if text.find("\n", a, b) < 0], _spaces_keep_newlines)
+    elif "{#" in text:
+        text = _blank_spans(text, _jinja_comment_spans(text) if template_comments_span_blocks
+                            else spans_outside_blocks(text, jinja_next, jinja_end), _spaces_keep_newlines)
+    if "<!--" not in text:
+        return text
+    html_close = [-1, -1]                   # where the next comment end was found, and where it ends
+    unclosed: set[str] = set()              # raw-text elements, and CDATA, that nothing closes after some point
+    tag_memo: dict[int, int] = {}
+
+    def html_next(src: str, pos: int) -> int:
+        # the next `<!--` that is not inside a tag's attributes (`<img alt="<!--">`), the text of a raw-text element
+        # (`<title>`, `<textarea>`, `<noscript>`...), a CDATA section, a doctype, a processing instruction or an end
+        # tag: in each of those a browser opens no comment
+        while True:
+            at = src.find("<", max(pos, markup_from))
+            if at < 0 or src.startswith("<!--", at):
+                return at
+            raw = _RAW_TEXT_OPEN_RE.match(src, at)
+            if raw and re.match(r"[\s/>]", src[raw.end():raw.end() + 1]):
+                name = raw.group(1).lower()
+                if name == "plaintext":
+                    return -1               # the rest of the page is text
+                close = _RAW_TEXT_CLOSE_RE[name].search(src, raw.end()) if name not in unclosed else None
+                if close:
+                    pos = close.end()
+                    continue
+                unclosed.add(name)
+            if src.startswith("<![CDATA[", at):
+                end = src.find("]]>", at + 9) if "cdata" not in unclosed else -1
+                if end < 0:
+                    unclosed.add("cdata")
+                    end = src.find(">", at + 9)
+                if end < 0:
+                    return -1
+                pos = end + 1
+                continue
+            if src.startswith(("<!", "<?", "</"), at):
+                end = src.find(">", at + 2)
+                if end < 0:
+                    return -1               # a bogus comment or tag that runs to the end: nothing after opens one
+                pos = end + 1
+                continue
+            end = _page_tag_end(src, at, tag_memo)
+            pos = end if end >= 0 else at + 1
+
+    def html_end(src: str, at: int, next_block: int) -> tuple[int | None, int]:
+        if _CONDITIONAL_COMMENT_RE.match(src, at):
+            return None, at + 4
+        if src.startswith(">", at + 4) or src.startswith("->", at + 4):
+            end = at + 5 if src.startswith(">", at + 4) else at + 6
+            return end, end
+        if html_close[0] < at + 4:
+            c = _HTML_COMMENT_END_RE.search(src, at + 4)
+            html_close[:] = [c.start(), c.end()] if c else [len(src) + 4, len(src) + 4]
+        if html_close[0] >= len(src):
+            return None, at + 4
+        return html_close[1], html_close[1]
+
+    return _blank_spans(text, spans_outside_blocks(text, html_next, html_end), _spaces_keep_newlines)
+
+
+# An Astro component's front matter: the server code between its opening `---` lines, group 1
+_ASTRO_FRONT_MATTER_RE = re.compile(r"\A\ufeff?(?:[ \t]*\r?\n)*---[ \t]*\r?\n(.*?)^---[ \t]*$", re.S | re.M)
+
+
 def _markup_script_view(text: str, suffix: str) -> str:
     """The parts of a page or component that are JavaScript, everything else blanked (newlines kept): `<script>`
     blocks that hold code, an Astro component's front matter (server code between its `---` lines), and an MDX
@@ -9961,7 +13745,7 @@ def _markup_script_view(text: str, suffix: str) -> str:
         if not _DATA_SCRIPT_TYPE_RE.search(m.group(1)):
             mark(m.start(3), m.end(3))
     if suffix == ".astro":
-        fm = re.match(r"\A\ufeff?(?:[ \t]*\r?\n)*---[ \t]*\r?\n(.*?)^---[ \t]*$", text, re.S | re.M)
+        fm = _ASTRO_FRONT_MATTER_RE.match(text)
         if fm:
             mark(fm.start(1), fm.end(1))
     elif suffix == ".mdx":
@@ -10005,23 +13789,40 @@ def _browser_url_view(text: str) -> str:
     return _URL_ATTR_VALUE_RE.sub(fix, text) if ("\\" in text or "\t" in text or "\n" in text) else text
 
 
-def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: str | None = None) -> list[Finding]:
-    """Markup, a stylesheet or a template, read from `path` (or `text`, read as a file named like `path`)."""
+def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: str | None = None,
+                  engines: tuple[str, ...] = ()) -> list[Finding]:
+    """Markup, a stylesheet or a template, read from `path` (or `text`, read as a file named like `path`, rendered by
+    the template engines whose extensions are `engines`)."""
     out: list[Finding] = []
     if text is None:
         try:
             text = _reads.read_text(path)
         except OSError:
             return out
-    if _reads.suffix_of(path).lower() != ".css":
-        text = _decode_punctuation_entities(_browser_url_view(text))
-        # an import in a component's script or front matter is the same import it is in a .js file
-        out += _js_import_findings(_strip_js_comments(_markup_script_view(text, _reads.suffix_of(path).lower())), rel, unlisted)
+    suffix = _reads.suffix_of(path).lower()
+    # `{# ... #}` is a comment where a Jinja-family engine renders the file: a template named for one. A page that holds
+    # a `{% ... %}` statement may be a Jinja or a Django template, whose comments differ (Django's ends at the line's
+    # end), or a Liquid one, which has none: there only a comment on one line is taken as one ("line"). Elsewhere
+    # (a static page, a component) the static rule applies.
+    jinja: bool | str
+    if engines:
+        jinja = any(e in _JINJA_TEMPLATE_EXTS for e in engines)
+    elif suffix in _JINJA_TEMPLATE_EXTS:
+        jinja = True
+    else:
+        jinja = "line" if suffix in _JINJA_PAGE_EXTS and _JINJA_STATEMENT_RE.search(text) is not None else False
     # A URL inside a comment loads nothing. Comments are blanked with their newlines kept, so every
     # reported line number still points at the original file. Each comment syntax is honoured only
     # where it IS a comment: `/* */` inside <script> and <style> (and in a stylesheet), `<!-- -->`
-    # and Jinja `{# #}` outside them. A `<!--` inside a script string, or a `/*` in body text, is
+    # and Jinja `{# #}` outside them, over the whole text, so a comment holding a <script> or <style>
+    # element blanks the element. A `<!--` inside a script string, or a `/*` in body text, is
     # not a comment and blanks nothing.
+    if _reads.suffix_of(path).lower() != ".css":
+        text = _decode_punctuation_entities(_browser_url_view(text))
+        front = _ASTRO_FRONT_MATTER_RE.match(text) if suffix == ".astro" else None
+        text = _blank_markup_comments(text, jinja, front.end() if front else 0)
+        # an import in a component's script or front matter is the same import it is in a .js file
+        out += _js_import_findings(_strip_js_comments(_markup_script_view(text, _reads.suffix_of(path).lower())), rel, unlisted)
     anchor_lines: set[int] = set()
 
     def _blank(m: re.Match) -> str:
@@ -10036,7 +13837,7 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
     def _in_block(m: re.Match) -> str:
         body = m.group(3)
         if m.group(2).lower() != "script":
-            return m.group(1) + _CSS_SELECTOR_URL_RE.sub(
+            return m.group(1) + _css_selector_url_sub(
                 _spaces, _blank_spans(body, _delimited_spans(body, (("/*", "*/"),)), _newlines_only)) + m.group(4)
         if _DATA_SCRIPT_TYPE_RE.search(m.group(1)):
             # `<script type="application/ld+json">` holds data the browser does not execute
@@ -10059,22 +13860,25 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
 
     if _reads.suffix_of(path).lower() == ".css":
         text = _blank_spans(text, _delimited_spans(text, (("/*", "*/"),)), _newlines_only)
-        text = _CSS_SELECTOR_URL_RE.sub(_spaces, text)
+        text = _css_selector_url_sub(_spaces, text)
     else:
         pieces, last = [], 0
         block_starts = _line_starts(text)
         for m in _tag_blocks(text):
-            outside = text[last:m.start()]
-            pieces.append(_blank_spans(outside, _delimited_spans(outside, _MARKUP_COMMENT_PAIRS), _newlines_only))
+            pieces.append(text[last:m.start()])
             pieces.append(_in_block(m))
             last = m.end()
-        tail = text[last:]
-        pieces.append(_blank_spans(tail, _delimited_spans(tail, _MARKUP_COMMENT_PAIRS), _newlines_only))
+        pieces.append(text[last:])
         text = "".join(pieces)
-    # Component files keep script outside <script> tags (Astro front matter): `//` line comments
-    # there are blanked too. `//` right after `:` or a quote is a URL, not a comment.
+    # A component keeps code in its <script> blocks, its <style> blocks (whose languages, Sass and Less, take `//`
+    # comments) and, in Astro, its front matter: `//` line comments there are blanked. In the template, `//` is
+    # text (`<p>Docs // API</p>`) and blanks nothing. `//` right after `:` or a quote is a URL, not a comment.
     if _reads.suffix_of(path).lower() in {".vue", ".svelte", ".astro"}:
-        text = re.sub(r"""(?<![:'"`\\=(])//[^\n]*""", "", text)
+        code_spans = [(m.start(3), m.end(3)) for m in _tag_blocks(text)]
+        front = _ASTRO_FRONT_MATTER_RE.match(text) if _reads.suffix_of(path).lower() == ".astro" else None
+        if front and not any(a < front.end(1) and front.start(1) < b for a, b in code_spans):
+            code_spans = sorted(code_spans + [(front.start(1), front.end(1))])
+        text = _blank_spans(text, code_spans, lambda s: re.sub(r"""(?<![:'"`\\=(])//[^\n]*""", "", s))
     elif _reads.suffix_of(path).lower() in _PAGE_EXTS:
         # In a page, a browser acts on tags, on <script> and <style> blocks and on what a template
         # engine substitutes. Text between tags is displayed: a URL in a paragraph, in a <pre>
@@ -10115,6 +13919,9 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
     # so an attribute on a continuation line is still placed. A URL anywhere else in markup is reported
     # with a claim that stops at what the line shows.
     load_lines: set[int] = set()
+    # lines where the page loads from another machine by a reference with no web scheme (`//10.0.0.5/app.js`,
+    # `\\host\share\x.png`, `file://host/x.css`), which the line's own URL test does not see
+    elsewhere_lines: set[int] = set()
     starts = _line_starts(text)
     for m in _MARKUP_TAG_RE.finditer(text):
         tag = m.group(1).lower().rsplit(":", 1)[-1]
@@ -10122,7 +13929,10 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
         for a in _MARKUP_ATTR_RE.finditer(m.group(2)):
             attr = a.group(1).lower().rsplit(":", 1)[-1].lstrip("@")
             value = a.group(2)
-            if not (_has_external_url(value) or PROTO_REL_RE.search("=" + value)):
+            # (each candidate of a `srcset` is an address of its own: `a.png 1x, //10.0.0.5/b.png 2x`)
+            elsewhere = any(_markup_ref_elsewhere(v) for v in (
+                _srcset_urls(value.strip("'\"")) if attr in ("srcset", "imagesrcset") else (value,)))
+            if not (_has_external_url(value) or PROTO_REL_RE.search("=" + value) or elsewhere):
                 continue
             if (attr in _LOAD_ATTRS or (attr == "data" and tag == "object")
                     or (attr == "href" and tag in _HREF_LOAD_TAGS) or (attr == "style" and CSS_URL_RE.search(value))
@@ -10130,6 +13940,21 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
                     # `<base href>` is where every relative `src` and `href` on the page loads from
                     or (attr == "href" and tag == "base" and _page_has_relative_load(text))):
                 load_lines.add(bisect.bisect_right(starts, m.start(2) + a.start(2)))
+                if elsewhere:
+                    elsewhere_lines.add(bisect.bisect_right(starts, m.start(2) + a.start(2)))
+    # a stylesheet's `url(...)` and `@import`, in a stylesheet, a <style> block or a `style` attribute
+    if "url(" in text.lower() or "@import" in text.lower():
+        # (in a script, `url(...)` written as code is a call, and only one in a string may be a stylesheet value, as in
+        # `el.style.background = "url(...)"`; in a stylesheet, one a quote opens just before is text,
+        # `content: "url(...)"`)
+        scripts = [(b.start(), b.end()) for b in _tag_blocks(text, ("script",))]
+        for c in _CSS_REF_RE.finditer(text):
+            k = bisect.bisect_right(scripts, (c.start(), len(text))) - 1
+            quoted = text[max(0, c.start() - 1):c.start()] in ("'", '"', "`")
+            if quoted != (k >= 0 and scripts[k][0] <= c.start() < scripts[k][1]):
+                continue
+            if _markup_ref_elsewhere(c.group(1)):
+                elsewhere_lines.add(bisect.bisect_right(starts, c.start(1)))
     # A template name bound to an address and used where the page loads from: `{% set u = "https://..." %}`
     # or `{% macro mathjax(url="https://...") %}`, then `<script src="{{ url }}">`. Traced within the file.
     used_for_loading: set[str] = set()
@@ -10147,7 +13972,9 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
             for b in re.finditer(r"(?:\bset\s+|[(,]\s*)(\w+)\s*=([^=,)][^,)]*)", text[start:end]):
                 if b.group(1) in used_for_loading and (_has_external_url(b.group(2)) or PROTO_REL_RE.search(b.group(2))):
                     load_lines.add(bisect.bisect_right(starts, start + b.start(2)))
-    load_lines |= fetching_block_lines
+                elif b.group(1) in used_for_loading and _markup_ref_elsewhere(b.group(2)):
+                    elsewhere_lines.add(bisect.bisect_right(starts, start + b.start(2)))
+    load_lines |= fetching_block_lines | elsewhere_lines
     for i, line in enumerate(text.splitlines(), 1):
         # A namespace declaration or a vocabulary attribute names an identifier; nothing ever fetches it.
         line = _XMLNS_ATTR_RE.sub("", line)
@@ -10156,7 +13983,7 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
         stripped = _strip_origin_only_urls(line)
         # An anchor is a link the user must click: reported, and told apart from a load.
         without_anchors = _strip_anchors(stripped)
-        loads = _has_external_url(without_anchors) or PROTO_REL_RE.search(without_anchors)
+        loads = _has_external_url(without_anchors) or PROTO_REL_RE.search(without_anchors) or i in elsewhere_lines
         if not loads and (i in anchor_lines or without_anchors != stripped):
             out.append(Finding(rel, i, "external-link", "link to an external URL; nothing is fetched by loading the page"))
         elif loads and (i in load_lines or CSS_URL_RE.search(without_anchors)
@@ -10187,6 +14014,83 @@ def _check_markup(path: Path, rel: str, unlisted: set[str] | None = None, text: 
     return out
 
 
+# The extensions of template engines (Jinja, Nunjucks, Handlebars, EJS, Twig, ERB). A template is named for the file
+# it renders: `deploy.sh.j2` renders `deploy.sh`, `Dockerfile.j2` a Dockerfile, `index.html.erb` a page.
+_TEMPLATE_EXTS = frozenset({".j2", ".jinja", ".jinja2", ".njk", ".hbs", ".ejs", ".twig", ".erb"})
+
+
+def _template_inner(path: Path, rel: str) -> tuple[str, Path] | None:
+    """For a template, the reader the walk of a tree chooses for the file it renders, by that file's name (the
+    template's extensions taken off: `deploy.sh.j2` is `deploy.sh`, `x.js.ejs.erb` is `x.js`), with that name as a
+    path beside the template: "python", "ecmascript", "markup" (a page, a component or a stylesheet), "script" (a
+    shell, PowerShell or batch script, a build recipe or a pipeline file), or "unread" (a type this tool has no
+    reader for, such as `nginx.conf`). A first line naming an interpreter (`#!/bin/sh`) is read from the template.
+    None when the rendered name has no extension and selects no reader (`base.j2`, `crontab.j2`): such a template is
+    read as a page."""
+    name = path.name
+    while _reads.suffix_of(Path(name)).lower() in _TEMPLATE_EXTS:
+        name = name[:-len(_reads.suffix_of(Path(name)))]
+    inner = path.with_name(name)
+    inner_rel = rel[:len(rel) - len(path.name)] + name
+    suffix = _reads.suffix_of(inner).lower()
+    # Python by its extension or its name, or with no extension (or a CGI one) and a Python first line, as
+    # `_is_python_file` decides
+    if suffix in TEXT_EXTS or suffix in _PYTHON_FILE_EXTS or name.lower() in _PYTHON_FILE_NAMES or (
+            suffix in _SHEBANG_SCRIPT_EXTS and _is_python_script(path)):
+        return "python", inner
+    if is_manifest_path(inner_rel):
+        # a package file (`Pipfile.j2`, `requirements.txt.j2`, `package.json.j2`; `setup.py.j2` is read as Python,
+        # above): the manifest readers read only the file itself, so a template of one is not read as that type,
+        # whatever its name gives
+        return "unread", inner
+    if suffix in TS_EXTS or suffix in JS_EXTS:
+        return "ecmascript", inner
+    if suffix in MARKUP_EXTS:
+        return "markup", inner
+    # a script by its name, or with no extension and a shell's first line, as `_is_script` decides
+    first = b"" if suffix else _shebang(path)
+    if _is_recipe_name(inner_rel) or (first and any(sh in first for sh in (b"sh", b"bash", b"zsh", b"ksh", b"fish",
+                                                                             b"pwsh"))):
+        return "script", inner
+    # with no extension: a dotfile (`.bashrc`, `.env`) or a tool's file named with a capital (`Gemfile`, `BUILD`) is
+    # of a type with no reader; any other name (`base`, `crontab`) is read as a page
+    return ("unread", inner) if suffix or name[:1] == "." or name[:1].isupper() else None
+
+
+def _check_template_as_rendered(path: Path, rel: str, wrapped: tuple[str, Path], local_modules: frozenset[str],
+                                shadowed: set[str], unlisted: set[str], own_names: frozenset[str],
+                                importable: frozenset[str] | None, unlisted_js: set[str]) -> list[Finding]:
+    """A template read by the reader of the file it renders (`_template_inner`), each finding at the template's own
+    path. The template's tags are read as the rendered file's text: in a shell script `{{ url }}` is a word, and
+    Python that the tags leave unparseable (`{% if x %}`) is reported as `unparseable-source`, not read."""
+    reader, inner = wrapped
+    if reader == "python":
+        return _check_python(path, rel, local_modules, shadowed, unlisted=unlisted, own_names=own_names,
+                             importable=importable)
+    # the engines' own comments (`{# #}`, `<%# %>`, `{{! }}`) are removed before the rendered file exists
+    engines = _template_engines(path)
+    text = _blank_template_comments(_reads.read_text(path), engines)
+    if reader == "ecmascript":
+        return _check_ecmascript(path, rel, unlisted_js, text=text)
+    if reader == "markup":
+        return _check_markup(inner, rel, unlisted_js, text=text, engines=engines)
+    if reader == "unread":
+        # a type this tool has no reader for (`nginx.conf.j2`, `README.md.jinja`): read as a page is, for the loads
+        # and addresses it holds, and counted by the caller as not read under that type's extension
+        return _check_markup(path, rel, unlisted_js, text=text, engines=engines)
+    return _check_script(inner, rel, text=text)
+
+
+def _template_engines(path: Path) -> tuple[str, ...]:
+    """The template extensions a template's name ends with, outermost first (`x.sh.j2.erb`: `.erb`, `.j2`)."""
+    name, out = path.name, []
+    while _reads.suffix_of(Path(name)).lower() in _TEMPLATE_EXTS:
+        ext = _reads.suffix_of(Path(name))
+        out.append(ext.lower())
+        name = name[:-len(ext)]
+    return tuple(out)
+
+
 # ---------------------------------------------------------------------------
 # Content hash. Origin is MerkleSigner (--key): a MAC keyed by published text proves nothing about origin.
 # ---------------------------------------------------------------------------
@@ -10207,7 +14111,7 @@ _SIG_FIELDS = {"signature", "content_hash", "integrity_tag"}
 # Excluding them is what makes `findings_digest` reproducible.
 #
 # `signature_algorithm` and `public_root` are named here EXPLICITLY rather than
-# inherited from `_SIG_FIELDS`. They are now signed, but they must still not
+# inherited from `_SIG_FIELDS`. They are signed, but they must not
 # reach `findings_digest`, or the same audit of the same tree would reproduce
 # differently depending on who signed it -- which is the one property
 # `findings_digest` exists to provide.
@@ -10475,7 +14379,7 @@ def _hash_matches(report_dict: dict) -> bool:
         return False
     try:
         ch = hashlib.sha3_256(canonical_body(report_dict)).hexdigest()
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):      # RecursionError: a body nested too deep to serialise
         return False
     # bytes, not str: `compare_digest` refuses a str with any non-ASCII character
     return hmac.compare_digest(ch.encode("ascii"), claimed.encode("utf-8", "surrogatepass"))
@@ -10537,8 +14441,24 @@ def findings_digest_matches(report_dict: dict) -> bool:
         return True
     try:
         return report_dict.get("findings_digest") == hashlib.sha3_256(reproducible_body(report_dict)).hexdigest()
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, RecursionError):
         return False
+
+
+def _is_line_number(v) -> bool:
+    """A line number as reports carry it: a whole number, 0 when the finding is about the whole file."""
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def _is_utc_time(v) -> bool:
+    """An ISO 8601 date and time that states its offset from UTC, as every report this tool writes does."""
+    if not isinstance(v, str):
+        return False
+    try:
+        t = datetime.fromisoformat(v)
+    except ValueError:
+        return False
+    return t.tzinfo is not None and t.utcoffset() is not None
 
 
 def report_problem(report_dict) -> str | None:
@@ -10555,6 +14475,30 @@ def report_problem(report_dict) -> str | None:
     if not subject_matches(report_dict):
         return ("this report's in-toto subject does not name the tree its body names (target and subject_digest). "
                 "Not converted.")
+    # A body can hash to its own content hash and still not have a report's shape. The adapters read each finding
+    # as an object with a line number, so anything else is refused here, by name, before any of them runs.
+    findings = report_dict.get("findings")
+    if findings is not None and (
+            not isinstance(findings, list)
+            or any(not isinstance(f, dict) or not _is_line_number(f.get("line", 0))
+                   or any(not isinstance(f.get(k, ""), str) for k in ("file", "kind", "detail"))
+                   for f in findings)):
+        return ("this report's findings are not a list of findings (each an object with text fields and a line "
+                "number of 0 or more). Not converted.")
+    components = report_dict.get("components")
+    if components is not None and (
+            not isinstance(components, list)
+            or any(not isinstance(c, dict) or not _is_line_number(c.get("line", 0))
+                   or any(not isinstance(c.get(k, ""), str)
+                          for k in ("file", "primitive", "category", "quantum", "detail", "name", "ecosystem"))
+                   for c in components)):
+        return ("this report's components are not a list of components (each an object with text fields and a line "
+                "number of 0 or more). Not converted.")
+    when = report_dict.get("scanned_at_utc")
+    if when is not None and not _is_utc_time(when):
+        # every report this tool writes carries a time with its offset; one without would be read in the zone of
+        # whichever machine converts it, so two machines would give two documents
+        return "this report's scanned_at_utc is not a date and time with its UTC offset. Not converted."
     sig = report_dict.get("signature")
     if sig:
         # the same test `verify_report` makes: a signed report's `integrity_tag` is absent or the empty string, never null
@@ -10562,7 +14506,7 @@ def report_problem(report_dict) -> str | None:
             return "this report's signature does not belong to its body (the signer it names differs). Not converted."
         try:
             body = canonical_body(report_dict)
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, RecursionError):
             return "this report cannot be put in canonical form. Not converted."
         if not verify_any(body, sig):
             return "this report's signature does not verify against its body: it was changed after signing. Not converted."
@@ -10611,7 +14555,7 @@ def load_report(path: Path | str, check: bool = True, kind: str | None = None) -
     if text.startswith("﻿"):
         # an editor saved it with a byte-order mark: the report was written without one, so these are not its bytes
         raise ReportError(f"{path} starts with a byte-order mark the report was written without (an editor added it); "
-                          "a report is checked as the bytes the tool wrote, so save it as UTF-8 without one") from None
+                          "a report is UTF-8 text without one, so save it that way") from None
     try:
         data = strict_json_loads(text)
     except RecursionError:
@@ -10639,7 +14583,12 @@ def verify_any(message: bytes, sig: dict,
     no lattice or discrete-log assumption, and it claims conformance to no
     published standard - there is nothing here to fail a conformance test
     against.
+
+    `expected_root` is read as `verify_signature` reads it: a value that is not a str raises ValueError, and a str
+    that is not a root of 64 hex digits matches no signature.
     """
+    from .signer import _pinned_root
+    expected_root = _pinned_root(expected_root, strict=False)
     if not isinstance(sig, dict):
         return False
     algorithm = sig.get("algorithm")
@@ -10671,8 +14620,11 @@ def verify_report(report_dict: dict, expected_root: str | None = None,
       TAMPERED  - body does not match its own hash, the signature is invalid, or
                   the document is not a well-formed report at all.
 
-    Raises ValueError when `expected_root` is given but is not 64 hex digits.
+    Raises ValueError when `expected_root` is given but is not a str of 64 hex digits (bytes, a number or a list
+    included), whatever the report holds: a malformed root is the caller's mistake, not evidence about the report.
     """
+    from .signer import _pinned_root
+    expected_root = _pinned_root(expected_root)
     if not isinstance(report_dict, dict) or not _hash_matches(report_dict) or not findings_digest_matches(report_dict) \
             or not subject_matches(report_dict):
         return False, "TAMPERED"
@@ -10699,12 +14651,6 @@ def verify_report(report_dict: dict, expected_root: str | None = None,
     if not isinstance(sig, dict) or not _identity_matches(report_dict, sig):
         return False, "TAMPERED"
     body = canonical_body(report_dict)
-    if isinstance(expected_root, str):
-        expected_root = expected_root.strip().lower()
-        # A root that is not 64 hex digits is the caller's mistake, not evidence about the report: say so, as the
-        # command line does, instead of answering TAMPERED.
-        if len(expected_root) != 64 or any(c not in "0123456789abcdef" for c in expected_root):
-            raise ValueError("expected_root must be a public root of 64 hex digits")
     if not verify_any(body, sig, expected_root=expected_root):
         return False, "TAMPERED"
     return (True, "ATTESTED") if expected_root else (False, "UNVERIFIED")
@@ -10854,7 +14800,7 @@ def _gitlab_local_includes(files, walked: frozenset) -> frozenset:
 
 # `- template: templates/build.yml`, `template: /ci/steps.yml@self`, under `extends:` as well; `@other` names a
 # template in another repository, which is not in the tree
-_AZURE_TEMPLATE_RE = re.compile(r"""^\s*(?:-\s+)?\{?\s*template\s*:\s*['"]?([^'"\s#@,}]+\.ya?ml)(?:@([^\s,}'"]+))?['"]?\s*[,}]?.*$""")
+_AZURE_TEMPLATE_RE = re.compile(r"""^\s*(?:-\s+)?(?:\{\s*)?template\s*:\s*['"]?([^'"\s#@,}]+\.ya?ml)(?:@([^\s,}'"]+))?['"]?\s*[,}]?.*$""")
 
 
 def _azure_templates(files, walked: frozenset) -> frozenset:
@@ -10905,7 +14851,8 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
                           for part in rel.split("/")) | local_modules
     walked_rels = frozenset(rel for rel, _ in walk.files)
     # pipeline files a `.gitlab-ci.yml` pulls in by path (`include: local: ci/build.yml`): read as pipeline files
-    ci_included = _gitlab_local_includes(walk.files, walked_rels) | _azure_templates(walk.files, walked_rels)
+    gitlab_included = _gitlab_local_includes(walk.files, walked_rels)
+    ci_included = gitlab_included | _azure_templates(walk.files, walked_rels)
     beside: dict[str, set[str]] = {}         # directory -> module and package names Python finds there
     for rel, _ in walk.files:
         if rel.lower().endswith((".py", ".pyw")):
@@ -10922,6 +14869,7 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
     child_code_token = _CHILD_CODE_CACHE.set({})
     shadow_token = _SHADOWING_MODULES.set(_tree_shadows_containers(target))
     ci_token = _CI_INCLUDED.set(ci_included)
+    gitlab_token = _GITLAB_INCLUDED.set(gitlab_included)
     modules_token = _TREE_MODULES.set(_tree_module_names(walked_rels))
     extended_token = _EXTENDED_ROOTS.set(frozenset(extended))
     try:
@@ -10962,6 +14910,25 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
                     scanned += 1
                     findings += _check_ecmascript(p, rel, unlisted_js)
                     tree.append((rel, _file_digest(p)))
+                elif suffix in _TEMPLATE_EXTS and (wrapped := _template_inner(p, rel)) is not None:
+                    # a template named for the file it renders (`deploy.sh.j2`, `Dockerfile.j2`, `x.py.j2`) is read
+                    # as that file is, or counted as not read as that file would be (`nginx.conf.j2`)
+                    if wrapped[0] == "unread":
+                        # its own type is not read, so it is counted as not read under that type's extension; it is
+                        # still read as a page for the loads and addresses it holds, and its findings are bound by
+                        # the subject digest
+                        key = _reads.suffix_of(wrapped[1]).lower() or "(no extension)"
+                        unscanned[key] = unscanned.get(key, 0) + 1
+                        page =_check_template_as_rendered(p, rel, wrapped, local_modules, shadowed, unlisted,
+                                                           own_names, importable, unlisted_js)
+                        findings += page
+                        if page:
+                            tree.append((rel, _file_digest(p)))
+                    else:
+                        scanned += 1
+                        findings += _check_template_as_rendered(p, rel, wrapped, local_modules, shadowed, unlisted,
+                                                                own_names, importable, unlisted_js)
+                        tree.append((rel, _file_digest(p)))
                 elif suffix in MARKUP_EXTS:
                     scanned += 1
                     findings += _check_markup(p, rel, unlisted_js)
@@ -10997,12 +14964,20 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
                                         f"could not be opened ({type(exc).__name__}), so it was NOT analysed; "
                                         "absence of findings here is not evidence of absence"))
                 tree[:] = [e for e in tree if e[0] != rel] + [(rel, _UNREAD_DIGEST)]
+        for rel, why in walk.unlisted.items():
+            # a folder that could not be listed (permissions): what is under it was not read, so it is a finding and
+            # stands in the subject digest as unread, never a tree that is smaller than it is
+            findings.append(Finding(rel, 0, "unparseable-source",
+                                    f"folder could not be listed ({why}), so nothing under it was analysed; "
+                                    "absence of findings here is not evidence of absence"))
+            tree.append((rel, _UNREAD_DIGEST))
     finally:
         _UNLISTED_SINK.reset(sink_token)
         _PROGRAM_SINK.reset(programs_token)
         _CHILD_CODE_CACHE.reset(child_code_token)
         _SHADOWING_MODULES.reset(shadow_token)
         _CI_INCLUDED.reset(ci_token)
+        _GITLAB_INCLUDED.reset(gitlab_token)
         _TREE_MODULES.reset(modules_token)
         _EXTENDED_ROOTS.reset(extended_token)
     man_findings, man_tree = _check_manifests(target)
@@ -11023,14 +14998,15 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
         "files_by_extension": dict(sorted(unscanned.items())),
         "symbolic_links": walk.symlinks,
     }
-    rep.files_not_read = sum(unscanned.values()) + sum(skipped.values()) + walk.symlinks
+    rep.files_not_read = sum(unscanned.values()) + sum(skipped.values()) + walk.symlinks + len(walk.unlisted)
     rep.shadowed_imports = sorted(shadowed)
     rep.unlisted_imports = sorted(unlisted)
     rep.unlisted_js_imports = sorted(unlisted_js)
     rep.unlisted_programs = sorted(programs)
     rep.parser_python = f"{sys.version_info.major}.{sys.version_info.minor}"
     rep.files_scanned = scanned
-    rep.findings = [asdict(f) for f in findings]
+    # one tree lists a finding once: two matches that give the same file, line, kind and detail are one finding
+    rep.findings = list({json.dumps(d, sort_keys=True): d for d in (asdict(f) for f in findings)}.values())
     if findings:
         rep.verdict = "FINDINGS"
     elif scanned == 0:
@@ -11072,7 +15048,9 @@ def markdown_cell(text, in_table: bool = True) -> str:
     """Text from the audited tree as plain markdown: every character markdown or HTML would act on is escaped, and
     anything a renderer would turn into a link on its own is set as code, so a file cannot put an image, a link or a
     tag into a report, and a bar or a line break cannot end a table cell."""
-    t = str(text).replace("\r", " ").replace("\n", " ")
+    # every control character but the tab (a line break, an escape sequence a terminal would act on), the C1
+    # controls (NEL among them, which `str.splitlines` breaks at) and the line and paragraph separators
+    t = re.sub(r"[\x00-\x08\x0a-\x1f\x7f-\x9f  ]", " ", str(text))
     out, at = [], 0
     for m in _MD_AUTOLINK.finditer(t):
         link = m.group(0).rstrip(".,:;!?*_~'\")]")      # trailing punctuation is not part of a link
@@ -11098,8 +15076,10 @@ def markdown_code(text, in_table: bool = True, note: bool = True) -> str:
     in a name cannot close the span. In a table a bar is escaped, which the table reads and removes. A control
     character (a line break in a file name) is written as its escape, `\\x0a`, so the name shown is the name."""
     # (and a character that reorders the text around it, `‮`, so a name cannot be shown as another)
-    t = re.sub(r"[\x00-\x1f\x7f]", lambda m: f"\\x{ord(m.group(0)):02x}", str(text))
-    t = re.sub(r"[؜‎‏‪-‮⁦-⁩]", lambda m: f"\\u{ord(m.group(0)):04x}", t)
+    # (the C1 controls too: U+0085, NEL, breaks a line wherever `str.splitlines` or a terminal reads the text)
+    t = re.sub(r"[\x00-\x1f\x7f-\x9f]", lambda m: f"\\x{ord(m.group(0)):02x}", str(text))
+    # (and the line and paragraph separators, U+2028 and U+2029)
+    t = re.sub(r"[؜‎‏‪-‮⁦-⁩  ]", lambda m: f"\\u{ord(m.group(0)):04x}", t)
     shown = t.replace("|", "\\|") if in_table else t
     run = max((len(r) for r in re.findall(r"`+", shown)), default=0)
     pad = " " if run else ""
@@ -11289,7 +15269,8 @@ def _main(args: argparse.Namespace) -> int:
             print("error: --advance-key needs --key PATH", file=sys.stderr)
             return 2
         if not args.key.is_file():
-            print(f"error: signing key {args.key} does not exist", file=sys.stderr)
+            what = "is a folder, not a key file" if args.key.is_dir() else "does not exist"
+            print(f"error: signing key {args.key} {what}", file=sys.stderr)
             return 2
         signer = MerkleSigner.load(args.key)
         new_index = signer.advance(args.advance_key)

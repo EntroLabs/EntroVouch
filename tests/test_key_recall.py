@@ -98,8 +98,9 @@ def _forms() -> tuple[dict[str, str], dict[str, tuple[str, str, bytes]]]:
     return files, archives
 
 
-# The twelve forms the tool does not report. Five are in files it reads; the connection URL is a documented limit.
-MISSED_IN_FILES_READ = {"py_auth_tuple", "py_b64decode", "py_conn_url", "py_default_arg", "properties_password"}
+# The eleven forms the tool does not report. Four are in files it reads, each a stated limit in docs/TOOLS.md: the
+# connection URL, a password passed in a tuple, and two Python names that are only `key` or `token`.
+MISSED_IN_FILES_READ = {"py_auth_tuple", "py_b64decode", "py_conn_url", "py_default_arg"}
 MISSED_FILES_NOT_READ = {"js_const", "dockerfile_env", "shell_export", "java_field", "terraform",
                          "archive_zip", "archive_targz"}
 
@@ -127,4 +128,4 @@ def test_key_provenance_recall_is_what_the_readme_says(tmp_path):
     assert missed == MISSED_IN_FILES_READ | MISSED_FILES_NOT_READ, (
         f"key_provenance recall changed: missed now {sorted(missed)}; update the README's recall line, and treat a "
         "form that is now reported as tuning data")
-    assert len(cases) - len(missed) == 28
+    assert len(cases) - len(missed) == 29

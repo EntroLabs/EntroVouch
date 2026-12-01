@@ -1,8 +1,8 @@
 {
   "tool": "ENTROVOUCH CBOM generator",
-  "tool_version": "1.1.5",
+  "tool_version": "1.1.6",
   "target": "entrovouch/examples/sample_service",
-  "scanned_at_utc": "2026-10-28T09:35:33.234014+00:00",
+  "scanned_at_utc": "2026-11-30T01:32:00.729651+00:00",
   "files_scanned": 6,
   "verdict": "BROKEN-CRYPTO",
   "summary": {
@@ -10,8 +10,7 @@
     "VULNERABLE": 1,
     "WEAK-RNG": 1,
     "REVIEW": 2,
-    "GROVER-REDUCED": 2,
-    "SAFE": 5
+    "SAFE": 7
   },
   "components": [
     {
@@ -36,7 +35,7 @@
       "primitive": "RSASSA-PKCS1-v1_5 (JWS RSnnn)",
       "category": "signature",
       "quantum": "VULNERABLE",
-      "detail": "token: \"RS256\""
+      "detail": "token \"RS256\" in a string literal"
     },
     {
       "file": "tokens.py",
@@ -61,22 +60,6 @@
       "category": "library",
       "quantum": "REVIEW",
       "detail": "from cryptography.hazmat.primitives import ..."
-    },
-    {
-      "file": "tokens.py",
-      "line": 28,
-      "primitive": "SHA-256",
-      "category": "hash",
-      "quantum": "GROVER-REDUCED",
-      "detail": "hashlib.sha256"
-    },
-    {
-      "file": "tokens.py",
-      "line": 38,
-      "primitive": "SHA-256",
-      "category": "hash",
-      "quantum": "GROVER-REDUCED",
-      "detail": "hashlib.sha256"
     },
     {
       "file": "tokens.py",
@@ -112,11 +95,27 @@
     },
     {
       "file": "tokens.py",
+      "line": 28,
+      "primitive": "SHA-256",
+      "category": "hash",
+      "quantum": "SAFE",
+      "detail": "hmac.new(...) with hashlib.sha256"
+    },
+    {
+      "file": "tokens.py",
       "line": 38,
       "primitive": "HMAC",
       "category": "mac",
       "quantum": "SAFE",
       "detail": "hmac.new(...)"
+    },
+    {
+      "file": "tokens.py",
+      "line": 38,
+      "primitive": "SHA-256",
+      "category": "hash",
+      "quantum": "SAFE",
+      "detail": "hmac.new(...) with hashlib.sha256"
     }
   ],
   "files_not_parsed": [],
@@ -125,7 +124,7 @@
     "symbolic_links": 0,
     "files_not_python": 2
   },
-  "scope_statement": "Static analysis of Python source names the cryptographic primitives a codebase REFERENCES; it cannot prove a referenced primitive is reached at runtime, cannot always infer a dynamically-computed key SIZE, cannot see crypto behind obfuscation, and reads no language but Python. It is an inventory of the primitives this tool knows plus a post-quantum status, NOT a proof of cryptographic soundness. NOTHING-VULNERABLE-FOUND means nothing vulnerable came to this tool's attention in the files it read; REVIEW-NEEDED means nothing was classified vulnerable or broken and at least one component (a library whose algorithm is chosen at the call, a mode, a switch) needs a person to classify it, or a Python file would not parse and is listed in files_not_parsed; NOT-ANALYSED means no file was read.",
+  "scope_statement": "Static analysis of Python source names the cryptographic primitives a codebase REFERENCES; it cannot prove a referenced primitive is reached at runtime, cannot always infer a dynamically-computed key SIZE, cannot see crypto behind obfuscation, and reads no language but Python. It is an inventory of the primitives this tool knows plus a post-quantum status, NOT a proof of cryptographic soundness. The statuses follow NIST IR 8547 (October 2026): VULNERABLE is public-key cryptography NIST deprecates after 2030 and disallows after 2035, and DSA, which IR 8547 does not list among the algorithms the current FIPS 186 specifies; 112-BIT is a hash at the 112-bit level NIST disallows in 2030; PQ-PENDING is a post-quantum algorithm whose NIST standard is not final; SAFE is what NIST does not ask to migrate, and is not a CNSA 2.0 statement. NOTHING-VULNERABLE-FOUND means nothing vulnerable came to this tool's attention in the files it read; REVIEW-NEEDED means nothing was classified vulnerable or broken and at least one component (a library whose algorithm is chosen at the call, ECB mode, a switch) needs a person to classify it, or a Python file would not parse and is listed in files_not_parsed; NOT-ANALYSED means no file was read.",
   "subject": [
     {
       "name": "entrovouch/examples/sample_service",
@@ -136,8 +135,8 @@
   ],
   "subject_digest": "0855e8da6d88266811290678063bc7e21d53a1460c74a3b451a7c029a78313df",
   "tree_listing_digest": "2bb4dea5c99d961c720f507e2ae697793c8642d69c9e1157bcd49d5bd78aaaf5",
-  "findings_digest": "918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02",
-  "content_hash": "7af61bc4cb4e81f7f42110e9263b46a5b921226fcc461d5f18d5a0a57cc7af13",
+  "findings_digest": "f2704efb8a127424a6c63bc4212760fec8a2828df0420f3a08fb9e2bb3f8239e",
+  "content_hash": "03610dcacb99667c8adf0a857b9ecfa5f2782b033b8405d49dcd1f87bfb867e0",
   "integrity_tag": "",
   "self_scan_suppressed": false,
   "parser_python": "3.14",

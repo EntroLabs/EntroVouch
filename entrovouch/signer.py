@@ -12,8 +12,10 @@ signature.
 
 WHY HASH-BASED
 --------------
-- Post-quantum by construction. Security rests only on the preimage and
-  collision resistance of SHA3-256: no lattice assumption, no number theory.
+- Post-quantum by construction. Security rests on the preimage and collision
+  resistance of SHA3-256, and on SHA3-256 as a pseudorandom function for
+  deriving the one-time secrets from the seed (the `sk` line below): no lattice
+  assumption, no number theory.
   This package's own CBOM classifier scores hash-based signatures as SAFE, so
   the tool is consistent with its own policy.
 - Pure standard library. This package has zero dependencies on purpose; the
@@ -60,7 +62,7 @@ import re
 from dataclasses import dataclass, field
 from contextlib import nullcontext
 import threading
-from ._state_io import state_lock, atomic_write, read_state_text, remove_stale_temps
+from ._state_io import state_lock, atomic_write, read_state_json, remove_stale_temps
 from pathlib import Path
 
 __all__ = [
@@ -191,6 +193,15 @@ class MerkleSigner:
     _leaf_cache: list[bytes] | None = None
     _thread_lock: object = field(default_factory=threading.RLock, repr=False, compare=False)
 
+    def __post_init__(self):
+        # the rules `load` and `create` apply, so a signer made in memory signs only what a verifier accepts
+        if not isinstance(self.seed, bytes) or len(self.seed) != 32:
+            raise SignerError("the seed is 32 bytes")
+        if type(self.height) is not int or not 1 <= self.height <= _MAX_KEY_HEIGHT:
+            raise SignerError(f"invalid tree height (1..{_MAX_KEY_HEIGHT})")
+        if type(self.next_index) is not int or not 0 <= self.next_index <= (1 << self.height):
+            raise SignerError("next_index outside the tree")
+
     # -- lifecycle ---------------------------------------------------------
     @classmethod
     def create(cls, path: Path, height: int = 10) -> "MerkleSigner":
@@ -208,9 +219,9 @@ class MerkleSigner:
     @classmethod
     def load(cls, path: Path) -> "MerkleSigner":
         try:
-            raw = json.loads(read_state_text(path))
+            raw = read_state_json(path)
         except ValueError:
-            raise SignerError('malformed signing state: not JSON') from None
+            raise SignerError('malformed signing state: not JSON (or a key given twice, or nested too deep)') from None
         if not isinstance(raw, dict) or set(raw) != {"seed", "height", "next_index"}:
             raise SignerError('malformed signing state: expected exactly seed, height and next_index')
         h = raw["height"]
@@ -395,6 +406,23 @@ class MerkleSigner:
         return sig
 
 
+def _pinned_root(expected_root, strict: bool = True) -> str | None:
+    """The root a caller pinned, in the form signatures carry it: None stays None; a str is stripped and put in lower
+    case (a root pasted in capitals or with a newline is the same root). A value that is not a str at all (bytes, a
+    number, a list) is the caller's mistake and not evidence about any signature, so it raises ValueError rather than
+    being compared and answered as a mismatch. With `strict`, a str that is not then 64 hex digits raises too; without
+    it, such a str is returned and matches no signature."""
+    if expected_root is None:
+        return None
+    if not isinstance(expected_root, str):
+        raise ValueError(f"expected_root must be a public root of 64 hex digits given as a str, "
+                         f"not {type(expected_root).__name__}")
+    root = expected_root.strip().lower()
+    if strict and not _is_hex32(root):
+        raise ValueError("expected_root must be a public root of 64 hex digits")
+    return root
+
+
 def verify_signature(message: bytes, sig: dict, expected_root: str | None = None) -> bool:
     """Verify a signature using ONLY public material.
 
@@ -402,11 +430,14 @@ def verify_signature(message: bytes, sig: dict, expected_root: str | None = None
     signature is internally consistent but NOT who produced it - which is the
     exact confusion this module exists to remove, so callers verifying a report
     from a third party must always pass it.
+
+    `message` is any bytes-like object (bytes, bytearray, memoryview). Raises
+    ValueError when `expected_root` is given and is not a str; a str that is not
+    a root of 64 hex digits matches no signature, so the answer is False.
     """
+    expected_root = _pinned_root(expected_root, strict=False)
     if not isinstance(sig, dict) or not isinstance(message, (bytes, bytearray, memoryview)):
         return False
-    if isinstance(expected_root, str):
-        expected_root = expected_root.strip().lower()   # a root pasted in capitals or with a newline is the same root
     try:
         if sig.get("algorithm") != ALGORITHM:
             return False

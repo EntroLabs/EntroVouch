@@ -17,6 +17,7 @@ import pytest
 from entrovouch import attestation
 from entrovouch.no_egress_auditor import audit, report_dict
 from entrovouch.signer import MerkleSigner, verify_signature
+from _speed import SLOW
 
 URL = "https://e.example/x"
 
@@ -495,9 +496,9 @@ def test_nested_python_c_through_wrappers_stays_fast(tmp_path):
         code = ('import subprocess; subprocess.run(["chroot", "--userspec", "python", "python", "python", "-c", '
                 + repr(code) + "])")
     (tmp_path / "a.py").write_text(code + "\n", encoding="utf-8")
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     audit(tmp_path, label="t")
-    assert time.perf_counter() - t0 < 3
+    assert time.process_time() - t0 < 3 * SLOW
 
 
 @pytest.mark.parametrize("argv", [
@@ -514,13 +515,13 @@ def test_a_long_wrapper_line_stays_fast(tmp_path):
     import time
     words = ", ".join(['"sudo", "-u", "a", "-g", "b", "env", "-u", "c", "nice", "-n", "d"'] * 6)
     src = f'import subprocess\nsubprocess.run([{words}, "curl", "{URL}"])\n'
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     _audit(tmp_path, src)
-    assert time.perf_counter() - t0 < 5
+    assert time.process_time() - t0 < 5 * SLOW
 
 
 
-# ---------------------------------------------------------------- round 8: options with a spelled-out start, no-run
+# ---------------------------------------------------------------- options with a spelled-out start, no-run
 SOCK = "import socket; socket.create_connection(('evil.example', 80))"
 
 
@@ -557,7 +558,7 @@ def test_code_handed_to_python_after_wrappers_is_always_read(tmp_path, argv):
     ('["timeout", "--", "5", "curl", URL]', "subprocess-net-binary"),   # (`timeout 5 -- curl` runs `--`)
     ('["timeout", "5", adj, "-v", URL]', "external-url"),            # after DURATION the program: adj runs
     ('["env", adj, URL]', "external-url"),
-    (repr(["nohup"] * 40 + ["curl", "https://e.example/x"]), "external-url"),   # past the depth followed
+    (repr(["nohup"] * 40 + ["curl", "https://e.example/x"]), "unresolved-call"),   # past the depth followed
 ])
 def test_the_documented_reading_names_the_kind(tmp_path, argv, kind):
     src = f'import subprocess, sys\nadj = lvl = u = input()\nURL = "{URL}"\nsubprocess.run({argv})\n'
@@ -591,13 +592,13 @@ def test_a_relative_import_or_a_swapped_dependency_is_not_the_container(tmp_path
 def test_alternating_unknown_options_and_wrappers_stay_fast(tmp_path, argv):
     import time
     src = f'import subprocess\nh = input()\nsubprocess.run({argv})\n'
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     _audit(tmp_path, src)
-    assert time.perf_counter() - t0 < 3
+    assert time.process_time() - t0 < 3 * SLOW
 
 
 
-# ---------------------------------------------------------------- round 9: a spelled-out start helps only the wrappers
+# ---------------------------------------------------------------- a spelled-out start helps only the wrappers
 @pytest.mark.parametrize("argv,kind", [
     ('["git", "-c", f"a={b}", "-C", repo, "push"]', "git-remote"),
     ('["kubectl", "version", f"--client={c}"]', "subprocess-net-binary"),
@@ -737,9 +738,9 @@ def test_twenty_thousand_unspelled_words_are_read_quickly(tmp_path):
     import time
     words = ", ".join(["x"] * 20000)
     src = f'import subprocess\nx = input()\nsubprocess.run(["timeout", {words}, "curl", "{URL}"])\n'
-    start = time.perf_counter()
+    start = time.process_time()
     rep = _audit(tmp_path, src)
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
     assert [f["kind"] for f in rep.findings] == ["unresolved-call"]
 
 

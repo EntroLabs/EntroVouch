@@ -287,7 +287,7 @@ def _fingerprint(kind: str, file: str, detail: str, occurrence: int = 0) -> str:
     (`occurrence`, counted from 0), so neither is merged into the other.
     """
     h = hashlib.sha256()
-    for part in (kind, file.replace("\\", "/"), detail):
+    for part in (kind, file, detail):
         h.update(part.encode("utf-8"))
         h.update(b"\x1f")
     if occurrence:
@@ -296,6 +296,9 @@ def _fingerprint(kind: str, file: str, detail: str, occurrence: int = 0) -> str:
 
 
 _URI_SAFE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~/")
+
+
+_URI_BASE = "SRCROOT"
 
 
 def _uri_reference(path: str) -> str:
@@ -337,16 +340,20 @@ def to_sarif(report_dict: dict, level: str = "warning") -> dict:
     ordered = sorted(findings, key=lambda f: int(f.get("line", 0) or 0))     # stable: equal lines keep report order
     occurrence_of = {}
     for f in ordered:
-        key = (f.get("kind", "unknown"), str(f.get("file", "")).replace("\\", "/"), f.get("detail", ""))
+        key = (f.get("kind", "unknown"), str(f.get("file", "")), f.get("detail", ""))
         occurrence_of[id(f)] = seen.get(key, 0)
         seen[key] = seen.get(key, 0) + 1
     for f in findings:
         kind = f.get("kind", "unknown")
-        rel = str(f.get("file", "")).replace("\\", "/")
+        # reports write paths with `/` between folders, so a `\` is part of a file's name (a POSIX name may hold
+        # one) and is percent-encoded as `%5C` with every other byte outside the unreserved set, never turned into a
+        # folder separator that would name another file
+        rel = str(f.get("file", ""))
         # a relative URI reference: a space, `#`, `%` or a non-ASCII letter in a path is percent-encoded
         uri = _uri_reference(rel)
         line = int(f.get("line", 0) or 0)
-        physical: dict = {"artifactLocation": {"uri": uri}}
+        # relative to the audited tree's root, named as SARIF 2.1.0 section 3.4.4 asks of a relative reference
+        physical: dict = {"artifactLocation": {"uri": uri, "uriBaseId": _URI_BASE}}
         result: dict = {"ruleId": kind, "level": level, "message": {"text": f.get("detail", "")}}
         if rel.lower().endswith(".ipynb"):
             # a notebook finding is reported at a cell number, not a line of the file's JSON: no region, the cell
@@ -379,6 +386,9 @@ def to_sarif(report_dict: dict, level: str = "warning") -> dict:
         }]
     run = {
         "tool": {"driver": driver},
+        # where the tree sits on the machine that audited it is not in the report, and would differ by machine, so
+        # the base has no `uri` (SARIF 2.1.0 section 3.14.14): a viewer resolves it to the checkout it opens
+        "originalUriBaseIds": {_URI_BASE: {"description": {"text": "The root of the audited tree."}}},
         "invocations": [invocation],
         "results": results,
         "properties": {

@@ -39,12 +39,13 @@ import hashlib
 import hmac
 import json
 import os
+import re
 import threading
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ._state_io import atomic_write, read_state_text, remove_stale_temps, state_lock
+from ._state_io import atomic_write, read_state_json, remove_stale_temps, state_lock
 from .signer import IndexReuse, KeyExhausted, SignerError, _refuse_second_name
 
 __all__ = [
@@ -114,6 +115,7 @@ _HSS_MAX_LEVELS = 8          # RFC 8554 Section 6: L is at most 8
 # Signing builds the whole tree once per process: 2**h leaves, each p * (2**w - 1) hashes. A height-10 tree with W8
 # is about nine million SHA-256 calls (well under a minute); taller trees are verified here, not made.
 _MAX_SIGNING_HEIGHT = 10
+_LOWER_HEX = re.compile(r"[0-9a-f]*")
 
 
 def _u32(x: int) -> bytes:
@@ -222,13 +224,33 @@ def _parse_lms_public_key(pub: bytes):
     return lms_type, ots_type, pub[8:24], pub[24:]
 
 
+# what the verifiers take for a public key, a message and a signature alike
+_BYTES_LIKE = (bytes, bytearray, memoryview)
+
+
+def _octets(*values) -> list[bytes] | None:
+    """Each argument's bytes in order, or None when one is not bytes-like or cannot be read (a released view). A view
+    is read by its bytes whatever its item size, shape or stride (`memoryview(b).cast('I')` is the bytes `b`)."""
+    if not all(isinstance(v, _BYTES_LIKE) for v in values):
+        return None
+    try:
+        return [v.tobytes() if isinstance(v, memoryview) else bytes(v) for v in values]
+    except (ValueError, TypeError, BufferError):
+        return None
+
+
 def lms_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
-    """RFC 8554 Algorithm 6a. True only for a valid signature of `message` under `public_key`."""
-    parsed = _parse_lms_public_key(bytes(public_key))
-    if parsed is None or not isinstance(message, (bytes, bytearray)):
+    """RFC 8554 Algorithm 6a. True only for a valid signature of `message` under `public_key`. Each argument is a
+    bytes-like object (bytes, bytearray or memoryview, read by its bytes whatever its item size), as
+    `signer.verify_signature` takes its message; any other argument, and a view that cannot be read, gives False."""
+    read = _octets(public_key, message, signature)
+    if read is None:
+        return False
+    public_key, message, sig = read
+    parsed = _parse_lms_public_key(public_key)
+    if parsed is None:
         return False
     lms_type, ots_type, I, T1 = parsed
-    sig = bytes(signature)
     _, family, m, h = LMS_VERIFY_TYPES[lms_type]
     if len(sig) < 8:
         return False
@@ -242,7 +264,7 @@ def lms_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
         return False
     if q >= (1 << h) or len(sig) != lms_signature_length(lms_type, ots_type):
         return False
-    kc = _ots_candidate(I, q, sig[4:4 + ots_len], bytes(message), ots_type)
+    kc = _ots_candidate(I, q, sig[4:4 + ots_len], message, ots_type)
     if kc is None:
         return False
     hf = _hash(family, m)
@@ -262,9 +284,14 @@ def lms_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
 
 
 def hss_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
-    """RFC 8554 Section 6.3: verify an HSS signature against an HSS public key (u32 L || LMS public key)."""
-    pub, sig = bytes(public_key), bytes(signature)
-    if len(pub) < 4 or len(sig) < 4 or not isinstance(message, (bytes, bytearray)):
+    """RFC 8554 Section 6.3: verify an HSS signature against an HSS public key (u32 L || LMS public key). Each
+    argument is a bytes-like object (bytes, bytearray or memoryview, read by its bytes whatever its item size); any
+    other argument, and a view that cannot be read, gives False."""
+    read = _octets(public_key, message, signature)
+    if read is None:
+        return False
+    pub, message, sig = read
+    if len(pub) < 4 or len(sig) < 4:
         return False
     levels = int.from_bytes(pub[:4], "big")
     nspk = int.from_bytes(sig[:4], "big")
@@ -287,7 +314,7 @@ def hss_verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
     if part is None:
         return False
     lms_sig, at = part
-    return at == len(sig) and lms_verify(key, bytes(message), lms_sig)
+    return at == len(sig) and lms_verify(key, message, lms_sig)
 
 
 def _split_lms_signature(buf: bytes, at: int):
@@ -339,7 +366,9 @@ class LmsKey:
     _thread_lock: object = field(default_factory=threading.RLock, repr=False, compare=False)
 
     def __post_init__(self):
-        if self.lms_type not in LMS_TYPES or self.ots_type not in LMOTS_TYPES:
+        # a type code is an int and nothing else: True would be read as 1 and 5.0 as 5 by a dictionary lookup
+        if (type(self.lms_type) is not int or type(self.ots_type) is not int
+                or self.lms_type not in LMS_TYPES or self.ots_type not in LMOTS_TYPES):
             raise SignerError("unknown LMS or LM-OTS typecode, or a set this module verifies but does not sign")
         if LMS_TYPES[self.lms_type][2] > _MAX_SIGNING_HEIGHT:
             raise SignerError(f"signing keys are limited to height {_MAX_SIGNING_HEIGHT}; taller trees are verified only")
@@ -366,11 +395,15 @@ class LmsKey:
     @classmethod
     def load(cls, path: Path) -> "LmsKey":
         try:
-            raw = json.loads(read_state_text(path))
+            raw = read_state_json(path)
         except ValueError:
-            raise SignerError("malformed LMS state: not JSON") from None
+            raise SignerError("malformed LMS state: not JSON (or a key given twice, or nested too deep)") from None
         if not isinstance(raw, dict) or set(raw) != {"lms_type", "ots_type", "I", "seed", "next_q"}:
             raise SignerError("malformed LMS state: expected exactly lms_type, ots_type, I, seed and next_q")
+        # I and the seed are written as lower-case hex of their exact length, one spelling each, as `_save` writes them
+        if not (isinstance(raw["I"], str) and _LOWER_HEX.fullmatch(raw["I"]) and len(raw["I"]) == 32
+                and isinstance(raw["seed"], str) and _LOWER_HEX.fullmatch(raw["seed"]) and len(raw["seed"]) == 64):
+            raise SignerError("malformed LMS state: I and seed are lower-case hex of 16 and 32 bytes")
         try:
             return cls(raw["lms_type"], raw["ots_type"], bytes.fromhex(raw["I"]), bytes.fromhex(raw["seed"]),
                        raw["next_q"], Path(path).resolve())

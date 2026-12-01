@@ -20,6 +20,8 @@ import pytest
 
 import entrovouch as ev
 
+# the repository itself, wherever the suite is run from
+_REPO = str(Path(__file__).resolve().parents[1])
 SCHEMA_DIR = Path(__file__).resolve().parent / "schemas" / "cyclonedx-1.7"
 
 #: CycloneDX/specification tag 1.7 (commit 4b3f594), schema/ folder, fetched 2026-10-29.
@@ -64,7 +66,7 @@ def test_the_1_7_schema_files_are_the_ones_we_pinned():
 
 
 def test_the_cbom_also_validates_against_1_7():
-    bom = ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(".")))
+    bom = ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(_REPO)))
     assert bom["components"], "validated an empty BOM, which proves nothing"
     assert _errors(bom) == []
 
@@ -79,7 +81,7 @@ def test_the_sbom_also_validates_against_1_7():
 
 def test_the_1_7_validator_rejects_bad_documents():
     """Zero errors means something only if the same validator finds errors where they exist."""
-    base = ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(".")))
+    base = ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(_REPO)))
     cases = {
         "bomFormat wrong": lambda b: b.update(bomFormat="SPDX"),
         "component type invalid": lambda b: b["components"][0].update(type="not-a-type"),

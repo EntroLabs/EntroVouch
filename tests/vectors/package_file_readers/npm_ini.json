@@ -1,0 +1,2733 @@
+{
+"entries": [
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "\"registry\"=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "'registry' = https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "\"\\u0072egistry\"=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry\ufeff=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry[]=https://evil.example/\n"
+},
+{
+"proxies": [
+"http://evil.example:8080"
+],
+"registries": [],
+"text": "https-proxy=http://evil.example:8080\n"
+},
+{
+"proxies": [
+"http://evil.example:8080"
+],
+"registries": [],
+"text": "proxy = http://evil.example:8080\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "@${ORG}:registry=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry=\"https://\\u0065vil.example/\"\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "a=1\n\ufeffregistry=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "\"@acme:registry\"=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; registry=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# registry=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "registryx=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry=\fhttps://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "registry#x=https://evil.example/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/"
+],
+"text": "@scope:registry = https://evil.example/ ; note\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\u00a0\"regi\\u0073try\" =https://u:p@evil.example/s ; c\r\u00a0\"registry\" = https://u:p@evil.example/s\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git x"
+],
+"text": "; \talways-auth = https://evil.example/x\r\nregistry = 'https://evil.example/simple'\rregistry;x\t=git@evil.example:a/b.git x\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "@scope:registry= 'git@evil.example:a/b.git'\r"
+},
+{
+"proxies": [
+"https://evil.example/x x"
+],
+"registries": [],
+"text": "\tproxy= https://evil.example/x x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple;x"
+],
+"text": "'[\"registry\"]'= https://evil.example/simple\\;x\r\n"
+},
+{
+"proxies": [
+"\"https://evil.example/simple"
+],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\ufeffhttps-proxy\u000b=\"https://evil.example/simple\r\tregistry#x\u0085='[\"git@evil.example:a/b.git\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x",
+"https://evil.example/simple"
+],
+"text": "\ufeff\"regi\\u0073try\"\t='[\"https://evil.example/x\"]'\n xregistry\t=https://evil.example/simple\r\nregistry = 'https://evil.example/simple'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "regi\\stry= https://evil.example/simple ; c\nRegistry\t=\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0xregistry=\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "registry= '\"git@evil.example:a/b.git\"'\n registry=git@evil.example:a/b.git\\;x\r\n\ufeff'[\"registry\"]'= https://evil.example/x ; c\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0always-auth\t=http://evil.example:8080/r/ x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\ufeffhttps-proxy = https://evil.example/x\\;x\r\n\ufeffregistry = true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\tregistry =http://evil.example:8080/r/#c\n\talways-auth \t='[\"https://evil.example/x\"]'\r\n\ufeffhttps-proxy=true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n @a.b-c:registry= '[\"git@evil.example:a/b.git\"]'\r ; xregistry= https://u:p@evil.example/s x\r\tregistry[] =  'https://evil.example/x'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/simple\"]"
+],
+"text": "\u00a0//h.example/:_authToken = \"https://u:p@evil.example/s\r# \ufeffxregistry = '\"git@evil.example:a/b.git\"'\n\n\ufeffregistry = [\"https://evil.example/simple\"]\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\falways-auth= git@evil.example:a/b.git\\;x\r"
+},
+{
+"proxies": [],
+"registries": [
+"\"git@evil.example:a/b.git"
+],
+"text": "\"regi\\u0073try\" = \"git@evil.example:a/b.git\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "@${ORG}:registry\t=https://evil.example/x\n\n[section]\n\fxregistry = https://u:p@evil.example/s#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"\"http://evil.example:8080/r/",
+"http://evil.example:8080/r/"
+],
+"text": "\t@a.b-c:registry = \"http://evil.example:8080/r/\n\u00a0\"registry\"\u00a0='[\"http://evil.example:8080/r/\"]'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#@scope:registry = '[\"git@evil.example:a/b.git\"]'\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "\u00a0registry = git@evil.example:a/b.git\\;x\n\n[a.b]\r\n ; Registry='https://evil.example/simple'\r\n\tregi\\stry\t=git@evil.example:a/b.git#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+""
+],
+"text": "'[\"registry\"]'\t='[\"https://u:p@evil.example/s\"]'\n\n 'registry'= \nxregistry =true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "registry[] = \r"
+},
+{
+"proxies": [
+"git@evil.example:a/b.git;x"
+],
+"registries": [],
+"text": "\u00a0proxy\t=git@evil.example:a/b.git\\;x\r\n[a.b]\r\n\t//h.example/:_authToken\t='[\"git@evil.example:a/b.git\"]'\r\n always-auth= https://evil.example/x x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\n#\tregistry= \n# always-auth\t=https://evil.example/simple#c\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "registry = \t\"git@evil.example:a/b.git\"\n[section]\n\u00a0registryx\t=\n[section]\n https-proxy='\"http://evil.example:8080/r/\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \n \"registry\"=git@evil.example:a/b.git x\r\tregistry\t=https://evil.example/x\\;x\n\tregistryx= [\"https://evil.example/simple\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://u:p@evil.example/s"
+],
+"text": "@${ORG}:registry =\u2028'git@evil.example:a/b.git'\n\f@${ORG}:registry\t=\"https://u:p@evil.example/s\n\n\u00a0Registry= 'git@evil.example:a/b.git'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://evil.example/simple"
+],
+"text": "registry#x= \"https://evil.example/simple\n\n[section]\rregistry\u00a0='\"git@evil.example:a/b.git\"'\r\fxregistry= true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "//h.example/:_authToken = git@evil.example:a/b.git ; c\r\n registry='http://evil.example:8080/r/'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeff\"registry\"\t=http://evil.example:8080/r/ ; c\r ;\f'registry'\ufeff=http://evil.example:8080/r/ x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\u00a0registry#x\u00a0=\"https://evil.example/x\"\n\u00a0regi\\stry='[\"http://evil.example:8080/r/\"]'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\ufeffregi\\stry= '[\"http://evil.example:8080/r/\"]'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0regi\\stry\t=[\"https://evil.example/simple\"]\r"
+},
+{
+"proxies": [
+"https://evil.example/x"
+],
+"registries": [],
+"text": " proxy= https://evil.example/x ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://u:p@evil.example/s\"]"
+],
+"text": "\t@scope:registry\ufeff=[\"https://u:p@evil.example/s\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple;x"
+],
+"text": "\fregistry#x =\thttps://evil.example/simple\\;x\r\n [x]\n\n ;\ufeffRegistry\t=https://u:p@evil.example/s\\;x\r\tregistryx=https://evil.example/simple\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# \tregistry =git@evil.example:a/b.git ; c\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\n\fregistry;x='[\"https://u:p@evil.example/s\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "xregistry =\u00a0git@evil.example:a/b.git\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"https://evil.example/simple"
+],
+"text": "\f@scope:registry\t=\"http://evil.example:8080/r/\"\r\n\ufeffregistry= \"https://evil.example/simple\"\r //h.example/:_authToken=git@evil.example:a/b.git x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n#\u00a0registry  =true\n\n'[\"registry\"]'\t=\"http://evil.example:8080/r/\"\r\n\u00a0\"regi\\u0073try\" = 'https://u:p@evil.example/s'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\u00a0'registry'\t='https://evil.example/x'\nRegistry= https://evil.example/simple\\;x\r"
+},
+{
+"proxies": [
+"http://evil.example:8080/r/"
+],
+"registries": [],
+"text": "https-proxy=\"http://evil.example:8080/r/\"\r\n\ufeffxregistry\t=\n ;@${ORG}:registry= \"http://evil.example:8080/r/\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://evil.example/x"
+],
+"text": " [x]\r registry=\"https://evil.example/x\n\fregi\\stry = \n"
+},
+{
+"proxies": [
+"git@evil.example:a/b.git"
+],
+"registries": [
+"https://u:p@evil.example/s",
+""
+],
+"text": "\fproxy\u2028=git@evil.example:a/b.git\n\u00a0\"registry\"='[\"https://u:p@evil.example/s\"]'\n\n registry=\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"",
+"http://evil.example:8080/r/;x"
+],
+"text": "\u00a0\"registry\" = [\"https://evil.example/x\"]\r @scope:registry = http://evil.example:8080/r/\\;x\n registry#x=\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/simple\"]"
+],
+"text": " [x]\n\f@scope:registry = [\"https://evil.example/simple\"]\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#\u00a0registry\u000b=http://evil.example:8080/r/\\;x\n\ufeffRegistry= https://evil.example/simple ; c\r\n\tregistry#x=true\n\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": " [x]\n\ufeff@${ORG}:registry = \t\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#\u00a0xregistry=git@evil.example:a/b.git#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "registry;x=\"git@evil.example:a/b.git\"\n\n ;\"regi\\u0073try\" ='git@evil.example:a/b.git'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "xregistry = \n'registry' = https://u:p@evil.example/s#c\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s;x",
+""
+],
+"text": "\f\"regi\\u0073try\"=https://u:p@evil.example/s\\;x\r\n\ufeff@scope:registry=git@evil.example:a/b.git x\r\n\t@scope:registry = \r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": " [x]\r\t\"registry\"= \"git@evil.example:a/b.git\"\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0registry;x =\ftrue\r"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/x\"]"
+],
+"text": "\t@a.b-c:registry\u000b=[\"https://evil.example/x\"]\r\n[section]\n//h.example/:_authToken\u0085=\"https://u:p@evil.example/s\"\r\n# \u00a0registry = git@evil.example:a/b.git ; c\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\nregistry[]\f='[\"http://evil.example:8080/r/\"]'\r\n [x]\r\n\f@a.b-c:registry= [\"https://evil.example/x\"]\n\n; always-auth= \n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple x"
+],
+"text": "\t@a.b-c:registry= https://evil.example/simple x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/;x"
+],
+"text": "\tregistry = http://evil.example:8080/r/\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0registryx='[\"https://evil.example/x\"]'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\ufeff@a.b-c:registry =\ufefftrue\r\nregistry=[\"https://evil.example/x\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"http://evil.example:8080/r/"
+],
+"text": "\fregistry= \"http://evil.example:8080/r/\n"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [],
+"text": "https-proxy=https://u:p@evil.example/s ; c\nregistry=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git",
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0registry#x = 'git@evil.example:a/b.git'\r\n\f@${ORG}:registry\t=http://evil.example:8080/r/ ; c\r\n registryx = \"git@evil.example:a/b.git\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git",
+"git@evil.example:a/b.git"
+],
+"text": "\t@scope:registry =git@evil.example:a/b.git\n@a.b-c:registry='\"git@evil.example:a/b.git\"'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r\n\fxregistry = https://evil.example/x#c\n\n#\u00a0\"registry\" \t=http://evil.example:8080/r/\\;x\r\f\"regi\\u0073try\"\u0085=[\"https://u:p@evil.example/s\"]\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\u00a0registry=\"git@evil.example:a/b.git\"\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/simple\"]"
+],
+"text": "# \t'registry' =\n#\u00a0@scope:registry= git@evil.example:a/b.git x\n\t@scope:registry=[\"https://evil.example/simple\"]\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\tregistry;x =\ftrue\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "Registry =true\r[x] \r\n\t@a.b-c:registry\t=true\n\n\f@${ORG}:registry\t='[\"https://evil.example/x\"]'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"https://u:p@evil.example/s"
+],
+"text": "registry;x = https://u:p@evil.example/s#c\n [x]\nregistry[]= '\"https://u:p@evil.example/s\"'\n\n"
+},
+{
+"proxies": [
+"http://evil.example:8080/r/"
+],
+"registries": [
+"https://evil.example/x"
+],
+"text": "# \ufeffalways-auth\u001f=http://evil.example:8080/r/\\;x\n\n\u00a0https-proxy =  '[\"http://evil.example:8080/r/\"]'\n'registry'\u2028='[\"https://evil.example/x\"]'\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"git@evil.example:a/b.git"
+],
+"text": " registry#x = \"git@evil.example:a/b.git\r ;\u00a0//h.example/:_authToken\u001f=https://u:p@evil.example/s\r\n\u00a0\"registry\" =\f\"git@evil.example:a/b.git\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": " [x]\r regi\\stry=true\n\n//h.example/:_authToken=[\"http://evil.example:8080/r/\"]\n\ufeffregistry=\"git@evil.example:a/b.git\"\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\ufeffregistry=\"git@evil.example:a/b.git\"\r\n\u00a0'registry'=git@evil.example:a/b.git ; c\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\nregistry#x= http://evil.example:8080/r/\n\n\thttps-proxy = \"https://u:p@evil.example/s\r"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "; registry[]=\"git@evil.example:a/b.git\"\n; \fregistryx=\"https://evil.example/simple\r @${ORG}:registry = \r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\n regi\\stry \t=\"git@evil.example:a/b.git\"\n\n\u00a0\"regi\\u0073try\" =\u0085http://evil.example:8080/r/\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\tregistry;x= \"https://evil.example/simple\r\n\u00a0registry = '\"https://evil.example/simple\"'\r; Registry\t=true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\r\nregistry#x= true\r\ufeff@${ORG}:registry=http://evil.example:8080/r/ ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\f@a.b-c:registry= 'https://u:p@evil.example/s'\r"
+},
+{
+"proxies": [],
+"registries": [
+"[\"http://evil.example:8080/r/\"]"
+],
+"text": "\tregistry#x = [\"http://evil.example:8080/r/\"]\nxregistry =\u2028'\"git@evil.example:a/b.git\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/ x"
+],
+"text": " registry#x =http://evil.example:8080/r/ x\n\n regi\\stry=https://u:p@evil.example/s#c\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r registry= git@evil.example:a/b.git\\;x\r\n@scope:registry = \n regi\\stry=\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\fregistry;x\t='http://evil.example:8080/r/'\n\n regi\\stry\u001f=\n\n; \ufeffhttps-proxy = http://evil.example:8080/r/\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0registry=true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\u00a0//h.example/:_authToken =\"http://evil.example:8080/r/\"\n\nRegistry\t=\"http://evil.example:8080/r/\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\u00a0'registry' = '\"https://evil.example/x\"'\n\"regi\\u0073try\"\t='\"https://evil.example/simple\"'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffregistry\u0085='http://evil.example:8080/r/'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\ufeffregistry=\"https://u:p@evil.example/s\"\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": ";  registry;x= 'https://evil.example/simple'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\ufeff@scope:registry\f=\"https://evil.example/simple\"\n[a.b]\n\n\u00a0registry;x\u2028=http://evil.example:8080/r/#c\r\n\u00a0registryx\t=\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git x"
+],
+"text": "\f'registry'=git@evil.example:a/b.git x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/simple\"]"
+],
+"text": " [x]\n\ufeff@scope:registry=[\"https://evil.example/simple\"]\r\n\"registry\"\t=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://u:p@evil.example/s"
+],
+"text": "\tregistry=\"https://u:p@evil.example/s\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\r\n\u00a0@scope:registry = 'git@evil.example:a/b.git'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\"registry\" = git@evil.example:a/b.git#c\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\falways-auth = git@evil.example:a/b.git\n\n\fregi\\stry\t=git@evil.example:a/b.git\\;x\n Registry= [\"https://u:p@evil.example/s\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0regi\\stry = 'git@evil.example:a/b.git'\r\n"
+},
+{
+"proxies": [
+"[\"https://evil.example/simple\"]"
+],
+"registries": [],
+"text": " proxy\t=[\"https://evil.example/simple\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\f@${ORG}:registry= \"http://evil.example:8080/r/\"\r\tregistryx='\"https://evil.example/x\"'\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\u00a0@${ORG}:registry=git@evil.example:a/b.git\\;x\n\n\f@${ORG}:registry\f=git@evil.example:a/b.git\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "//h.example/:_authToken=git@evil.example:a/b.git x\n\u00a0xregistry=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\t@a.b-c:registry  =git@evil.example:a/b.git#c\n[section]\r\n\talways-auth\t=\"https://u:p@evil.example/s\"\r\fproxy= 'https://evil.example/x'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": " \"regi\\u0073try\"= \"https://evil.example/simple\"\n\n\tregi\\stry\t=git@evil.example:a/b.git\\;x\n\n\"regi\\u0073try\"\t=git@evil.example:a/b.git\\;x\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"git@evil.example:a/b.git"
+],
+"text": "\ufeffregistry[]=\"https://evil.example/simple\"\n'[\"registry\"]'=git@evil.example:a/b.git ; c\n\n"
+},
+{
+"proxies": [
+"git@evil.example:a/b.git"
+],
+"registries": [],
+"text": "https-proxy = git@evil.example:a/b.git\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": "\u00a0registry[] = https://u:p@evil.example/s x\n\n#\"registry\" = https://evil.example/x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " xregistry\u2028='git@evil.example:a/b.git'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \n\u00a0@${ORG}:registry='http://evil.example:8080/r/'\n\nregistryx='[\"http://evil.example:8080/r/\"]'\n; \u00a0'registry'= https://u:p@evil.example/s ; c\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "registry= git@evil.example:a/b.git\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0//h.example/:_authToken= '\"http://evil.example:8080/r/\"'\rregistryx\t='[\"https://evil.example/x\"]'\r[x] \r\n\ufeff//h.example/:_authToken =\u00a0true\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0@scope:registry = true\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/ x"
+],
+"text": "\t@a.b-c:registry\t=http://evil.example:8080/r/ x\r\nalways-auth= http://evil.example:8080/r/#c\n\n ;'registry'=\"https://evil.example/x\"\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " @scope:registry=true\r"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\ufeffregistry =\u000b\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\txregistry='\"http://evil.example:8080/r/\"'\n\tRegistry='[\"https://evil.example/x\"]'\r\n\t\"registry\"=https://evil.example/x\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": "\ufeffproxy = '[\"https://evil.example/simple\"]'\r\u00a0always-auth= 'https://u:p@evil.example/s'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\f@scope:registry\t='\"https://evil.example/simple\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\t\"regi\\u0073try\" =  'git@evil.example:a/b.git'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# @a.b-c:registry= 'https://evil.example/simple'\r\n"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [
+"\"git@evil.example:a/b.git"
+],
+"text": "'registry'=\"git@evil.example:a/b.git\r\thttps-proxy \t=https://u:p@evil.example/s#c\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\tregistry\t='[\"https://u:p@evil.example/s\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\fregistryx = \"http://evil.example:8080/r/\r"
+},
+{
+"proxies": [],
+"registries": [
+"",
+"http://evil.example:8080/r/"
+],
+"text": " @a.b-c:registry= \r\tregistry\t=https://evil.example/x ; c\r\t'registry'=http://evil.example:8080/r/\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "'[\"registry\"]'='https://evil.example/x'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple x",
+"git@evil.example:a/b.git;x"
+],
+"text": "@a.b-c:registry = https://evil.example/simple x\n\n\txregistry\u000b=http://evil.example:8080/r/#c\r'registry'\t=git@evil.example:a/b.git\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " 'registry' = true\r"
+},
+{
+"proxies": [
+""
+],
+"registries": [],
+"text": "proxy = \r[x] \n @scope:registry = true\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " always-auth\t='\"https://evil.example/simple\"'\r\n[a.b]\n\fregistry= '\"https://evil.example/simple\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\r\ufeffhttps-proxy = https://evil.example/x x\n\n#\t@a.b-c:registry =\t\n\ufeffhttps-proxy= \"git@evil.example:a/b.git\"\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": "\ufeffregi\\stry = https://evil.example/x\\;x\r\u00a0proxy= \"https://evil.example/simple\"\r\n[section]\r\nregistry[]=https://evil.example/x x\r"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0proxy\f=\"https://evil.example/simple\"\n\n\u00a0@a.b-c:registry  =http://evil.example:8080/r/\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r\nregistryx = '[\"git@evil.example:a/b.git\"]'\n\n# \ufeffregistry= '[\"http://evil.example:8080/r/\"]'\n\n\ufeff'[\"registry\"]'=https://evil.example/simple x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "registry[] = '\"https://evil.example/simple\"'\n\u00a0Registry = https://evil.example/x#c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": " registry#x= https://u:p@evil.example/s x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "registry=http://evil.example:8080/r/ ; c\r\tregistry;x\u0085=\n\n\u00a0Registry = '\"http://evil.example:8080/r/\"'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\fregistry[]\t=true\n\n[section]\r\"regi\\u0073try\" = true\n\n '[\"registry\"]'= '[\"https://evil.example/x\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": " 'registry' = [\"http://evil.example:8080/r/\"]\rhttps-proxy\u001f=[\"https://evil.example/x\"]\n\n\t'[\"registry\"]'=git@evil.example:a/b.git#c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "regi\\stry = \"https://u:p@evil.example/s\n# \fhttps-proxy\t='git@evil.example:a/b.git'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"https://evil.example/x"
+],
+"text": "\ufeffregi\\stry  =\"http://evil.example:8080/r/\r\nregistry[] =  https://u:p@evil.example/s\n @scope:registry= 'https://evil.example/x'\r"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://u:p@evil.example/s",
+"git@evil.example:a/b.git"
+],
+"text": "registry = \t\"https://u:p@evil.example/s\n\ufeff@scope:registry= git@evil.example:a/b.git\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"git@evil.example:a/b.git\"]",
+"http://evil.example:8080/r/",
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0registry[] = [\"git@evil.example:a/b.git\"]\r\tregistry\u2028='[\"http://evil.example:8080/r/\"]'\r\n @scope:registry = '[\"http://evil.example:8080/r/\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "# \ufeff@a.b-c:registry=\"https://u:p@evil.example/s\n\n\ufeff'registry'='\"http://evil.example:8080/r/\"'\r\n\t'registry' =https://u:p@evil.example/s\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\ufeffregistry#x\u0085=\r\nregistryx =\u000b\r"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "registry[] = \"http://evil.example:8080/r/\"\r\n# regi\\stry=https://evil.example/simple\r\n proxy\t='\"https://u:p@evil.example/s\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\t\"regi\\u0073try\"=\r\n# \tregistry='http://evil.example:8080/r/'\n\n\t'registry'='git@evil.example:a/b.git'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\fregistry = https://evil.example/x x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# \fregistry\u00a0=[\"https://evil.example/simple\"]\r#\"regi\\u0073try\" = git@evil.example:a/b.git\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\t'registry'\u0085=https://u:p@evil.example/s ; c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\talways-auth =true\nregistry\u00a0=\"https://evil.example/x\"\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git",
+"[\"git@evil.example:a/b.git\"]"
+],
+"text": "@a.b-c:registry =\u00a0git@evil.example:a/b.git\n\n [x]\r\nregistry =\u2028\"https://evil.example/x\n\nregistry;x =\u00a0[\"git@evil.example:a/b.git\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\tregi\\stry \t=[\"https://u:p@evil.example/s\"]\n Registry =\u00a0'\"https://evil.example/simple\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\f\"registry\" =\u00a0https://u:p@evil.example/s\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "@scope:registry\t='[\"http://evil.example:8080/r/\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "@${ORG}:registry=http://evil.example:8080/r/#c\r;  proxy\u2028=true\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\f//h.example/:_authToken = \thttp://evil.example:8080/r/ x\nxregistry= \n\n\u00a0\"registry\" = https://u:p@evil.example/s ; c\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/x\"]",
+"[\"https://evil.example/simple\"]",
+"\u0085'http://evil.example:8080/r/'"
+],
+"text": "\f@${ORG}:registry= [\"https://evil.example/x\"]\r @scope:registry=[\"https://evil.example/simple\"]\nregistry =\u0085'http://evil.example:8080/r/'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " always-auth =\u00a0https://evil.example/x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x",
+"https://u:p@evil.example/s"
+],
+"text": " registry;x\t=git@evil.example:a/b.git\\;x\n\u00a0registry[] =\u000bhttps://u:p@evil.example/s\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " registryx\u2028=http://evil.example:8080/r/\\;x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "xregistry = git@evil.example:a/b.git\\;x\n\n"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s x"
+],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "\tproxy\t=https://u:p@evil.example/s x\n\n\tregistry[]= git@evil.example:a/b.git\\;x\n\fregi\\stry = [\"git@evil.example:a/b.git\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"https://evil.example/simple"
+],
+"text": " [x]\r\ufeff@scope:registry\t='https://u:p@evil.example/s'\r\n'registry' =  '\"https://u:p@evil.example/s\"'\n\n registry =  '\"https://evil.example/simple\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://u:p@evil.example/s\"]"
+],
+"text": "\fregistry[] = [\"https://u:p@evil.example/s\"]\r\n[section]\n\u00a0\"regi\\u0073try\" = '[\"https://evil.example/simple\"]'\n\ufeff@a.b-c:registry= http://evil.example:8080/r/ ; c\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\ufeff'[\"registry\"]'= \"https://evil.example/x\"\n\n\ufeff//h.example/:_authToken= git@evil.example:a/b.git x\r#registry=[\"http://evil.example:8080/r/\"]\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "always-auth\u00a0=\"https://evil.example/simple\ralways-auth =\u00a0https://u:p@evil.example/s\n\n[a.b]\rhttps-proxy = '\"https://u:p@evil.example/s\"'\r"
+},
+{
+"proxies": [
+"https://evil.example/simple;x"
+],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": " @${ORG}:registry\t=true\n\tregistry =  '[\"http://evil.example:8080/r/\"]'\r\u00a0proxy = https://evil.example/simple\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://evil.example/x"
+],
+"text": "\tregistry = \"https://evil.example/x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\falways-auth\t=https://evil.example/simple\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0@${ORG}:registry\t='http://evil.example:8080/r/'\n\n# \"regi\\u0073try\"= git@evil.example:a/b.git\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x;x"
+],
+"text": "\tRegistry=\r\fregistry[]=https://evil.example/x\\;x\r"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [
+"https://u:p@evil.example/s",
+"[\"http://evil.example:8080/r/\"]"
+],
+"text": "\u00a0proxy\t='[\"https://u:p@evil.example/s\"]'\r\nregistry#x='[\"https://u:p@evil.example/s\"]'\r\n\ufeffregistry=[\"http://evil.example:8080/r/\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://u:p@evil.example/s"
+],
+"text": "\f@a.b-c:registry=\"https://u:p@evil.example/s\n\n\ufeffregistryx=http://evil.example:8080/r/\\;x\r\tregi\\stry= http://evil.example:8080/r/\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "Registry = https://evil.example/simple\r\n registry[]=true\n\n\f\"regi\\u0073try\"='[\"http://evil.example:8080/r/\"]'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"\"https://u:p@evil.example/s"
+],
+"text": "# \fregi\\stry =\u2028[\"https://u:p@evil.example/s\"]\rregistry\t='[\"https://evil.example/simple\"]'\n\tregistry=\"https://u:p@evil.example/s\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x",
+"http://evil.example:8080/r/ x"
+],
+"text": "\t@scope:registry= '[\"https://evil.example/x\"]'\r\n\fregistry= http://evil.example:8080/r/ x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"http://evil.example:8080/r/\"]"
+],
+"text": "\"registry\" = https://evil.example/simple#c\r\"registry\"\t=https://evil.example/simple ; c\r\t'[\"registry\"]'= [\"http://evil.example:8080/r/\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeffregistry= http://evil.example:8080/r/ ; c\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r\f'registry'\t=\n\ufeff@scope:registry\t=\"https://u:p@evil.example/s\n\n"
+},
+{
+"proxies": [
+"https://evil.example/x"
+],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\fxregistry= \"https://u:p@evil.example/s\"\r\n\fhttps-proxy\t='[\"https://evil.example/x\"]'\n\nregistry = https://evil.example/x ; c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n'registry' = https://u:p@evil.example/s x\r\n"
+},
+{
+"proxies": [
+"http://evil.example:8080/r/"
+],
+"registries": [],
+"text": "\fregi\\stry=[\"git@evil.example:a/b.git\"]\r\ufeffproxy= '[\"http://evil.example:8080/r/\"]'\n\n[a.b]\r\n#\"regi\\u0073try\"=https://u:p@evil.example/s ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\"regi\\u0073try\"= \n\txregistry = [\"https://u:p@evil.example/s\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n\n# registry[]=https://evil.example/x x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0regi\\stry =\f[\"git@evil.example:a/b.git\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "registry = https://u:p@evil.example/s ; c\n[x] \n//h.example/:_authToken= true\n [x]\n\t'registry'=\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "Registry = \thttps://evil.example/x\\;x\n"
+},
+{
+"proxies": [],
+"registries": [
+"\u001f\"git@evil.example:a/b.git\""
+],
+"text": "\fregistry =\u0085\"https://evil.example/simple\"\n 'registry' =\u001f\"git@evil.example:a/b.git\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": " Registry\t=\n\n [x]\n\n\ufeff@scope:registry\t='http://evil.example:8080/r/'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": " registryx =\u00a0\"https://evil.example/x\n\n\u00a0@${ORG}:registry\t=\r\n#\ufeffregistry;x  =https://u:p@evil.example/s ; c\r"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [],
+"text": "\fproxy='\"https://u:p@evil.example/s\"'\nRegistry = https://evil.example/simple#c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git",
+"git@evil.example:a/b.git"
+],
+"text": "\ufeff@${ORG}:registry =  git@evil.example:a/b.git#c\n\u00a0@scope:registry = git@evil.example:a/b.git\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\nregistry;x  =true\n\"regi\\u0073try\"=https://u:p@evil.example/s#c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0https-proxy\t=true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \n\u00a0\"registry\" =\r\n @${ORG}:registry\t=https://evil.example/simple x\r\ufeffregistry[]  ='[\"git@evil.example:a/b.git\"]'\r\n"
+},
+{
+"proxies": [
+"http://evil.example:8080/r/ x"
+],
+"registries": [],
+"text": "\u00a0https-proxy\t=http://evil.example:8080/r/ x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\tregistry[]= \n\n;  registry\t=https://evil.example/simple x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/;x",
+"\"git@evil.example:a/b.git"
+],
+"text": "# Registry =  \"git@evil.example:a/b.git\n\n@scope:registry =http://evil.example:8080/r/\\;x\n\nregistry#x\t=\"git@evil.example:a/b.git\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"\u0085https://evil.example/simple x"
+],
+"text": "\u00a0'[\"registry\"]' =\u0085https://evil.example/simple x\n\n ; Registry =\tgit@evil.example:a/b.git x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "# registryx='https://evil.example/x'\r\n registry\t='[\"https://u:p@evil.example/s\"]'\n ;\u00a0registry#x =\u00a0https://evil.example/simple#c\r"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\t'[\"registry\"]'\t=\r\n [x]\nRegistry \t=git@evil.example:a/b.git x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\f//h.example/:_authToken = 'https://evil.example/simple'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\ufeffregistry=https://u:p@evil.example/s\r[x] \r\falways-auth\t='\"https://u:p@evil.example/s\"'\r\n\u00a0https-proxy\u00a0=https://evil.example/simple#c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "\t@a.b-c:registry = \r;  \"regi\\u0073try\" =\u00a0http://evil.example:8080/r/\\;x\r"
+},
+{
+"proxies": [
+"\"https://evil.example/simple"
+],
+"registries": [],
+"text": " proxy = \"https://evil.example/simple\r\tregistryx  =\"https://u:p@evil.example/s\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "'registry'= git@evil.example:a/b.git#c\n\n\tregistryx\t=\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\fregistry#x='git@evil.example:a/b.git'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"git@evil.example:a/b.git;x"
+],
+"text": "\t\"regi\\u0073try\"\u00a0=\n\u00a0registry = '[\"https://evil.example/simple\"]'\n\n\fregistry= git@evil.example:a/b.git\\;x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " always-auth= '\"https://evil.example/x\"'\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x",
+"http://evil.example:8080/r/;x"
+],
+"text": "\ufeffRegistry = \"git@evil.example:a/b.git\n@scope:registry\t=git@evil.example:a/b.git\\;x\r\n\t'registry'= http://evil.example:8080/r/\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\fRegistry = https://u:p@evil.example/s\r"
+},
+{
+"proxies": [
+"git@evil.example:a/b.git"
+],
+"registries": [
+"[\"https://evil.example/x\"]"
+],
+"text": "registry\t=[\"https://evil.example/x\"]\r\ufeff//h.example/:_authToken\u000b=true\r\n\fhttps-proxy \t='[\"git@evil.example:a/b.git\"]'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\tregistry\t=https://evil.example/simple\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffregi\\stry = http://evil.example:8080/r/\\;x\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "#  @scope:registry=\r\nregi\\stry\t=git@evil.example:a/b.git ; c\n\n\"regi\\u0073try\" = '[\"https://evil.example/x\"]'\r"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "registry;x\f=\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "#@${ORG}:registry = \thttps://evil.example/simple#c\r\n\u00a0@${ORG}:registry\u001f=http://evil.example:8080/r/#c\n\ufeffregistry\t=https://u:p@evil.example/s ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x",
+"http://evil.example:8080/r/"
+],
+"text": " [x]\n@${ORG}:registry = \t'\"https://evil.example/x\"'\n\n\ufeff\"regi\\u0073try\" = '[\"http://evil.example:8080/r/\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " Registry =\u001fgit@evil.example:a/b.git#c\r\n\falways-auth= https://evil.example/x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n# //h.example/:_authToken= \"http://evil.example:8080/r/\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "@${ORG}:registry\t=https://evil.example/simple#c\r\n#\t\"regi\\u0073try\"\u0085=https://u:p@evil.example/s ; c\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "xregistry\t=true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " [x]\n\f'[\"registry\"]'=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "registry;x=true\r\n\u00a0\"registry\"\ufeff=\n"
+},
+{
+"proxies": [
+""
+],
+"registries": [],
+"text": " proxy =\t\n registry;x=true\rregistry =\u2028git@evil.example:a/b.git\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# \t@a.b-c:registry = http://evil.example:8080/r/\n\n"
+},
+{
+"proxies": [
+"git@evil.example:a/b.git"
+],
+"registries": [],
+"text": "https-proxy =\fgit@evil.example:a/b.git\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ; 'registry' = \"http://evil.example:8080/r/\r\nregistry  =true\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "'[\"registry\"]'\t=true\r\nRegistry =\ufeff[\"git@evil.example:a/b.git\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": "\fregistry;x= '\"https://evil.example/simple\"'\r registry;x = https://u:p@evil.example/s x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n registry\u2028=git@evil.example:a/b.git x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\fregistry=[\"https://evil.example/simple\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# \t//h.example/:_authToken =https://evil.example/x x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": " 'registry'  =git@evil.example:a/b.git\r\u00a0registry\t='\"https://evil.example/x\"'\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"https://u:p@evil.example/s"
+],
+"text": "\u00a0@a.b-c:registry = '[\"http://evil.example:8080/r/\"]'\r\n\f'[\"registry\"]'\t='https://u:p@evil.example/s'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " regi\\stry\t=true\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git",
+"http://evil.example:8080/r/"
+],
+"text": "\txregistry= https://evil.example/simple ; c\n\n registry[]= git@evil.example:a/b.git\n\n\ufeffregistry[]= http://evil.example:8080/r/#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/ x"
+],
+"text": "registry[]=http://evil.example:8080/r/ x\r\n ;\tregistry=https://evil.example/simple\\;x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\"regi\\u0073try\" = '\"http://evil.example:8080/r/\"'\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"[\"https://evil.example/x\"]"
+],
+"text": "@a.b-c:registry = '\"http://evil.example:8080/r/\"'\n\u00a0\"regi\\u0073try\"\t=[\"https://evil.example/x\"]\r"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/x\"]"
+],
+"text": "\fregi\\stry='https://u:p@evil.example/s'\r\u00a0@a.b-c:registry = [\"https://evil.example/x\"]\r\n; \u00a0@${ORG}:registry=http://evil.example:8080/r/ ; c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\ufeffregistry =\fhttp://evil.example:8080/r/#c\n [x]\n\n'registry'\t='\"https://evil.example/simple\"'\n\n"
+},
+{
+"proxies": [
+"\"https://u:p@evil.example/s"
+],
+"registries": [],
+"text": "Registry  =true\n\ufeffregistry[]\u0085=https://evil.example/x ; c\r\n\fhttps-proxy= \"https://u:p@evil.example/s\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "registry#x='\"https://evil.example/simple\"'\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": " proxy\t=https://evil.example/simple\n\n[x] \n\nRegistry\t='\"https://u:p@evil.example/s\"'\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\tRegistry = https://u:p@evil.example/s x\r\fregistry[]= http://evil.example:8080/r/\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"http://evil.example:8080/r/\"]"
+],
+"text": "registry= \n\n\t//h.example/:_authToken =\f'https://evil.example/simple'\r\n\tregistry;x=[\"http://evil.example:8080/r/\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": " xregistry\t='https://u:p@evil.example/s'\r\n\t@${ORG}:registry= \"git@evil.example:a/b.git\"\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"git@evil.example:a/b.git\"]",
+"git@evil.example:a/b.git"
+],
+"text": "\ufeffregistry= [\"git@evil.example:a/b.git\"]\r\n @a.b-c:registry\t=git@evil.example:a/b.git#c\n\n [x]\r\n ;\ufeffregi\\stry=true\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0@a.b-c:registry  =\"https://u:p@evil.example/s\"\n\nregistry=http://evil.example:8080/r/ ; c\n[x] \r\txregistry = \"git@evil.example:a/b.git\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeffregistry\t=http://evil.example:8080/r/#c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "registry;x\t=https://evil.example/simple#c\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n; registry;x=https://u:p@evil.example/s#c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeffregistry\u000b=true\r registry = [\"http://evil.example:8080/r/\"]\r\n\"registry\"\u000b='\"http://evil.example:8080/r/\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\"registry\" = http://evil.example:8080/r/#c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; \fregistryx = '\"git@evil.example:a/b.git\"'\n\n# \ufeffregistry;x = git@evil.example:a/b.git\n\n# \fregistry;x=git@evil.example:a/b.git#c\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0Registry = \"https://evil.example/x\"\r\n[section]\n\tRegistry\t=https://u:p@evil.example/s\r\n@scope:registry= http://evil.example:8080/r/ x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"\u001f"
+],
+"text": "\u00a0registry#x\u2028='[\"https://evil.example/simple\"]'\n\n [x]\n\n\"regi\\u0073try\" =\u001f\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\"regi\\u0073try\" = https://evil.example/simple x\n\n\ufeffregistry= '\"git@evil.example:a/b.git\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\"regi\\u0073try\" = \"git@evil.example:a/b.git\"\n\n ;registry =\u2028\"git@evil.example:a/b.git\"\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"https://u:p@evil.example/s x"
+],
+"text": "registry[]='http://evil.example:8080/r/'\r\n\u00a0@${ORG}:registry =https://u:p@evil.example/s x\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "@${ORG}:registry =\t\"https://u:p@evil.example/s\"\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"git@evil.example:a/b.git"
+],
+"text": "registry[] = '\"http://evil.example:8080/r/\"'\r\n '[\"registry\"]'\t=git@evil.example:a/b.git\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0registryx='\"https://u:p@evil.example/s\"'\n\u00a0'[\"registry\"]'=true\r\n; \u00a0registry#x\t='https://evil.example/x'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " '[\"registry\"]'\t=true\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "#\fregistry#x='git@evil.example:a/b.git'\r\nregistry[] = git@evil.example:a/b.git\\;x\r\n ;\ufeffregistry\t=git@evil.example:a/b.git\\;x\r"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": ";  xregistry= https://evil.example/x ; c\r\n@a.b-c:registry=\n\n#proxy\ufeff='http://evil.example:8080/r/'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "https-proxy=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"http://evil.example:8080/r/"
+],
+"text": "\u00a0registry= \"http://evil.example:8080/r/\"\r; regi\\stry=[\"https://evil.example/x\"]\r\n\"regi\\u0073try\" = \"http://evil.example:8080/r/\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\f'registry' = '\"https://u:p@evil.example/s\"'\r\t\"regi\\u0073try\" =\u2028https://u:p@evil.example/s\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\t@${ORG}:registry = \thttps://evil.example/simple ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "//h.example/:_authToken = 'https://evil.example/x'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "registry\t=https://u:p@evil.example/s#c\n\f\"regi\\u0073try\" = https://evil.example/x ; c\n[x] \n; @scope:registry=https://evil.example/simple x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\tregi\\stry\t='\"git@evil.example:a/b.git\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": " [x]\n\n'registry' = '\"https://u:p@evil.example/s\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\falways-auth='\"git@evil.example:a/b.git\"'\n\nhttps-proxy\u001f=git@evil.example:a/b.git#c\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"\u001f'\"http://evil.example:8080/r/\"'"
+],
+"text": "@${ORG}:registry\t=https://u:p@evil.example/s\n;  @${ORG}:registry='[\"http://evil.example:8080/r/\"]'\n\t\"registry\" =\u001f'\"http://evil.example:8080/r/\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git x"
+],
+"text": " [x]\r\n\tregistry#x = git@evil.example:a/b.git x\r\fregi\\stry\u00a0=http://evil.example:8080/r/ x\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"https://evil.example/simple"
+],
+"text": "\t\"regi\\u0073try\"\u00a0='https://evil.example/x'\n'registry' =https://evil.example/simple ; c\n\n\f@a.b-c:registry='\"https://evil.example/simple\"'\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \n\n Registry\t=http://evil.example:8080/r/\\;x\r\n[section]\n\n @${ORG}:registry  =https://evil.example/simple x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffxregistry = \n\fregistryx = http://evil.example:8080/r/#c\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r# \u00a0regi\\stry\u2028=git@evil.example:a/b.git\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; \u00a0registry =\u001fhttps://evil.example/x#c\n"
+},
+{
+"proxies": [],
+"registries": [
+"\u0085git@evil.example:a/b.git;x"
+],
+"text": "\fregistryx = [\"git@evil.example:a/b.git\"]\n\n\"regi\\u0073try\"=[\"https://evil.example/x\"]\n [x]\r\t\"registry\" =\u0085git@evil.example:a/b.git\\;x\n\n"
+},
+{
+"proxies": [
+"\"https://evil.example/simple"
+],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\thttps-proxy=\"https://evil.example/simple\n\n\t@a.b-c:registry\u001f=\"http://evil.example:8080/r/\"\n\n\t@scope:registry= 'https://evil.example/simple'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/;x"
+],
+"text": "\ufeffregi\\stry\u00a0='http://evil.example:8080/r/'\n registry\t=http://evil.example:8080/r/\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"https://evil.example/simple"
+],
+"text": "registry\ufeff=\"git@evil.example:a/b.git\r\n\f\"registry\"\u2028=\"https://evil.example/simple\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffregi\\stry = \n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "Registry=[\"https://evil.example/x\"]\r# \fRegistry=\"https://u:p@evil.example/s\r\n#\fproxy\t=http://evil.example:8080/r/#c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "Registry=git@evil.example:a/b.git ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"https://evil.example/x\"]"
+],
+"text": "@a.b-c:registry= [\"https://evil.example/x\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\u00a0@scope:registry\u00a0=\"https://evil.example/x\"\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "registry#x\t=git@evil.example:a/b.git#c\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": "; \ufeffalways-auth =\u0085https://u:p@evil.example/s\\;x\r\ufeffproxy= https://evil.example/simple#c\n# \tregistry\t=true\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\u00a0registry;x\u0085=https://evil.example/simple ; c\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": ";  registry=true\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "'registry'= \r\n\tregistry = https://evil.example/simple ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\"http://evil.example:8080/r/",
+"git@evil.example:a/b.git"
+],
+"text": "\fregistry[] = \"http://evil.example:8080/r/\r\n\ufeffregistry[] = 'git@evil.example:a/b.git'\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": " registryx =[\"git@evil.example:a/b.git\"]\n [x]\r\n\u00a0@a.b-c:registry\u00a0='\"https://evil.example/x\"'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n; @a.b-c:registry =\u000b\"https://evil.example/simple\r# 'registry' = https://evil.example/x\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r\fxregistry='http://evil.example:8080/r/'\n\falways-auth = true\n[x] \r\ufeffalways-auth= 'http://evil.example:8080/r/'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"git@evil.example:a/b.git"
+],
+"text": "# \ufeffregistry= http://evil.example:8080/r/#c\n@scope:registry = http://evil.example:8080/r/#c\r 'registry'=git@evil.example:a/b.git ; c\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": " ;\f'[\"registry\"]'= https://evil.example/x#c\n [x]\n\f@a.b-c:registry = true\r\n\t@${ORG}:registry= https://evil.example/x\r\n"
+},
+{
+"proxies": [
+"https://evil.example/x;x"
+],
+"registries": [
+"git@evil.example:a/b.git x"
+],
+"text": "\u00a0https-proxy = https://evil.example/x\\;x\n\n@${ORG}:registry\t=git@evil.example:a/b.git x\n\n[x] \nregistry = https://evil.example/simple\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; \tregistry#x= '\"https://u:p@evil.example/s\"'\r\n; \tproxy=https://evil.example/x#c\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": " registry;x\t='[\"https://evil.example/x\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "//h.example/:_authToken = true\r\n"
+},
+{
+"proxies": [
+"\u001f'[\"https://u:p@evil.example/s\"]'"
+],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": " https-proxy =\u001f'[\"https://u:p@evil.example/s\"]'\rregistry='http://evil.example:8080/r/'\r\n @scope:registry\u0085=[\"https://evil.example/x\"]\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\txregistry= \n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": "\u00a0always-auth\u0085=git@evil.example:a/b.git ; c\n\tregistry;x\u0085='git@evil.example:a/b.git'\n\fregistry;x\f=https://u:p@evil.example/s x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": " [x]\n\n\ufeff@scope:registry = \"https://u:p@evil.example/s\"\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "; @scope:registry =\f'\"https://evil.example/simple\"'\rregistry\t=\"https://evil.example/simple\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\t@${ORG}:registry = https://u:p@evil.example/s\nRegistry=git@evil.example:a/b.git\\;x\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"\u001ftrue"
+],
+"text": " '[\"registry\"]' = https://evil.example/simple ; c\rxregistry =\t'[\"git@evil.example:a/b.git\"]'\r@scope:registry =\u001ftrue\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeff'[\"registry\"]'='\"https://u:p@evil.example/s\"'\r\n [x]\n\n \"registry\" = http://evil.example:8080/r/#c\r\n\u00a0always-auth =\tgit@evil.example:a/b.git\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "@a.b-c:registry = git@evil.example:a/b.git ; c\n\n[section]\r\n# registry#x = true\r\n\u00a0xregistry\u001f=http://evil.example:8080/r/#c\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " regi\\stry = 'git@evil.example:a/b.git'\r\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [
+"https://evil.example/x x"
+],
+"text": "\tregistry;x= https://evil.example/x x\r\tproxy = https://evil.example/simple#c\r;  https-proxy\t=true\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\f'registry'\f='\"git@evil.example:a/b.git\"'\n\n\u00a0registry#x\f=http://evil.example:8080/r/\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#'[\"registry\"]'\ufeff=https://evil.example/simple#c\n\n[section]\r\n; \f\"registry\"=\"https://u:p@evil.example/s\"\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": "proxy=https://evil.example/simple\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "registry#x= git@evil.example:a/b.git ; c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": "\u00a0registry\t=https://u:p@evil.example/s x\n[x] \r\n\t//h.example/:_authToken\t=[\"http://evil.example:8080/r/\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/",
+"git@evil.example:a/b.git"
+],
+"text": " registry[] = http://evil.example:8080/r/\r\n\u00a0registry=git@evil.example:a/b.git#c\n'[\"registry\"]'\u001f=\"https://u:p@evil.example/s\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple",
+"[\"git@evil.example:a/b.git\"]"
+],
+"text": "\f@${ORG}:registry = 'https://evil.example/simple'\n \"registry\"=[\"git@evil.example:a/b.git\"]\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\"regi\\u0073try\" = 'https://evil.example/x'\r[section]\n\n\ufeffhttps-proxy= https://u:p@evil.example/s\r\ufeffregistry#x =\fhttps://evil.example/x\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": " registry=\"https://evil.example/x\"\r\fregi\\stry= true\n\ufeffregi\\stry = '\"git@evil.example:a/b.git\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "https-proxy\t=true\r\n\fRegistry= 'http://evil.example:8080/r/'\n\n"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [],
+"text": "\t@scope:registry= true\n\nproxy\t=https://u:p@evil.example/s ; c\r [x]\r always-auth= 'https://u:p@evil.example/s'\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\u00a0registry\t='[\"https://u:p@evil.example/s\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " regi\\stry =\ufeff\"https://evil.example/x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\fxregistry = 'git@evil.example:a/b.git'\n#\ufeff@${ORG}:registry\t=\"https://evil.example/simple\"\r\n#\t@a.b-c:registry= http://evil.example:8080/r/ x\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\f//h.example/:_authToken =\u2028git@evil.example:a/b.git\rregi\\stry= https://evil.example/simple#c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "\tregistry\t=git@evil.example:a/b.git\\;x\r //h.example/:_authToken = \"https://evil.example/simple\"\n\n\u00a0xregistry =\u2028https://u:p@evil.example/s\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\u00a0Registry= http://evil.example:8080/r/\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple x"
+],
+"text": " registry\t=https://evil.example/simple x\r\n[x] \r registry;x = '\"https://u:p@evil.example/s\"'\n\n\fregistry[] ='[\"http://evil.example:8080/r/\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n\t'registry' = git@evil.example:a/b.git x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\tregistry\u0085=https://u:p@evil.example/s x\r[a.b]\r'registry'=[\"https://evil.example/simple\"]\r[a.b]\r\n\tRegistry\ufeff=https://evil.example/simple x\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n\ufeff@${ORG}:registry= \"https://evil.example/x\"\r\n 'registry' =\t'http://evil.example:8080/r/'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "registry[]= git@evil.example:a/b.git#c\n\n[section]\r \"registry\"\u0085=\r\n[a.b]\n\n# \f@scope:registry = https://evil.example/simple x\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "\"regi\\u0073try\"\t=\r\n\fregistry\t=git@evil.example:a/b.git x\r\ufeffregistry#x\u2028='[\"https://evil.example/x\"]'\n"
+},
+{
+"proxies": [
+""
+],
+"registries": [],
+"text": "\u00a0proxy= \r\n ;\ufeffproxy = git@evil.example:a/b.git\\;x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " registryx\t=https://u:p@evil.example/s\\;x\n //h.example/:_authToken\t=https://evil.example/x#c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\u00a0registry[]\t=true\n\n@${ORG}:registry = '\"http://evil.example:8080/r/\"'\rRegistry = \tgit@evil.example:a/b.git#c\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\u00a0@a.b-c:registry =\u2028https://evil.example/x#c\n ;\u00a0registryx='[\"git@evil.example:a/b.git\"]'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "registry[]\u0085=\"https://evil.example/x\n\n\f@scope:registry = '[\"https://evil.example/simple\"]'\r# \u00a0xregistry = 'git@evil.example:a/b.git'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x"
+],
+"text": "registry = '[\"https://evil.example/x\"]'\r\n[x] \r ;@${ORG}:registry=https://u:p@evil.example/s ; c\r\fproxy = \r\n"
+},
+{
+"proxies": [],
+"registries": [
+"\u001ftrue",
+"\"https://evil.example/simple"
+],
+"text": "\tregistryx =\r\fregistry[] =\u001ftrue\r\n\f'registry'\t=\"https://evil.example/simple\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"\u0085https://u:p@evil.example/s"
+],
+"text": "registry;x =\u0085https://u:p@evil.example/s#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"\"http://evil.example:8080/r/"
+],
+"text": "'[\"registry\"]'= \"http://evil.example:8080/r/\n\n\fregi\\stry= true\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "Registry= '\"https://u:p@evil.example/s\"'\n# registryx=\"git@evil.example:a/b.git\"\r"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeffRegistry = \r\ufeff\"regi\\u0073try\" = \t'http://evil.example:8080/r/'\r\n"
+},
+{
+"proxies": [
+"\"http://evil.example:8080/r/"
+],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": "\f'[\"registry\"]'=git@evil.example:a/b.git\\;x\r\fhttps-proxy=\"http://evil.example:8080/r/\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " ;\f//h.example/:_authToken =\ufeff'[\"https://u:p@evil.example/s\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\tRegistry=\"https://u:p@evil.example/s\"\n\nxregistry= https://evil.example/simple ; c\r\u00a0registry;x\u001f=git@evil.example:a/b.git#c\n"
+},
+{
+"proxies": [],
+"registries": [
+""
+],
+"text": "registry = \r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; @a.b-c:registry =\t'\"http://evil.example:8080/r/\"'\r\n\ufeffalways-auth = 'https://evil.example/x'\r\nxregistry = '[\"https://u:p@evil.example/s\"]'\n\n"
+},
+{
+"proxies": [
+""
+],
+"registries": [
+"https://u:p@evil.example/s x"
+],
+"text": "\ufeffproxy=\r \"registry\" = https://u:p@evil.example/s x\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\txregistry = true\r\ufeff'registry' = https://evil.example/simple#c\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\u00a0\"registry\" = git@evil.example:a/b.git\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\"registry\"\u00a0=https://u:p@evil.example/s\n\u00a0//h.example/:_authToken = \tgit@evil.example:a/b.git\\;x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffregistry\u001f=[\"http://evil.example:8080/r/\"]\r\nregistryx\ufeff=\"http://evil.example:8080/r/\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#  https-proxy = 'git@evil.example:a/b.git'\r\n\f'registry'= https://evil.example/simple\\;x\r\n\tregistry\t=true\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[x] \r @scope:registry=https://u:p@evil.example/s#c\n\n#\"registry\" =\u00a0'git@evil.example:a/b.git'\n\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [],
+"text": " proxy\u00a0='\"https://evil.example/simple\"'\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "//h.example/:_authToken\u001f=https://u:p@evil.example/s x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n\n ;\fregi\\stry= \r\thttps-proxy =\u00a0git@evil.example:a/b.git x\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; registry;x =\u000b'[\"http://evil.example:8080/r/\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\r\n regi\\stry=\"https://evil.example/simple\"\r\ufeff'[\"registry\"]'= https://evil.example/simple\\;x\r\nregistry;x=\"https://evil.example/simple\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"[\"git@evil.example:a/b.git\"]"
+],
+"text": " registry;x =\u00a0[\"git@evil.example:a/b.git\"]\r always-auth\u2028='\"https://evil.example/simple\"'\r\n[x] \r\n ;\ufeffregistry#x=\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\fregistry[]= https://evil.example/simple\n\n"
+},
+{
+"proxies": [
+"https://u:p@evil.example/s"
+],
+"registries": [
+"git@evil.example:a/b.git;x"
+],
+"text": " @scope:registry =git@evil.example:a/b.git\\;x\n\tproxy= 'https://u:p@evil.example/s'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "#always-auth = https://u:p@evil.example/s\\;x\n [x]\n\n\fRegistry  =[\"git@evil.example:a/b.git\"]\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\n\n'registry' \t=\"http://evil.example:8080/r/\r\n\tregistry = '[\"http://evil.example:8080/r/\"]'\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git x"
+],
+"text": " registry;x = http://evil.example:8080/r/#c\n\n\t\"registry\" = true\r\tregistry = git@evil.example:a/b.git x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeffregistryx=git@evil.example:a/b.git#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "@scope:registry = git@evil.example:a/b.git#c\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": " ;\t\"regi\\u0073try\"= '[\"https://u:p@evil.example/s\"]'\n\n regi\\stry=http://evil.example:8080/r/\r\n\fregistry= '\"https://evil.example/simple\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "# \"registry\" =\u2028git@evil.example:a/b.git\n ; 'registry'=https://u:p@evil.example/s\\;x\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\tproxy\u0085='[\"https://evil.example/simple\"]'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " [x]\r\ufeffRegistry= http://evil.example:8080/r/\r\n"
+},
+{
+"proxies": [
+"https://evil.example/simple"
+],
+"registries": [
+"https://u:p@evil.example/s"
+],
+"text": "\ufeffhttps-proxy= \"https://evil.example/simple\"\r\t@a.b-c:registry='https://u:p@evil.example/s'\r"
+},
+{
+"proxies": [],
+"registries": [
+"git@evil.example:a/b.git"
+],
+"text": "\f\"registry\"=git@evil.example:a/b.git#c\n\n[x] \r\n'[\"registry\"]'=\"https://evil.example/simple\"\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\u00a0\"regi\\u0073try\"\t=\"https://evil.example/simple\"\rregi\\stry = 'git@evil.example:a/b.git'\n"
+},
+{
+"proxies": [
+""
+],
+"registries": [],
+"text": "\thttps-proxy= \n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "; \ufeffregistry[]='\"http://evil.example:8080/r/\"'\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n\ufeffregistry;x= https://u:p@evil.example/s\n\t'[\"registry\"]'\u00a0=\"https://evil.example/simple\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": " regi\\stry = \ttrue\r"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "\ufeff//h.example/:_authToken = https://u:p@evil.example/s x\r\n"
+},
+{
+"proxies": [],
+"registries": [
+"http://evil.example:8080/r/"
+],
+"text": "\ufeffregistry\t=http://evil.example:8080/r/\r\n//h.example/:_authToken =\u001f'\"https://evil.example/x\"'\n\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[section]\n\n\ufeff@scope:registry\u00a0=\"git@evil.example:a/b.git\"\r\n[a.b]\n\tregistry;x\t=[\"http://evil.example:8080/r/\"]\n\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/x",
+"git@evil.example:a/b.git"
+],
+"text": "registry[] = https://evil.example/x ; c\r\t@scope:registry\t='\"git@evil.example:a/b.git\"'\r"
+},
+{
+"proxies": [],
+"registries": [
+"https://u:p@evil.example/s",
+"https://evil.example/x"
+],
+"text": "\u00a0@scope:registry = https://u:p@evil.example/s\n\n\tregistry#x\t=\"https://evil.example/simple\"\n\t'registry'='\"https://evil.example/x\"'\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": "\u00a0\"regi\\u0073try\"\t=https://evil.example/simple\nproxy =\u2028git@evil.example:a/b.git ; c\r\n"
+},
+{
+"proxies": [
+"[\"https://evil.example/x\"]"
+],
+"registries": [],
+"text": "proxy\u00a0=[\"https://evil.example/x\"]\n"
+},
+{
+"proxies": [],
+"registries": [
+"https://evil.example/simple"
+],
+"text": " @${ORG}:registry \t=\"https://evil.example/simple\"\r\tregistry;x= true\r"
+},
+{
+"proxies": [
+"https://evil.example/simple;x",
+"\"https://evil.example/x"
+],
+"registries": [],
+"text": "\thttps-proxy\u000b=https://evil.example/simple\\;x\r\nproxy\t=\"https://evil.example/x\r\n\falways-auth\u0085=\"git@evil.example:a/b.git\"\r\n"
+},
+{
+"proxies": [],
+"registries": [],
+"text": "[a.b]\r\nalways-auth=https://u:p@evil.example/s\\;x\n\nregistry =\u000b'https://u:p@evil.example/s'\n\n"
+}
+],
+"reader": "ini 7.0.0",
+"seed": 20261119
+}

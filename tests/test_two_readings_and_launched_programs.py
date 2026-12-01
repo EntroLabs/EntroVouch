@@ -244,9 +244,10 @@ def test_a_hash_named_in_every_spelling_python_accepts(tmp_path):
                                "a = hashlib.new('sha-1', b'x')\nb = hmac.new(k, m, digestmod='SHA-1')\n"
                                "c = HMAC(k, m, 'md5')\nd = new('SHA-256')\ne = hmac.new(k, m, 'md5-sha1')\n")
     comps = _components(tmp_path)
-    assert (4, "SHA-1", "BROKEN") in comps and (5, "SHA-1", "BROKEN") in comps and (6, "MD5", "BROKEN") in comps
-    assert (8, "MD5", "BROKEN") in comps
-    assert (7, "SHA-256", "GROVER-REDUCED") in comps
+    # lines 5, 6 and 8 are an HMAC's hash: MD5 and SHA-1 there are REVIEW
+    assert (4, "SHA-1", "BROKEN") in comps and (5, "SHA-1", "REVIEW") in comps and (6, "MD5", "REVIEW") in comps
+    assert (8, "MD5", "REVIEW") in comps
+    assert (7, "SHA-256", "SAFE") in comps
 
 
 def test_the_falcon_web_framework_is_not_a_signature(tmp_path):
@@ -254,7 +255,7 @@ def test_the_falcon_web_framework_is_not_a_signature(tmp_path):
                                      "        resp.status = falcon.HTTP_200\n")
     assert _components(tmp_path / "a") == []
     _write(tmp_path / "b", "pq.py", "import oqs\nsig = oqs.Signature('Falcon-512')\n")
-    assert (2, "Falcon", "SAFE") in _components(tmp_path / "b")
+    assert (2, "Falcon", "PQ-PENDING") in _components(tmp_path / "b")
 
 
 def test_a_jwt_decoded_unchecked_under_any_name(tmp_path):

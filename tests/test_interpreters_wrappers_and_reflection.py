@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 URL = "https://e.example/x"
 NETC = "import socket; socket.create_connection((chr(104), 80))"
@@ -144,9 +145,9 @@ def test_m_after_a_word_the_line_does_not_spell_out(tmp_path, argv, kinds):
 
 def test_placing_a_reading_in_a_long_argv_takes_linear_time(tmp_path):
     words = ", ".join(['x', '"python3"'] * 2000)
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, _run(f'["sudo", {words}]'))
-    assert time.perf_counter() - start < 10
+    assert time.process_time() - start < 10 * SLOW
 
 
 # ---------------------------------------------------------------- wrappers' options, as their manuals and getopt read them
@@ -277,9 +278,9 @@ def test_a_deeply_nested_file_never_stops_the_audit(tmp_path, deep):
 ])
 def test_alias_chains_take_linear_time(tmp_path, head, link):
     src = head + "".join(f"{link}{i} = {link}{i - 1}\n" for i in range(1, 6000)) + "import queue\nq = queue.Queue()\n"
-    start = time.perf_counter()
+    start = time.process_time()
     _audit(tmp_path, src + CONTAINER_CALL)
-    assert time.perf_counter() - start < 15
+    assert time.process_time() - start < 15 * SLOW
 
 
 def test_a_python_file_is_walked_a_few_times_not_once_per_rule(tmp_path, monkeypatch):

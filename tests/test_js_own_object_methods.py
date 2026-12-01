@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 
 def _kinds(tmp_path: Path, src: str, name: str = "app.js") -> list:
@@ -45,9 +46,9 @@ def test_a_fetch_method_on_any_object_is_an_unresolved_call(tmp_path, src):
 def test_a_long_line_of_open_brackets_is_read_in_linear_time(tmp_path):
     """`a[a[a[...` (80 KB) is read in well under a second; a reassignment regex that scanned to the end of the line
     from every `ident[` took 7.5 s on it."""
-    t = time.perf_counter()
+    t = time.process_time()
     _kinds(tmp_path, "x=1;" + "a[" * 40000 + "\n")
-    assert time.perf_counter() - t < 3.0
+    assert time.process_time() - t < 3.0 * SLOW
 
 
 @pytest.mark.parametrize("src", [

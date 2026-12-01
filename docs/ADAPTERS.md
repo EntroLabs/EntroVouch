@@ -1,7 +1,18 @@
 # Adapters
 
-The adapters write the same findings as SARIF 2.1.0, an in-toto Statement, a CycloneDX 1.6 CBOM, CycloneDX VEX,
-CSAF 2.0 VEX and an RFC 3161 timestamp request. What each format name claims, and which official schema or checker
+The adapters write a report's findings in another format. Each takes the reports named here; the five that convert
+findings refuse any other kind (exit 2):
+
+| Adapter | Format | Reports it takes |
+|---|---|---|
+| `sarif` | SARIF 2.1.0 | `no_egress_auditor` |
+| `attestation` | in-toto Statement | `no_egress_auditor`, or `cbom` with `--cbom` |
+| `cyclonedx` | CycloneDX 1.6 CBOM | `cbom` |
+| `vex` | CycloneDX VEX | `cbom`, with a `key_provenance` report added by `--key-provenance` |
+| `csaf` | CSAF 2.0 VEX | `cbom`, with a `key_provenance` report added by `--key-provenance` |
+| `timestamp` | RFC 3161 timestamp request | any file, with the conditions under [`timestamp`](#timestamp) below |
+
+`sbom` writes its own CycloneDX with `--cdx`; of the adapters only `timestamp` takes an SBOM report. What each format name claims, and which official schema or checker
 each output was run against, is in [CONFORMANCE.md](../CONFORMANCE.md).
 
 ## What every adapter refuses
@@ -25,6 +36,11 @@ with the one you pinned.
 
 ## `vex` and `csaf`
 
+`--key-provenance FILE` reads a `key_provenance` JSON report as well and adds its findings as `CWE-321` and
+`CWE-798` statements (which finding is which: [CONFORMANCE.md](../CONFORMANCE.md), VEX). `csaf
+--publisher-category` sets `document.publisher.category` to one of `coordinator`, `discoverer`, `other`,
+`translator`, `user` or `vendor`; without it the category is `other`.
+
 The same checks apply to the `key_provenance` report handed to `vex` or `csaf`, and one without a content hash is
 refused. Naming a `key_provenance` report that does not exist, or one made from another tree, is an error: both
 reports must carry the same label and the same `tree_listing_digest`. That digest covers every regular file found
@@ -33,8 +49,9 @@ report and not part of the digest.
 
 - A CBOM that read nothing is refused. One that could not parse a file carries its verdict, and the files it did not
   parse, into the document.
-- One CBOM gives one CSAF tracking id, bound to what the document says and to the tree it was made from. CSAF takes
-  its dates from the CBOM, so one CBOM gives one document.
+- One CBOM gives one CSAF tracking id, bound to the statements the document makes and to the tree it was made from;
+  the publisher name and namespace do not change it. CSAF takes
+  its dates from the CBOM, so one CBOM and one publisher give one document.
 - VEX names the audited tree as its subject component, and each statement affects it.
 - When a CBOM holds nothing a CSAF document can state, `csaf` writes nothing and exits 0, or exits 2 when `--out`
   already holds a file, so an earlier run's document is not taken for this one's.
@@ -59,7 +76,8 @@ checks it as it checks that report; a DSSE verifier cannot do this.
 `timestamp request` takes any file, with two conditions. A file that opens as a JSON object must be strict UTF-8
 without a byte-order mark and strict JSON (a JSON file in UTF-16 or UTF-32 is refused). A file that names itself a
 report of this tool must be that report exactly, intact and with its content hash. The digest is taken from the bytes
-that were checked.
+that were checked. The request asks the Timestamp Authority to put its certificate in the response (`certReq` TRUE);
+`--no-cert` leaves `certReq` out.
 
 `timestamp check` reads a timestamp response (the `.tsr` a timestamp authority returns) or a bare timestamp token
 (what `openssl ts -reply -token_out` writes) by its own structure (RFC 3161 section 2.4.2). It passes when the
@@ -75,7 +93,18 @@ signature and certificate chain are not verified; the command prints the `openss
 A SARIF result's fingerprint leaves out the line, so a line added above a finding moves no alert; two equal findings
 in one file are told apart by their order. A notebook result names its cell (`notebookCell`) instead of a line of the
 notebook's JSON, and a result about a whole file has no line. SARIF from an audit that read nothing is a run that did
-not succeed.
+not succeed. `--level none|note|warning|error` sets the level of every result (default `warning`): the tool does not
+grade findings, and the level is your policy. A file name is written as a relative URI with every byte outside the
+unreserved set percent-encoded, so a `\` in a name is `%5C` and never a folder separator: `dir\x.py` and `dir/x.py`
+are two files with two fingerprints.
+
+## `cyclonedx`
+
+Every `bom-ref` in a CBOM is unique and depends only on the components: where one primitive has two statuses on one
+line, each ref ends in `~` and its status (`crypto/MD5/m.py#3~BROKEN`, `crypto/MD5/m.py#3~REVIEW`); a ref with no
+repeat has no suffix. A notebook finding names its code cell in `additionalContext` and carries no `line`. A `\` in
+a file name is kept in the ref and the location. `executionEnvironment` and `implementationPlatform` are `unknown`:
+a reading of source does not show where an algorithm runs.
 
 SARIF, CycloneDX, the SBOM and CSAF validate against their official schemas, using `jsonschema` in the tests only; the
 tools themselves stay standard library. A schema checks a document's shape, not every claim in it; what each schema

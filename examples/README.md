@@ -16,17 +16,17 @@ Then compare **one value** per report:
 
 | Report | Value to compare | Expected |
 |---|---|---|
-| `reports/egress.json` | `findings_digest` | `9979bb77b0fabfdc61d2cff8495b96384c19c423b030d7ee5a1b14d78071c2cd` |
+| `reports/egress.json` | `findings_digest` | `7dd70a50cce436a2267e6fa677b1b183a114c0bf2ccef4b829b863fbe3199777` |
 | `reports/egress.json` | `subject_digest` | `0b1c519d12ce52b1801691b769d9eb3dbeda3f1d5c88d47da5b9174f9c113b2f` |
-| `reports/cbom.json` | `findings_digest` | `918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02` |
-| `reports/sbom.json` | `findings_digest` | `71ff00b9a717eaa14131cf0de1424557c8a77a04d211e757cc2c9245d789ca5e` |
+| `reports/cbom.json` | `findings_digest` | `f2704efb8a127424a6c63bc4212760fec8a2828df0420f3a08fb9e2bb3f8239e` |
+| `reports/sbom.json` | `findings_digest` | `7f21656608b2415b4c81cdc1822bf4970378be8fd4b5031616682a4d470a2c1e` |
 
 ```bash
 python -c "import json;print(json.load(open('examples/reports/egress.json'))['findings_digest'])"
 ```
 
 If those match, **the tool on your machine produced exactly what we published.**
-No account, no upload, no network call: the auditors import no network module.
+No account and no upload, and after the clone no network call: the auditors import no network module.
 Read the source, or run the auditor on `entrovouch/`; it reports `CLEAN`, which is
 evidence, not proof.
 
@@ -40,7 +40,7 @@ when the label, the files read and the number of files in each skipped folder ar
 
 > A reader who compares `content_hash`, sees a mismatch and concludes the report was
 > forged has reached the wrong answer. **All three digests are printed on the egress, CBOM
-> and SBOM reports, each labelled with whether it reproduces.**
+> and SBOM reports, each labelled with what it binds or whether it reproduces.**
 
 ## `key_provenance` has no findings digest
 
@@ -63,8 +63,10 @@ It prints `ATTESTED`. Without `--root` it prints `UNVERIFIED`, and after any cha
 names a report this tool signs);
 reformatting the JSON does not change what is signed. Its
 `findings_digest` is the one in the table above, because it is the same audit. The key is not in this repository,
-so `regenerate.py` does not re-sign it; `tests/test_signed_example.py` fails when the signed copy no longer matches
-the current audit.
+so `regenerate.py` does not re-sign it. The two tests hold it to the current audit together:
+`tests/test_signed_example.py` fails when the signed copy is from another version or no longer matches
+`reports/egress.json`, and `tests/test_examples_reproduce.py` fails when that report no longer matches the current
+audit.
 
 Exit codes for the scanners are in the [root README](../README.md#exit-codes).
 `sbom` exits 0 if it ran and read every manifest, and 1 when its verdict is `INCOMPLETE`; whether the BOM lists

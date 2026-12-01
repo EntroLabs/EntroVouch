@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from entrovouch.cbom import build_cbom, verify_cbom  # noqa: E402
 from entrovouch.cyclonedx import (  # noqa: E402
-    NIST_QUANTUM_SECURITY_LEVEL, SPEC_VERSION, to_cyclonedx,
+    NIST_QUANTUM_SECURITY_LEVEL, SPEC_VERSION, nist_category, to_cyclonedx,
 )
 from entrovouch.signer import ALGORITHM, MerkleSigner  # noqa: E402
 
@@ -117,9 +117,14 @@ def test_components_are_cryptographic_assets(bom):
         assert c["type"] == "cryptographic-asset"
         assert c["bom-ref"] and c["name"]
         props = c["cryptoProperties"]
-        assert props["assetType"] == "algorithm"
-        lvl = props["algorithmProperties"]["nistQuantumSecurityLevel"]
-        assert lvl in set(NIST_QUANTUM_SECURITY_LEVEL.values())
+        # an algorithm, or a protocol version or setting; never a certificate or key material, which are not found
+        assert props["assetType"] in ("algorithm", "protocol")
+        if props["assetType"] == "protocol":
+            assert props["protocolProperties"]["type"] in ("tls", "other")
+            continue
+        # a category is written only where the status or the primitive settles it, and is 0 to 6
+        lvl = props["algorithmProperties"].get("nistQuantumSecurityLevel")
+        assert lvl is None or lvl in range(0, 7)
         assert c["evidence"]["occurrences"][0]["location"]
 
 
@@ -190,3 +195,37 @@ def test_cyclonedx_module_is_stdlib_only():
                 assert a.name.split(".")[0] in allowed
         elif isinstance(node, ast.ImportFrom) and not node.level:
             assert (node.module or "").split(".")[0] in allowed
+
+
+# ---------------------------------------------------------------------------
+# The NIST security strength category, from NIST IR 8547 (final, October 2026)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("primitive, quantum, category", [
+    ("AES-128", "SAFE", 1), ("AES-256", "SAFE", 5),                      # IR 8547 Table 6
+    ("SHA-256", "SAFE", 2), ("SHA-384", "SAFE", 4), ("SHA-512", "SAFE", 5),
+    ("SHA3-256", "SAFE", 2), ("SHAKE128", "SAFE", 2), ("SHAKE256", "SAFE", 5),   # Table 8, collision
+    ("SHA-224", "112-BIT", 0), ("SHA3-224", "112-BIT", 0),               # Table 8: below category 1
+    ("SHA-1", "BROKEN", 0), ("RSA", "VULNERABLE", 0), ("Ed25519", "VULNERABLE", 0),
+])
+def test_the_category_is_the_one_nist_ir_8547_gives(primitive, quantum, category):
+    assert nist_category({"primitive": primitive, "quantum": quantum}) == category
+
+
+@pytest.mark.parametrize("primitive, quantum", [
+    ("AES", "SAFE"),                       # the key size is not known
+    ("ML-KEM (FIPS 203)", "SAFE"),         # no parameter set
+    ("HMAC", "SAFE"), ("BLAKE2b", "SAFE"), ("ChaCha20", "SAFE"),
+    ("Falcon", "PQ-PENDING"),              # no final standard to take a category from
+    ("pyca/cryptography (classical default suite)", "REVIEW"),
+])
+def test_a_category_nothing_settles_is_left_out_not_guessed(primitive, quantum):
+    assert nist_category({"primitive": primitive, "quantum": quantum}) is None
+    comp = to_cyclonedx({"components": [{"file": "a.py", "line": 1, "primitive": primitive,
+                                         "category": "hash", "quantum": quantum, "detail": ""}]})["components"][0]
+    assert "nistQuantumSecurityLevel" not in comp["cryptoProperties"]["algorithmProperties"]
+
+
+def test_every_status_has_a_category_rule_and_a_state():
+    from entrovouch.cbom import _QUANTUM_ORDER
+    from entrovouch.cyclonedx import _STATE
+    assert set(NIST_QUANTUM_SECURITY_LEVEL) == set(_QUANTUM_ORDER) == set(_STATE)

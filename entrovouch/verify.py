@@ -58,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.reconfigure(encoding="utf-8", errors="backslashreplace")
     except Exception:
         pass
+    if args.report.is_dir():
+        print(f"error: {_shown(args.report)} is a folder, not a report", file=sys.stderr)
+        return 2
     if not args.report.is_file():
         print(f"error: no such report: {_shown(args.report)}", file=sys.stderr)
         return 2

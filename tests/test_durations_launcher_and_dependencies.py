@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from entrovouch.no_egress_auditor import audit
+from _speed import SLOW
 
 URL = "https://e.example/x"
 NETC = "import socket; socket.create_connection((chr(104), 80))"
@@ -149,7 +150,7 @@ def test_windows_debug_interpreter_names(tmp_path, exe):
 # ---------------------------------------------------------------- a long env -S string in linear time
 @pytest.mark.parametrize("words", ["A=1 " * 100000, "-u A " * 30000], ids=["settings", "options"])
 def test_a_long_split_string_is_read_in_linear_time(tmp_path, words):
-    start = time.perf_counter()
+    start = time.process_time()
     kinds = _kinds(tmp_path, _run(f'["env", "-S", "{words}curl {URL}"]'))
-    assert time.perf_counter() - start < 15
+    assert time.process_time() - start < 15 * SLOW
     assert kinds == ["subprocess-net-binary"]

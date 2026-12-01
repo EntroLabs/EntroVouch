@@ -20,6 +20,7 @@ import pytest
 
 from entrovouch import sbom
 from entrovouch.no_egress_auditor import audit, markdown_cell, markdown_code
+from _speed import SLOW
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -153,9 +154,9 @@ def test_an_escaped_continuation_character_ends_the_line(tmp_path, rel, text, li
 
 def test_a_line_of_many_openers_takes_linear_time_and_is_not_passed_over(tmp_path):
     _write(tmp_path, "x.sh", "cat " + "<<A " * 8000 + "\n" + "A\n" * 8000)
-    start = time.perf_counter()
+    start = time.process_time()
     found = _found(tmp_path)
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
     assert found == [("x.sh", 1, "unparseable-source")]
     _write(tmp_path, "x.sh", "cat <<A <<B\nA\nB\n")
     assert _found(tmp_path) == []
@@ -199,7 +200,9 @@ def test_an_unknown_name_in_a_shared_namespace_is_still_unknown(tmp_path):
 def test_a_gitlab_flow_list_of_maps_is_followed(tmp_path, include):
     _write(tmp_path, ".gitlab-ci.yml", include + "\n")
     _write(tmp_path, "ci/build.yml", "b:\n  script:\n    - curl https://e.example.com/x\n")
-    assert _found(tmp_path) == [("ci/build.yml", 3, "script-network-command")]
+    # a template is fetched from the GitLab instance: a declared source on the include's line
+    assert _found(tmp_path) == ([(".gitlab-ci.yml", 1, "declared-remote-source")] if "template" in include else []) \
+        + [("ci/build.yml", 3, "script-network-command")]
 
 
 @pytest.mark.parametrize("line, kind", [

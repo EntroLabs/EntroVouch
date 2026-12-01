@@ -64,7 +64,10 @@ def parse_python(src: str, filename: str = "<unknown>") -> ast.AST:
 # JSON has the same problem: `json.loads` accepts 990 levels of nesting on Python 3.11, 2,998 on 3.13, and on 3.14 as
 # many as the stack allows (16,896 on a 1 MB stack, over 400,000 on a large one). One limit below all of them.
 MAX_JSON_DEPTH = 900
-_JSON_STRING = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"', re.S)       # unrolled, so a long string is one run
+# Unrolled, so a long string is one run. A quote that never closes takes the rest of the text, as a JSON lexer reads it
+# (the file is not JSON, and `json.loads` says so): without that last branch, every later quote would start a fresh
+# search to the end of the text, and a run of `\"` would take time that grows with the square of the file's length.
+_JSON_STRING = re.compile(r'"[^"\\]*(?:\\.[^"\\]*)*"|"[\s\S]*', re.S)
 _JSON_BRACKET = re.compile(r"[\[\]{}]")
 
 
@@ -84,10 +87,21 @@ def _json_depth_exceeds(text: str, limit: int) -> bool:
 
 def load_json(text: str, **kwargs):
     """`json.loads` with one nesting limit on every Python version and every stack. Nesting past the limit raises
-    NestingTooDeep, a RecursionError, which is what every caller already treats as a file it could not read."""
+    NestingTooDeep, a RecursionError, which is what every caller already treats as a file it could not read.
+
+    An integer longer than Python's integer-string limit (4,300 digits by default) makes `json.loads` raise a plain
+    ValueError; it is raised here as a JSONDecodeError, so every caller reports that file as one it could not parse,
+    as it does for any other text the parser refuses."""
     if _json_depth_exceeds(text, MAX_JSON_DEPTH):
         raise NestingTooDeep(f"JSON nested deeper than {MAX_JSON_DEPTH} levels")
-    return json.loads(text, **kwargs)
+    try:
+        return json.loads(text, **kwargs)
+    except json.JSONDecodeError:
+        raise
+    except ValueError as exc:
+        if "integer string conversion" not in str(exc):
+            raise
+        raise json.JSONDecodeError("an integer longer than this reader converts", text, 0) from None
 
 
 # TOML too: `tomllib` recurses once per level of an array or inline table, so how deep a file it reads depends on the
@@ -95,8 +109,12 @@ def load_json(text: str, **kwargs):
 # not from 300 frames down; inline tables fail near 330). Real manifests nest a handful of levels. One limit below all
 # of it; strings and comments are set aside first, so a bracket inside one is not counted.
 MAX_TOML_DEPTH = 100
-_TOML_SKIP = re.compile(r'"""(?:\\[\s\S]|[^\\"]|"(?!""))*"{3,5}|\'\'\'[\s\S]*?\'\'\'\'{0,2}|"(?:[^"\\\n]|\\.)*"'
-                        r"|'[^'\n]*'|#[^\n]*")
+# A string that never closes takes the rest of the text (a multi-line one) or of the line (a one-line one), as a TOML
+# lexer reads it; the file is not TOML, and `tomllib` says so. Without those branches every later quote starts a fresh
+# search, and a run of `\"` takes time that grows with the square of its length.
+_TOML_SKIP = re.compile(r'"""(?:\\[\s\S]|[^\\"]|"(?!""))*"{3,5}|"""[\s\S]*|\'\'\'[\s\S]*?\'\'\'\'{0,2}|\'\'\'[\s\S]*'
+                        r'|"(?:[^"\\\n]|\\.)*"|"[^\n]*'
+                        r"|'[^'\n]*'|'[^\n]*|#[^\n]*")
 
 
 def load_toml(text: str):

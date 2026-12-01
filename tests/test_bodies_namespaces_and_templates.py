@@ -21,6 +21,7 @@ import pytest
 from entrovouch import attestation, key_provenance
 from entrovouch.no_egress_auditor import audit
 from entrovouch.signer import MerkleSigner
+from _speed import SLOW
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -74,9 +75,9 @@ def test_a_python_file_a_here_document_writes_inside_a_run_block_is_read(tmp_pat
 # ---------------------------------------------------------------- openers inside an open body
 def test_repeated_here_document_openers_take_linear_time_and_keep_the_real_one(tmp_path):
     _write(tmp_path, "x.sh", "python - <<EOF\n" * 40000 + "EOF\n")
-    start = time.perf_counter()
+    start = time.process_time()
     assert _found(tmp_path) == []
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
     # an opener inside a shell's body with its own terminator before the outer one is still a here-document
     _write(tmp_path, "x.sh", "bash <<'OUT'\npython - <<PY\nimport requests\nPY\nOUT\n")
     assert _found(tmp_path) == [("x.sh", 3, "network-import")]
@@ -219,9 +220,9 @@ def test_a_json_web_key_value_must_look_like_key_material(tmp_path, rel, text, f
 
 def test_repeated_key_types_take_linear_time(tmp_path):
     _write(tmp_path, "README.md", '{"kty": "RSA", ' * 32000 + "\n")
-    start = time.perf_counter()
+    start = time.process_time()
     assert asdict(key_provenance.scan_key_provenance(tmp_path, label="t"))["findings"] == []
-    assert time.perf_counter() - start < 20
+    assert time.process_time() - start < 20 * SLOW
 
 
 # ---------------------------------------------------------------- Statements under in-toto's digest name

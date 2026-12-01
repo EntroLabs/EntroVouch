@@ -1,0 +1,2357 @@
+{
+"entries": [
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\tpath = a\n\tURL = https://evil.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\tUrl=https://evil.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"] url = https://evil.example/a.git\n\tpath = a\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\tpath = a\n\turl =\rhttps://evil.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\turl = \\\nhttps://evil.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\turl = https://ev\"\"il.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\turl = \"https://evil.example/a.git\" # c\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.a]\n\turl = https://evil.example/a.git\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\turl = https://evil.example/a.git\n\turl = https://evil.example/b.git\n",
+"urls": [
+"https://evil.example/a.git",
+"https://evil.example/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n# url = https://evil.example/a.git\n\tpath = a\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\tpath = a url = https://evil.example/a.git\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "\ufeff[submodule \"a\"]\r\n\turl = https://evil.example/a.git\r\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a\"]\n\turl = https://evil.example/a.git;c\n",
+"urls": [
+"https://evil.example/a.git"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] Url=  git@evil.example:a/b.git\n\tbranch\n[submodule \"x\\\"]y\"]\r\n  url2 =https://evil.example/simple\\n\n\n[SUBMODULE \"x\"]\npath\t=\t\"http://ev\"il.example:8080/r/\n\tpath = x\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n# URL=git@evil.example:a/b.git;c\n\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] Pushurl= https://u:p@evil.example/s\n\n[submodule \"x\\\"]y\"]\nPUSHURL =git@evil.\\\nexample:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n#   url= \"https://evil.example/x\r\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Pushurl = https://e\\\nvil.example/x\n[submodule \"x\"\n  url =https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"] #\tpath =\"https://evil.example/x\r\n[submodule \"x\" ]\n\turls =git@evil.example:a/b.git # c\n[submodule.x]\n\tPATH = \"https://evil.example/simple\"\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\n  urls\t=\thttp://evil.example:8080/r/\\\n\n[submodule \"x\\\"]y\"]\n  URL\t=\thttps://evil.example/simple\\\r\n\tbranch\n\n",
+"urls": [
+"https://evil.example/simple\tbranch"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n\tUrl= https://evil.example/x # c\r\n[submodule]\r\n# path =  http://evil.example:8080/r/\t\n[submodule \"x\"]\r\n#pushurl=https://evil.example/x # c\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\npath =http://evil.example:8080/r/\\n\r\n[x] url = https://evil.example/z\n[submodule \"x\\\"]y\"]\r\nUrl =https://evil.example/x;c\n[submodule \"x\\\"]y\"]\r\n  Url= https://u:p@evil.example/s\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\n  url = https://evil.example/x\\\n[submodule.x] pushurl=\"git@evil.example:a/b.git\n[SUBMODULE \"x\"]\n  URL2 = \"https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n  path\t=\tgit@evil.example:a/b.git\\n\r\n[submodule \"x\\\"]y\"]\nurl2= https://evil.example/x\r\n[submodule.x] urls\t=\thttps://e\\\nvil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n\tUrl2= \"https://u\":p@evil.example/s\r\n[submodule \"a b\"]\r\n; \tpushurl\t=\thttps://evil.example/x x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] url= \"http://evil.example:8080/r/\"\r\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"] Url =https://u:p@evil.example/s # c\n[submodule \"x\" PUSHURL= https://evil.example/simple\\\n[submodule \"x\\\"]y\"] PATH = https://evil.example/simple\\n\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" URL= git@evil.example:a/b.git\\\r\n[submodule  \"x\"]\nUrl = \"http://ev\"il.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\n\tURL=\"https://u:p@evil.example/s\n\n[submodule \"x\\\"]y\"]\r\npushurl=\"http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] url\t=\thttps://u:p@evil.example/s\\\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x] Urls= \"https://evil.example/simple\"\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x] # \turl = \"http://evil.example:8080/r/\n\n[submodule  \"x\"]\n\tPath =\"https://evil.example/x\r\n\tbranch\n\n[submodule]\n; \turl=https://u\\\n:p@evil.example/s\r\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"] URL\t=\t\"https://u:p@evil.example/s\"\r\n[x] url = https://evil.example/z\n\n[submodule \"x\" #   PATH\t=\t https://evil.example/simple\r\n\tbranch\r\n[submodule.x]\n  URL2 =https://evil.example/simple;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\nurl2=\"https://evil.example/x\"\n\n[submodule \"x\"]\n  Url =https://evil.example/x\\\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n  Url2= https://evil.example/simple\t\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] PATH= \"https://u\":p@evil.example/s\n\n[submodule \"x\"]\r\n\tUrl2= https://evil.example/simple\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"] path= \"http://evil.example:8080/r/\"\r\n[submodule.x]\r\n  URL2 =git@evil.example:a/b.git # c\r\n[x] url = https://evil.example/z\n\n[SUBMODULE \"x\"]\n\tURL=\"https://u:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n\tUrls=\"http://ev\"il.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n#  pushurl = http://evil.example:8080/r/\r\n[submodule \"x\\\"]y\"]\r\nPATH =http://evil.example:8080/r/ x y\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nurls= \"https://u:p@evil.example/s\"\n\n[SUBMODULE \"x\"] URL\t=\tgit@evil.example:a/b.git;c\n\n[submodule.x] #  Path = http://evil.example:8080/r/\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] url2 =git@evil.\\\nexample:a/b.git\r\n[x] url = https://evil.example/z\n[submodule] Url\t=\t\"https://evil.example/simple\"\r\n",
+"urls": [
+"https://evil.example/z",
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"] # \turl\t=\thttps://e\\\nvil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] ; \turl2=http://evil.example:8080/r/\\\n[submodule \"x\\\"]y\"]\nurls= \"git@evil.\"example:a/b.git\n[submodule \"x\\\"]y\"]\n  url =http://evil.example:8080/r/;c\r\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] # \turl2\t=\tgit@evil.\\\nexample:a/b.git\n\n\tbranch\n[submodule \"x\" ]\r\n  path=https://evil.example/x\\\n\n[submodule]\n  path =https://evil.example/simple # c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n\tURL\t=\thttp://ev\\\nil.example:8080/r/\r\n[submodule  \"x\"]\r\n  PATH= \"git@evil.\"example:a/b.git\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n#  URL= https://evil.example/x x y\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\tPath=https://e\\\nvil.example/simple\r\n[submodule \"x\\\"]y\"]\r\n  url=git@evil.example:a/b.git;c\n\n[submodule.x] urls = git@evil.example:a/b.git\\\n\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] url2 =git@evil.example:a/b.git\r\n[x] url = https://evil.example/z\r\n[submodule \"x\\\"]y\"]\n  Url=git@evil.example:a/b.git\\n\r\n[submodule \"a b\"]\n\tURLS =https://evil.example/simple # c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] path = https://u:p@evil.example/s;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] URLS = \"git@evil.example:a/b.git\n[x] url = https://evil.example/z\n[submodule  \"x\"]\n# Path =git@evil.example:a/b.git;c\n\n[submodule  \"x\"] URL\t=\t https://evil.example/simple\n\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n# path= https://evil.example/simple\t\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule] PUSHURL\t=\t\"https://evil.example/simple\"\r\n[submodule \"x\" ] url= https://e\\\nvil.example/x\r\n[submodule]\r\nURL = https://u\\\n:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"] # \turl =\"https://u:p@evil.example/s\n\n\tbranch\r\n[SUBMODULE \"x\"]\npath\t=\t\"http://evil.example:8080/r/\r\n[submodule \"x\\\"]y\"]\nUrl= https://evil.example/x;c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] Pushurl = https://evil.example/x x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\nurl =https://evil.example/simple\\\n\n\tbranch\n\n[submodule \"x\"]\n\tPushurl=https://u:p@evil.example/s\\\n\n[submodule \"x\"]\r\n  PATH = https://u:p@evil.example/s # c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n\tPath =\"https://e\"vil.example/simple\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\n  path =git@evil.example:a/b.git\r\n[submodule \"x\"]\r\n# \turl2\t=\thttps://e\\\nvil.example/x\r\n[submodule \"x\"]\r\nurl\t=\tgit@evil.example:a/b.git\\\n\tpath = x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n  url\t=\thttps://evil.example/simple\r\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] path= git@evil.\\\nexample:a/b.git\n[submodule \"x\"]\n  url =http://evil.example:8080/r/;c\n[x] url = https://evil.example/z\r\n[submodule.x]\n\tpath = git@evil.example:a/b.git x y\r\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] Url\t=\thttps://evil.example/simple\n\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule.x]\n  url=\"git@evil.example:a/b.git\r\n\tpath = x\r\n[submodule \"x\" ]\n#URL\t=\t https://evil.example/x\t\n\n[submodule \"x\"] URL=\"https://e\"vil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\nURL= git@evil.example:a/b.git\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n  URLS =https://evil.example/x\\\r\n[submodule \"x\"]\n# URL=https://evil.example/x\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\nUrl =https://evil.example/x x y\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\r\n\tPATH\t=\t\"https://evil.example/simple\n[SUBMODULE \"x\"] urls = git@evil.\\\nexample:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n#\turl2 =\"https://e\"vil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  PATH\t=\t\"https://evil.example/x\n[submodule \"x\"] url2= https://evil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\r\npushurl = git@evil.example:a/b.git\t\n\n\tpath = x\r\n[submodule \"x\"\r\nurl=\"https://e\"vil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] path\t=\tgit@evil.example:a/b.git # c\n\n\tbranch\n[submodule \"a b\"]\n\tPUSHURL = https://evil.example/simple x y\n\n[submodule.x]\nURL= https://evil.example/x\\n\r\n",
+"urls": [
+"https://evil.example/x\n"
+]
+},
+{
+"accepted": true,
+"text": "[submodule]\r\n\turls = https://evil.example/x\\\n[submodule \"a b\"]\n\turl=http://evil.example:8080/r/ # c\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\tpushurl =\"git@evil.example:a/b.git\"\n\n[submodule  \"x\"] Path = http://evil.example:8080/r/\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Url=http://ev\\\nil.example:8080/r/\n[x] url = https://evil.example/z\n\n[submodule \"a b\"]\r\nURLS=\"https://u:p@evil.example/s\r\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\tURL2=https://evil.example/simple\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] urls= \"git@evil.example:a/b.git\"\n\n[submodule \"x\"\n  Pushurl = git@evil.example:a/b.git;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"] URL=https://evil.example/x;c\n[submodule \"x\" ]\r\nURL =\"http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\nURLS=http://evil.example:8080/r/\n\n[submodule] PUSHURL\t=\thttps://evil.example/simple # c\n[submodule \"x\\\"]y\"]\n\tPushurl= \"git@evil.\"example:a/b.git\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" path = http://evil.example:8080/r/;c\r\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\nurl = \"http://evil.example:8080/r/\"\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] Url\t=\t\"https://evil.example/x\"\n\n[submodule] url= https://e\\\nvil.example/x\r\n\tpath = x\n",
+"urls": [
+"https://evil.example/x",
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n\tURL2= http://evil.example:8080/r/;c\n\tbranch\n[submodule \"x\" ]\r\n  PATH =git@evil.example:a/b.git\\\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n  Pushurl= https://u:p@evil.example/s\\n\n\n[SUBMODULE \"x\"]\r\n# URL2\t=\thttps://evil.example/simple;c\n[x] url = https://evil.example/z\n\n[submodule]\n\turl2\t=\tgit@evil.example:a/b.git\\n\r\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n  pushurl =https://e\\\nvil.example/simple\r\n[submodule \"a b\"]\r\n  url = \"https://e\"vil.example/x\n\n[submodule.x]\r\nurls=https://u:p@evil.example/s\\\r\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\nPath = https://evil.example/x\t\r\n[SUBMODULE \"x\"]\r\n  url2 =git@evil.example:a/b.git;c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\tURL\t=\thttps://evil.example/simple\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule.x] URL = \"git@evil.\"example:a/b.git\n\n[submodule \"x\" urls = \"https://u\":p@evil.example/s\n\tpath = x\n[SUBMODULE \"x\"]\nURL2 = https://u:p@evil.example/s\t\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n\tUrl2\t=\thttps://e\\\nvil.example/simple\n[submodule \"x\"\npushurl\t=\t https://u:p@evil.example/s\t\n\n[submodule]\nurl =https://u:p@evil.example/s\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\r\nurl2\t=\t\"http://evil.example:8080/r/\n\n[submodule \"x\" ]\r\n#Pushurl = https://evil.example/x # c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\n  Url = git@evil.example:a/b.git\\n\n[submodule \"x\" ] PUSHURL =git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\r\n  url =https://evil.example/simple # c\r\n[x] url = https://evil.example/z\n\n[submodule \"a b\"]\nUrl2=https://evil.example/x # c\n\n[submodule \"x\"]\r\n  URL= https://evil.example/x x y\n\n\tbranch\n",
+"urls": [
+"https://evil.example/simple",
+"https://evil.example/z",
+"https://evil.example/x x y"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"] url =git@evil.example:a/b.git;c\r\n[submodule  \"x\"] urls= \"https://u:p@evil.example/s\n[submodule] Url=  https://u:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"] URL = \"http://evil.example:8080/r/\r\n[submodule \"x\" ]\r\nUrl2=https://evil.example/x\\n\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n\tURL =https://evil.example/simple\n[submodule \"x\\\"]y\"]\r\n\tUrl = https://evil.example/x # c\r\n[SUBMODULE \"x\"] Url=\"https://evil.example/x\"\r\n",
+"urls": [
+"https://evil.example/simple",
+"https://evil.example/x",
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n#   Url2 = \"git@evil.example:a/b.git\n[submodule.x]\npath\t=\tgit@evil.example:a/b.git;c\n\n[submodule \"x\"\r\nURL=https://evil.example/x\\\n\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\n# urls =  git@evil.example:a/b.git\t\n[submodule \"x\" ]\r\nURLS=https://evil.example/simple x y\r\n[submodule] URL = https://evil.example/x;c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] urls=  https://evil.example/simple\r\n\tbranch\n[submodule \"x\"]\r\nurls = git@evil.example:a/b.git x y\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  urls = https://u:p@evil.example/s\\\n[submodule \"x\" ]\npath=https://evil.example/x # c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\turl2\t=\thttps://u:p@evil.example/s\\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] PUSHURL=https://u:p@evil.example/s x y\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] Path = https://u\\\n:p@evil.example/s\r\n[SUBMODULE \"x\"]\n\turl2\t=\thttp://evil.example:8080/r/\\n\n\n[SUBMODULE \"x\"]\r\n\tpushurl =http://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n#url2\t=\t\"https://evil.example/x\n\tpath = x\r\n[submodule \"x\"] # url2=\"https://evil.example/x\n[submodule \"a b\"]\n\tPUSHURL=https://evil.example/x\\\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x] url = https://evil.example/simple # c\n\n[submodule.x] url=\"https://u:p@evil.example/s\"\n\n[submodule \"x\" Url= https://evil.example/simple # c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\nurls=https://evil.example/simple;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\n#   Url2\t=\thttps://e\\\nvil.example/x\n[submodule \"x\" ] Url2 = \"http://evil.example:8080/r/\"\n\n[submodule.x]\npath = http://evil.example:8080/r/;c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n# url=https://u:p@evil.example/s\\n\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\nURL= https://evil.example/simple\\\n\n\tbranch\n[submodule.x]\r\n  URL=https://evil.example/simple x y\r\n[submodule.x]\n\tPushurl= https://evil.example/x # c\n\n",
+"urls": [
+"https://evil.example/simple",
+"https://evil.example/simple x y"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\nURL2 =git@evil.example:a/b.git x y\n[submodule.x]\r\nurl=\"http://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" pushurl =\"https://u\":p@evil.example/s\r\n[submodule \"x\" ]\n# PUSHURL= https://e\\\nvil.example/simple\n\tbranch\n\n[submodule \"x\" ] urls =https://evil.example/x x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"] Url = \"https://u:p@evil.example/s\"\r\n[submodule \"x\" ]\r\n\tPushurl = https://evil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\n\tURL =http://evil.example:8080/r/;c\n[submodule \"x\\\"]y\"]\n\tpushurl = \"http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] pushurl =https://evil.example/simple\\n\n[submodule.x] URL= http://evil.example:8080/r/\\n\r\n[submodule \"a b\"]\n\tPushurl = https://evil.example/simple;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\nurl =https://evil.example/simple\\n\n[SUBMODULE \"x\"] Urls =https://evil.example/x x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Url =https://u\\\n:p@evil.example/s\n[submodule \"x\\\"]y\"]\r\nURL\t=\t https://evil.example/x\t\r\n[submodule \"a b\"] Urls= \"https://evil.example/x\"\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\r\n# Path= https://evil.example/simple\\n\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  url =https://evil.example/simple x y\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x]\n\tpath =git@evil.example:a/b.git\r\n[submodule]\r\n\tPUSHURL = https://u:p@evil.example/s;c\n\n[submodule \"x\\\"]y\"]\r\nPushurl =\"https://evil.example/simple\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] URL=http://ev\\\nil.example:8080/r/\r\n[submodule  \"x\"]\n  URLS= https://evil.example/simple\t\r\n[submodule \"x\\\"]y\"]\nPUSHURL=\"https://u:p@evil.example/s\"\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Urls\t=\thttps://evil.example/x\\n\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\nurl = \"http://evil.example:8080/r/\n[submodule] pushurl=https://evil.example/x x y\n\n[submodule \"x\" path= http://evil.example:8080/r/\\\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n#\turl=\"http://ev\"il.example:8080/r/\n\n[submodule \"x\"] Url =http://evil.example:8080/r/\\\n[submodule \"x\" urls\t=\thttps://evil.example/simple # c\r\n",
+"urls": [
+"http://evil.example:8080/r/[submodule x urls\t=\thttps://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\n#   url2= https://u:p@evil.example/s;c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n  pushurl= https://evil.example/x # c\n[submodule  \"x\"] url= http://evil.example:8080/r/ x y\r\n",
+"urls": [
+"http://evil.example:8080/r/ x y"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] url= \"git@evil.example:a/b.git\"\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] PUSHURL =\"https://u\":p@evil.example/s\n\n[submodule \"x\"]\r\nurls= http://ev\\\nil.example:8080/r/\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\r\n  url\t=\thttps://evil.example/x;c\n\n[x] url = https://evil.example/z\n[submodule \"x\\\"]y\"]\n\tUrl= https://evil.example/simple;c\n",
+"urls": [
+"https://evil.example/x",
+"https://evil.example/z",
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  path= \"git@evil.example:a/b.git\"\n\n[submodule \"a b\"]\r\n\tUrl2= https://evil.example/x;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\r\n  path=http://ev\\\nil.example:8080/r/\n[submodule \"x\"]\npath =\"https://evil.example/x\n\n[SUBMODULE \"x\"]\n  url= git@evil.example:a/b.git x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\nUrl=\"http://evil.example:8080/r/\r\n[x] url = https://evil.example/z\n[submodule \"x\"] url2 =\"https://evil.example/x\r\n[submodule \"a b\"] url=https://e\\\nvil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] Url =https://evil.example/x # c\n\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\n\tUrl = http://evil.example:8080/r/\n[submodule \"x\" ]\n\tUrl=\"git@evil.example:a/b.git\r\n[submodule \"x\\\"]y\"] Url2= https://evil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n#URL =http://evil.example:8080/r/ # c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] url=https://evil.example/x;c\r\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x] url= https://evil.example/x\\\n[x] url = https://evil.example/z\n",
+"urls": [
+"https://evil.example/x[x] url = https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n# Url=git@evil.example:a/b.git\n[submodule  \"x\"]\nURLS\t=\t\"git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\n  urls =https://evil.example/x x y\n[submodule \"x\"\r\n\tPath = https://u:p@evil.example/s # c\r\n[submodule \"x\"]\r\npushurl\t=\thttps://evil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] Url = https://evil.example/x\r\n\tpath = x\r\n[submodule]\n\tURL2 =http://evil.example:8080/r/\\\r\n[submodule \"x\" ]\n  url =https://u:p@evil.example/s\r\n",
+"urls": [
+"https://evil.example/x",
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\n#  Url=https://u:p@evil.example/s;c\n\n\tbranch\r\n[submodule \"x\"\r\n  path\t=\tgit@evil.example:a/b.git\\\n\tpath = x\n\n[submodule \"x\\\"]y\"] url =\"http://ev\"il.example:8080/r/\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\r\n\tPUSHURL\t=\tgit@evil.example:a/b.git x y\r\n\tbranch\n\n[submodule \"x\"]\r\n\tURLS= \"https://evil.example/simple\r\n[submodule.x]\n  urls=https://evil.example/x\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\npath = \"http://evil.example:8080/r/\r\n[submodule \"x\\\"]y\"]\r\n  URL2=\"https://u\":p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n  PUSHURL\t=\thttp://evil.example:8080/r/\n[submodule \"a b\"]\r\n  url =  https://u:p@evil.example/s\t\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n\turls=  https://u:p@evil.example/s\t\r\n[submodule] url=git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" URL = git@evil.example:a/b.git\r\n\tpath = x\n\n[SUBMODULE \"x\"]\r\nurls=http://evil.example:8080/r/\\n\n[x] url = https://evil.example/z\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n\turl = https://evil.example/x\\\r\n[submodule]\r\nurl\t=\thttps://evil.example/simple\n\n\tbranch\n",
+"urls": [
+"https://evil.example/x[submodule]",
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n#  url=  https://evil.example/x\t\n\n[submodule \"x\"]\n\tPUSHURL\t=\thttps://evil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n\tURL =https://evil.example/x;c\n[submodule \"x\" ]\r\n\tpushurl = https://evil.example/x\\\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] Path= https://evil.example/simple;c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] ; url=\"https://e\"vil.example/x\r\n[submodule.x] URL =https://evil.example/simple # c\n\tbranch\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n\tpushurl\t=\thttps://u\\\n:p@evil.example/s\n\n[submodule.x]\r\nUrls = http://evil.example:8080/r/\\n\n[submodule \"x\"\r\n\turl =\"https://e\"vil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n  urls = https://evil.example/x x y\n\n[submodule \"x\"] pushurl= http://evil.example:8080/r/\\\n\n\tpath = x\n[submodule \"x\"] Url =\"https://e\"vil.example/x\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"] url =https://u:p@evil.example/s\n\n[submodule \"x\"\r\n# \tPATH =\"https://u\":p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\nURL=https://evil.example/x;c\r\n[submodule.x]\n#\tpath =https://evil.example/simple # c\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n; Url\t=\thttps://u:p@evil.example/s\\n\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x] path=https://u:p@evil.example/s\\\n[submodule]\r\nURL= https://u:p@evil.example/s\\n\n\n[submodule \"x\" pushurl =\"https://u:p@evil.example/s\"\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\tpushurl= https://evil.example/x\\n\n[x] url = https://evil.example/z\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x] Urls= http://evil.example:8080/r/\\n\n\n\tbranch\r\n[SUBMODULE \"x\"] Path=  http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] pushurl = https://evil.example/x # c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] url= http://ev\\\nil.example:8080/r/\n\n\tpath = x\r\n[submodule]\r\n;   Url= https://u:p@evil.example/s\\n\n\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\turl= https://evil.example/simple\\n\n[submodule  \"x\"] PUSHURL = \"https://evil.example/x\"\r\n[SUBMODULE \"x\"] # \tpushurl\t=\t http://evil.example:8080/r/\n",
+"urls": [
+"https://evil.example/simple\n"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\n  url2 =\"git@evil.\"example:a/b.git\n\n[submodule \"x\"]\r\n\tPushurl =https://evil.example/x\r\n[submodule \"x\" ]\nURL\t=\thttps://u:p@evil.example/s\\\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  URL=\"http://evil.example:8080/r/\"\r\n[submodule \"a b\"] # \turl2\t=\thttp://ev\\\nil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n  Url2 =https://evil.example/simple;c\r\n[submodule  \"x\"] url2 =\"https://evil.example/simple\"\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule] pushurl=git@evil.example:a/b.git x y\r\n[submodule  \"x\"] ;   Path = https://u\\\n:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n\tpushurl= https://evil.example/x\t\n[submodule \"x\"\r\nurl2\t=\t https://u:p@evil.example/s\t\r\n[submodule.x] url =\"http://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n  URLS= \"https://evil.example/simple\"\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n#   pushurl = https://evil.example/x\\\r\n[submodule \"x\" ]\r\n#URL=http://evil.example:8080/r/ x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\n\tURL2 =\"http://ev\"il.example:8080/r/\n[submodule \"a b\"]\r\n; urls = git@evil.example:a/b.git\t\n[submodule \"a b\"]\r\n\tURL\t=\thttps://u:p@evil.example/s\n\tbranch\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] PATH = git@evil.example:a/b.git # c\r\n[x] url = https://evil.example/z\r\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule]\r\nurl=https://evil.example/simple\r\n[submodule \"x\\\"]y\"]\r\nPUSHURL =https://u:p@evil.example/s\r\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n\turl= http://evil.example:8080/r/ # c\r\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule]\n  URLS =https://evil.example/x;c\r\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\n\tpath=git@evil.example:a/b.git x y\n\n\tpath = x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] URL= \"https://e\"vil.example/x\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\nPath= https://u:p@evil.example/s\n\n[SUBMODULE \"x\"] #\turl2=git@evil.example:a/b.git;c\r\n[submodule  \"x\"] url =\"https://evil.example/simple\n\tbranch\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\n  pushurl= \"git@evil.\"example:a/b.git\n[submodule \"a b\"] Url =\"http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule] # \tPath =\"git@evil.example:a/b.git\n\tpath = x\n[submodule \"x\" ]\n  pushurl\t=\t https://evil.example/x\t\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n#  PATH = \"http://evil.example:8080/r/\"\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" URL = https://u:p@evil.example/s x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n  URL = https://evil.example/simple;c\n\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\nurl = https://u:p@evil.example/s x y\n[submodule \"x\\\"]y\"]\n  urls= \"https://u\":p@evil.example/s\n\n[submodule  \"x\"]\r\nurl=\"https://e\"vil.example/x\r\n",
+"urls": [
+"https://u:p@evil.example/s x y",
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\npath= \"https://u:p@evil.example/s\n[submodule \"x\\\"]y\"]\r\n  Url2\t=\t\"https://u:p@evil.example/s\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\r\n\tURL2=https://evil.example/x x y\n[submodule  \"x\"] Urls\t=\t\"https://e\"vil.example/simple\n\n[submodule  \"x\"] pushurl\t=\t\"https://u:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\n#   url2= \"http://evil.example:8080/r/\"\r\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\nurl=git@evil.example:a/b.git\\\r\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule]\nURL2 = https://u:p@evil.example/s;c\n\tbranch\n[submodule]\nUrl=https://u:p@evil.example/s\\\n\n[submodule \"x\"]\r\n# Path = https://evil.example/simple x y\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] Path= https://e\\\nvil.example/x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n\tURL =\"https://u\":p@evil.example/s\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nurls =\"https://e\"vil.example/simple\r\n\tbranch\n[submodule  \"x\"] #  urls =https://evil.example/simple\n[submodule.x] url=http://evil.example:8080/r/;c\n\n[x] url = https://evil.example/z\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n\tpath= \"https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n  Path =git@evil.example:a/b.git\n[submodule \"x\"\r\nurl\t=\thttps://u:p@evil.example/s # c\n\n\tbranch\r\n[submodule \"x\" ]\n# Path\t=\thttps://evil.example/x\\\n\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\npath= https://evil.example/simple\\n\n\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] Urls =https://evil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\n\tPATH =\"git@evil.example:a/b.git\r\n[submodule \"x\\\"]y\"]\n\turls=https://evil.example/simple;c\r\n[submodule \"x\" Url =git@evil.example:a/b.git x y\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"] URL = https://u:p@evil.example/s\\n\n[submodule \"x\" ] URL=\"https://evil.example/x\"\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\nurl2=http://evil.example:8080/r/ # c\r\n[submodule \"x\" ]\nurls= http://evil.example:8080/r/;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\nurl= http://evil.example:8080/r/ x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x] url2= \"http://evil.example:8080/r/\r\n[x] url = https://evil.example/z\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" PATH\t=\thttps://evil.example/x # c\r\n[submodule  \"x\"] URL= git@evil.example:a/b.git\r\n[x] url = https://evil.example/z\r\n[submodule \"a b\"]\r\n\tURL =https://evil.example/x # c\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] Url2 =git@evil.example:a/b.git\\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\n  urls =git@evil.example:a/b.git\n\n[submodule \"x\"] url =https://evil.example/x\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n  urls= https://evil.example/simple\\\n[submodule.x]\n  url\t=\thttps://evil.example/x\\\n[SUBMODULE \"x\"] Url=\"https://evil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n#\tURLS=https://evil.example/simple\\n\r\n[submodule  \"x\"] pushurl = https://u\\\n:p@evil.example/s\n[submodule.x]\r\n# Urls= \"git@evil.\"example:a/b.git\n\tbranch\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n  url = http://evil.example:8080/r/ # c\n\n[submodule  \"x\"] ;   URL\t=\tgit@evil.example:a/b.git\\n\r\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule] url2= https://u:p@evil.example/s\n\n[submodule \"x\\\"]y\"]\r\n\tURL= \"git@evil.example:a/b.git\"\n\n[submodule  \"x\"]\r\nurl2\t=\thttp://evil.example:8080/r/\\n\n\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n  url= git@evil.example:a/b.git # c\r\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\turl= git@evil.example:a/b.git # c\r\n[submodule \"x\"]\n# \tpushurl= \"https://u:p@evil.example/s\r\n\tpath = x\r\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n  pushurl= \"http://ev\"il.example:8080/r/\n\tbranch\n\n[submodule \"x\\\"]y\"] url= git@evil.example:a/b.git\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\nURL\t=\thttps://evil.example/simple\\\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\turl2 = https://evil.example/x\\n\n\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n  path =\"git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n; pushurl = https://u:p@evil.example/s\\\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\npath=\"git@evil.example:a/b.git\"\n[submodule.x]\nurl= \"https://e\"vil.example/x\r\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] url2 = https://u:p@evil.example/s # c\r\n[x] url = https://evil.example/z\r\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\tURL = https://evil.example/x\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\nurl=http://evil.example:8080/r/\n[SUBMODULE \"x\"]\r\n#  url\t=\t\"https://u\":p@evil.example/s\n\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" Url =git@evil.example:a/b.git\n[submodule \"x\"] Urls =http://evil.example:8080/r/\\\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] pushurl= git@evil.example:a/b.git\\\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\tPUSHURL\t=\thttps://u:p@evil.example/s # c\r\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] url =\"https://u\":p@evil.example/s\n\tpath = x\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\nurls=https://e\\\nvil.example/x\r\n\tbranch\n\n[submodule.x] path = https://evil.example/x\n\n[submodule \"x\\\"]y\"]\n  urls =http://evil.example:8080/r/\\\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\nurls = \"https://e\"vil.example/x\n\n\tpath = x\r\n[submodule \"x\\\"]y\"]\n  url2=https://evil.example/x\n[submodule \"x\" ]\n#\turl\t=\thttps://u:p@evil.example/s\\\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\n\turl2 =  https://u:p@evil.example/s\t\n\n[submodule \"x\"]\r\n\tUrl =\"https://evil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] urls=https://evil.example/x\\\n[submodule \"x\" ]\n  Url = https://u:p@evil.example/s\t\r\n[x] url = https://evil.example/z\r\n",
+"urls": [
+"https://u:p@evil.example/s",
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\nurl\t=\thttps://u:p@evil.example/s\\\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\tUrl =https://evil.example/x\n\tpath = x\r\n[submodule \"x\\\"]y\"] URLS =\"https://e\"vil.example/x\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule]\n# url= https://evil.example/simple\\\n\n\tpath = x\n\n[submodule \"x\" url=\"http://evil.example:8080/r/\n[submodule \"x\\\"]y\"]\r\n  url = https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] url=git@evil.\\\nexample:a/b.git\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"] PATH= https://evil.example/x # c\r\n[submodule.x] url = \"https://u:p@evil.example/s\n\n[submodule.x] URL2\t=\thttps://u:p@evil.example/s\\\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n#   Urls= https://u:p@evil.example/s\t\n[submodule \"a b\"]\n  path\t=\t\"git@evil.\"example:a/b.git\n\n[x] url = https://evil.example/z\n\n[submodule \"x\"] Path= \"https://u\":p@evil.example/s\r\n\tpath = x\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\nurl\t=\thttp://evil.example:8080/r/ # c\n\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] Url= \"http://evil.example:8080/r/\"\n\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n;   URL\t=\thttps://evil.example/x;c\n\n\tbranch\r\n[submodule \"x\"] Url\t=\thttps://evil.example/x;c\r\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\turls\t=\thttps://evil.example/simple x y\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] URL2=http://evil.example:8080/r/;c\r\n[SUBMODULE \"x\"]\n  URLS = git@evil.example:a/b.git\\n\r\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] URL =http://evil.example:8080/r/\\n\r\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/\n",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" URL=\"https://evil.example/simple\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] pushurl =  https://evil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Url2=http://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\n\tURL\t=\t\"git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] #pushurl =http://evil.example:8080/r/\n[submodule.x]\r\nUrl =http://evil.example:8080/r/\\n\r\n[submodule \"x\"] URL = https://evil.example/x\n\n\tbranch\n\n",
+"urls": [
+"http://evil.example:8080/r/\n",
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\n\tURL = \"http://ev\"il.example:8080/r/\r\n[submodule \"x\" ]\n\tPATH = http://evil.example:8080/r/\\\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\r\npushurl =https://evil.example/simple;c\n[submodule \"x\\\"]y\"]\r\n  pushurl=https://u:p@evil.example/s\\\n[submodule  \"x\"]\r\nURLS\t=\thttp://evil.example:8080/r/\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n\tURL = https://evil.example/x x y\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n  URL = https://evil.example/simple\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n  PATH=https://evil.example/simple;c\r\n[submodule \"x\"]\nUrls=https://evil.example/x\\n\n\n[x] url = https://evil.example/z\r\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n  pushurl =\"https://e\"vil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\nPATH= https://evil.example/simple\t\r\n[submodule \"a b\"]\r\nPath\t=\tgit@evil.example:a/b.git x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] urls =https://evil.example/simple\\n\n\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\nURL= \"git@evil.\"example:a/b.git\n[submodule.x]\n#  Path = http://evil.example:8080/r/;c\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\n\tURL = http://evil.example:8080/r/\\\r\n\tbranch\n",
+"urls": [
+"http://evil.example:8080/r/\tbranch"
+]
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] path= git@evil.example:a/b.git x y\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] pushurl= \"https://e\"vil.example/x\n\n[submodule \"a b\"]\n  PUSHURL=https://evil.example/x\\\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] url2 = https://u:p@evil.example/s # c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\nUrl= https://evil.example/simple # c\r\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\turl2=https://evil.example/simple\\n\r\n[submodule \"a b\"]\r\npushurl = http://evil.example:8080/r/ x y\r\n\tbranch\n\n[submodule \"x\\\"]y\"] PUSHURL=http://ev\\\nil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] ; \turl= \"https://evil.example/simple\n\n[submodule] path= \"https://evil.example/simple\"\n\n\tbranch\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n\tURL = http://evil.example:8080/r/ x y\n\tbranch\n\n[submodule \"a b\"]\r\n#   URL=git@evil.example:a/b.git\\n\r\n[submodule.x]\r\n  url =https://evil.example/simple # c\n\n",
+"urls": [
+"http://evil.example:8080/r/ x y",
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  pushurl\t=\thttp://evil.example:8080/r/ # c\r\n[submodule]\n  pushurl = https://u:p@evil.example/s\r\n[SUBMODULE \"x\"]\nPath =https://evil.example/simple\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\nurl=\"https://evil.example/simple\"\r\n[submodule \"x\"\r\n  url=http://evil.example:8080/r/;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" pushurl = https://u:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] # urls\t=\thttp://evil.example:8080/r/\\\n\n[submodule]\r\n; \turl2= https://u:p@evil.example/s # c\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\n  Url2=git@evil.example:a/b.git;c\r\n[submodule \"x\"\nURLS=https://evil.example/simple\n\n[submodule  \"x\"]\r\nURL\t=\t\"http://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  URL =\"https://u:p@evil.example/s\"\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\nurl= git@evil.example:a/b.git;c\r\n[x] url = https://evil.example/z\n\n[submodule \"x\"]\r\n  Urls =\"http://evil.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n  URL= https://evil.example/simple\n\tpath = x\r\n[submodule  \"x\"]\n\turls= http://evil.example:8080/r/\r\n[x] url = https://evil.example/z\n[submodule \"x\" ]\n;   Url2= git@evil.example:a/b.git # c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n\turl2=\"https://e\"vil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n; \tUrl2 =\"git@evil.example:a/b.git\"\n\n[submodule]\n  Url =\"https://u:p@evil.example/s\n[submodule] URL2= https://evil.example/x;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\n  pushurl =\"https://u:p@evil.example/s\n\n[submodule \"x\"\r\n\turl =git@evil.example:a/b.git;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\nURL= \"git@evil.example:a/b.git\n\n[x] url = https://evil.example/z\n[submodule \"x\"]\r\n\turl=https://u:p@evil.example/s # c\n[x] url = https://evil.example/z\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n\tUrl= https://evil.example/x;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\n  Url = http://evil.example:8080/r/\t\n\n[submodule \"x\" ]\n#   URL=http://evil.example:8080/r/ # c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n#   Pushurl =https://evil.example/x # c\n\n\tpath = x\n\n[submodule] url2=https://evil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\n;   path\t=\thttps://u\\\n:p@evil.example/s\n[submodule \"x\\\"]y\"]\n# Url= https://u:p@evil.example/s\\n\n\n[submodule \"x\" ] url\t=\tgit@evil.\\\nexample:a/b.git\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\r\n\tpushurl=  https://u:p@evil.example/s\t\r\n[SUBMODULE \"x\"]\n  URL = https://evil.example/x\\n\n",
+"urls": [
+"https://evil.example/x\n"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] url = \"https://e\"vil.example/x\r\n[submodule  \"x\"]\r\nURL = https://evil.example/simple x y\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\r\nurls= http://evil.example:8080/r/\t\r\n\tbranch\n\n[submodule  \"x\"] #urls = http://evil.example:8080/r/ # c\n[submodule.x] pushurl=https://u:p@evil.example/s\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x] Pushurl= http://evil.example:8080/r/ # c\n\n[submodule \"x\"\n  url =\"git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\r\nurl\t=\t\"http://evil.example:8080/r/\"\r\n[submodule \"a b\"]\r\nurl2 = \"http://evil.example:8080/r/\r\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] path = https://evil.example/x x y\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n  PATH= https://u\\\n:p@evil.example/s\n\n[submodule \"x\\\"]y\"]\n\tPUSHURL = \"git@evil.\"example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\nurl = https://evil.example/x\t\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\r\n  urls=\"https://e\"vil.example/x\n[submodule \"x\" url=\"https://u:p@evil.example/s\"\n\n[submodule  \"x\"]\r\nurl = \"https://e\"vil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\nurl2\t=\thttps://u:p@evil.example/s\\\n\n\tbranch\r\n[submodule \"x\\\"]y\"]\r\n  pushurl=  https://evil.example/simple\t\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] PUSHURL =  git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n; \turl=http://ev\\\nil.example:8080/r/\r\n\tbranch\r\n[SUBMODULE \"x\"]\r\n\tURLS =git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\npushurl=\"git@evil.\"example:a/b.git\n\n\tbranch\r\n[submodule \"x\" ]\n\turl =https://u:p@evil.example/s # c\n\n[x] url = https://evil.example/z\n\n[submodule.x] urls = https://evil.example/x x y\n\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\r\nUrl\t=\thttps://evil.example/x x y\r\n\tpath = x\n\n[submodule \"x\" ] url= https://u:p@evil.example/s\\n\r\n[submodule \"x\"]\r\n\tURLS =https://u:p@evil.example/s;c\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n\tPATH\t=\t\"https://u\":p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\n\tURLS = \"https://evil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\n#\tPushurl\t=\thttps://u:p@evil.example/s # c\r\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\r\n#   URLS= https://evil.example/simple\r\n[submodule  \"x\"] url\t=\t\"https://u:p@evil.example/s\"\n\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n; PUSHURL =https://evil.example/simple # c\n[submodule \"x\\\"]y\"]\r\nurl\t=\t http://evil.example:8080/r/\t\n[submodule \"a b\"]\n#pushurl\t=\thttps://evil.example/x;c\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule]\n\turl = https://evil.example/simple # c\r\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" url =  https://u:p@evil.example/s\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\npushurl = https://evil.example/simple;c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] Urls\t=\tgit@evil.example:a/b.git x y\n\n[submodule] PATH\t=\thttps://evil.example/simple;c\n[submodule \"x\\\"]y\"]\n\tUrl=  https://u:p@evil.example/s\t\n\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule]\n\tURL = \"https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n\tPUSHURL\t=\thttp://evil.example:8080/r/ # c\n[submodule]\r\n\tUrl2 =  https://u:p@evil.example/s\t\r\n[submodule.x] Url2\t=\thttps://e\\\nvil.example/x\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n\tpath=http://ev\\\nil.example:8080/r/\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] ; \tPUSHURL\t=\tgit@evil.example:a/b.git\\\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nurl = https://evil.example/x\\\n\n[submodule  \"x\"]\r\n\turl= https://u:p@evil.example/s\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n\tpath = https://evil.example/simple\\n\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x]\r\n#  Urls= https://evil.example/simple\\n\n[submodule \"x\" ]\r\nURL= https://evil.example/simple x y\n[submodule \"x\"\nUrl = https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nurl\t=\tgit@evil.example:a/b.git\\n\n\n[submodule \"x\" ] URLS=git@evil.\\\nexample:a/b.git\n\n[submodule \"x\"\n  URL\t=\thttps://evil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n  URLS = https://evil.example/x\n[submodule \"x\\\"]y\"]\r\n\tUrl2 = http://evil.example:8080/r/\\n\n\tpath = x\n\n[SUBMODULE \"x\"]\r\n\tPushurl\t=\thttps://evil.example/simple\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule] # pushurl = http://evil.example:8080/r/\r\n[submodule \"x\\\"]y\"]\r\npushurl\t=\t\"https://e\"vil.example/simple\n\tbranch\n[SUBMODULE \"x\"]\r\n\tPATH\t=\thttps://u:p@evil.example/s;c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\nurl2\t=\t\"https://evil.example/x\"\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n  URL=https://u:p@evil.example/s\r\n[submodule \"x\\\"]y\"] PUSHURL\t=\t https://u:p@evil.example/s\r\n[submodule \"x\"]\n  Url =git@evil.example:a/b.git\\\n\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\r\n\turl\t=\t\"https://u\":p@evil.example/s\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule] URL = http://evil.example:8080/r/ x y\n\tbranch\r\n[submodule \"a b\"] #\turl= git@evil.example:a/b.git\\\r\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/ x y",
+"https://evil.example/z"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\npath=  https://evil.example/simple\t\n\n[SUBMODULE \"x\"]\r\npushurl =https://u\\\n:p@evil.example/s\n\n\tbranch\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\turl= https://evil.example/simple\\n\n\n",
+"urls": [
+"https://evil.example/simple\n"
+]
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\n\tURL2 =\"https://u\":p@evil.example/s\r\n[submodule.x] URL=\"https://u:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\r\n#\tURLS\t=\thttp://ev\\\nil.example:8080/r/\n\n[SUBMODULE \"x\"]\n\turl = git@evil.example:a/b.git\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n\tUrl\t=\thttps://evil.example/simple\\\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n  url = https://u:p@evil.example/s\\n\r\n[x] url = https://evil.example/z\r\n[submodule.x]\r\n; PATH = https://e\\\nvil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] Urls\t=\t\"http://evil.example:8080/r/\"\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\n\turl2= http://evil.example:8080/r/ x y\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\nurl2 = git@evil.example:a/b.git x y\n\n[submodule \"x\" ] pushurl = https://u:p@evil.example/s\\n\n\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] url\t=\thttp://evil.example:8080/r/\r\n[submodule \"x\\\"]y\"] url=  https://u:p@evil.example/s\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n# \tpushurl =https://evil.example/simple\n\n[submodule \"x\\\"]y\"] url2= git@evil.example:a/b.git;c\n\n[x] url = https://evil.example/z\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule]\n\tpath = \"git@evil.\"example:a/b.git\r\n[submodule \"x\" ]\r\n\turl = http://evil.example:8080/r/;c\r\n[submodule \"x\\\"]y\"]\r\n#url\t=\t\"git@evil.\"example:a/b.git\n\n\tbranch\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n\tUrls = https://evil.example/simple x y\r\n[submodule  \"x\"]\r\n\tUrl=  https://u:p@evil.example/s\t\n[x] url = https://evil.example/z\n[submodule \"x\"]\r\n\tURL2 =https://u:p@evil.example/s x y\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\nurls =https://e\\\nvil.example/x\r\n[submodule \"x\" ]\n  URL = https://e\\\nvil.example/x\r\n[submodule] Url2= https://u:p@evil.example/s\\\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] path= http://evil.example:8080/r/\\\n\n[submodule \"a b\"]\r\n\tUrl= https://evil.example/simple\\\r\n[SUBMODULE \"x\"]\n\tURL =  http://evil.example:8080/r/\t\n\n[x] url = https://evil.example/z\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"] url\t=\t\"https://evil.example/simple\"\n\n[submodule]\nurls\t=\t\"https://evil.example/simple\"\r\n[submodule \"x\" ] URLS=  https://evil.example/simple\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] Path= git@evil.example:a/b.git # c\n[submodule \"x\"] ; URL =https://u:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n; url= http://ev\\\nil.example:8080/r/\n[x] url = https://evil.example/z\n\n[submodule \"x\\\"]y\"]\r\nurls =https://u:p@evil.example/s\\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\n\turls\t=\t\"https://evil.example/simple\"\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n  URL= https://u:p@evil.example/s # c\n\n\tbranch\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n\tURLS= https://u:p@evil.example/s\t\r\n[submodule] URL =\"https://e\"vil.example/simple\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n#  path = https://evil.example/simple;c\n\n[submodule \"x\"] url= \"http://ev\"il.example:8080/r/\n\n\tpath = x\r\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"] Url2\t=\t\"https://u\":p@evil.example/s\r\n\tbranch\n\n[submodule \"x\"]\r\nPushurl = \"http://evil.example:8080/r/\n[submodule.x]\r\nURLS =https://evil.example/simple;c\n\tpath = x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] ; pushurl = https://u:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\r\n\tURL2\t=\t\"git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\n\turl=  git@evil.example:a/b.git\t\n\n[SUBMODULE \"x\"]\n\tURL=  http://evil.example:8080/r/\t\r\n[submodule  \"x\"]\r\n# \turl2 =https://e\\\nvil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\nurl =https://evil.example/x;c\n\tbranch\n\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": false,
+"text": "[submodule]\r\n\tUrls=\"git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\npath\t=\thttps://u:p@evil.example/s\\\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" path = https://evil.example/simple\\\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"] Pushurl\t=\t\"http://ev\"il.example:8080/r/\r\n[x] url = https://evil.example/z\r\n[submodule]\r\n#  Url= \"https://evil.example/simple\r\n[submodule \"x\" ]\r\n\tpushurl =  git@evil.example:a/b.git\t\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"]\n\turls =git@evil.example:a/b.git;c\n[SUBMODULE \"x\"]\r\n\tUrl= \"git@evil.example:a/b.git\"\r\n",
+"urls": [
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n; PUSHURL\t=\t\"https://evil.example/x\"\n\n[submodule \"x\\\"]y\"] url =http://evil.example:8080/r/;c\n\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"] Url2 =\"git@evil.example:a/b.git\n[submodule \"x\"\r\n  Path= http://evil.example:8080/r/\\n\r\n[submodule]\r\n  urls=\"https://u:p@evil.example/s\"\n\n[x] url = https://evil.example/z\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nPath = git@evil.example:a/b.git\\n\n\n[submodule]\r\n  pushurl= https://evil.example/simple\n[submodule \"x\"\r\n  url2 = https://evil.example/simple\t\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\nUrl= \"http://ev\"il.example:8080/r/\n\n[submodule \"a b\"]\n  pushurl= git@evil.example:a/b.git # c\r\n[submodule \"x\\\"]y\"]\n\tURL = \"https://evil.example/simple\"\n[x] url = https://evil.example/z\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/simple",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n\turl =https://u:p@evil.example/s;c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n#URL =https://u:p@evil.example/s # c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\nurl=  git@evil.example:a/b.git\t\n\n[submodule \"a b\"]\nUrl = http://evil.example:8080/r/\n",
+"urls": [
+"git@evil.example:a/b.git",
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] path=http://evil.example:8080/r/ # c\n[submodule \"x\"]\n\turl\t=\t https://u:p@evil.example/s\t\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"] Url =http://evil.example:8080/r/\n[submodule \"x\\\"]y\"]\r\n\tUrl =\"https://evil.example/x\r\n[submodule  \"x\"]\n\tPath\t=\thttps://evil.example/simple x y\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\nurl2 = https://u:p@evil.example/s\t\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n\tURL =\"http://evil.example:8080/r/\"\n[submodule]\r\n\tUrl= https://evil.example/simple\\n\r\n[SUBMODULE \"x\"]\r\n  pushurl =http://evil.example:8080/r/\\\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/simple\n"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] url2 = https://u:p@evil.example/s\n[submodule \"x\"]\n  PUSHURL =http://evil.example:8080/r/\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n  Path\t=\thttps://u:p@evil.example/s\\\r\n[SUBMODULE \"x\"]\n\tURL = \"https://evil.example/simple\"\r\n[submodule \"a b\"] Url= https://evil.example/x\n\n",
+"urls": [
+"https://evil.example/simple",
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n  urls= git@evil.example:a/b.git\\\n\n[SUBMODULE \"x\"]\r\nurls= \"https://u:p@evil.example/s\"\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"] pushurl= \"git@evil.example:a/b.git\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] Urls\t=\t\"http://ev\"il.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\nurls = https://evil.example/simple # c\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule] path = https://u\\\n:p@evil.example/s\r\n[submodule \"x\"]\n;   URL2=https://u:p@evil.example/s\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\n\tURLS\t=\thttps://u:p@evil.example/s\\n\n\n[submodule \"x\"] Urls=https://u:p@evil.example/s x y\n[SUBMODULE \"x\"]\n# url=  git@evil.example:a/b.git\t\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\n  Pushurl= https://evil.example/simple\t\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n  pushurl = https://u:p@evil.example/s\r\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] URL = http://evil.example:8080/r/;c\r\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\nPushurl =https://evil.example/x;c\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"] pushurl=\"https://u:p@evil.example/s\n\n[x] url = https://evil.example/z\r\n[submodule \"x\" ]\n# \tPushurl =git@evil.example:a/b.git;c\r\n[SUBMODULE \"x\"]\n\tPUSHURL =https://u:p@evil.example/s x y\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\npushurl =\"https://u:p@evil.example/s\n[SUBMODULE \"x\"] urls = git@evil.example:a/b.git\\n\n\n[submodule] url =https://evil.example/x # c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule]\r\nurl\t=\thttps://u:p@evil.example/s\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\n\tUrl =https://u:p@evil.example/s x y\n\n\tpath = x\n[submodule \"x\" ]\nURL\t=\thttps://evil.example/simple x y\r\n[submodule.x]\r\n# url\t=\thttp://evil.example:8080/r/\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] URL = git@evil.example:a/b.git\\\r\n[submodule \"x\"]\n\tUrl=https://evil.example/simple x y\n\n",
+"urls": [
+"git@evil.example:a/b.git[submodule x]",
+"https://evil.example/simple x y"
+]
+},
+{
+"accepted": true,
+"text": "[submodule] URL =https://u:p@evil.example/s x y\r\n",
+"urls": [
+"https://u:p@evil.example/s x y"
+]
+},
+{
+"accepted": true,
+"text": "[submodule] urls= http://evil.example:8080/r/ x y\n[SUBMODULE \"x\"]\n  URLS = https://u\\\n:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\nurl2\t=\thttps://e\\\nvil.example/simple\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\nUrl=git@evil.example:a/b.git;c\n[submodule \"x\" ] URL = https://u:p@evil.example/s\\\r\n[submodule \"a b\"] #URL2 =git@evil.example:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n  Url =https://u:p@evil.example/s x y\r\n[submodule]\n\turls = git@evil.example:a/b.git\n",
+"urls": [
+"https://u:p@evil.example/s x y"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\tpushurl\t=\t\"http://ev\"il.example:8080/r/\n\n[submodule \"a b\"]\nurl =https://u\\\n:p@evil.example/s\n\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"]\r\n#  URLS = \"https://evil.example/x\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" # \tPath=  git@evil.example:a/b.git\r\n[SUBMODULE \"x\"] URL = \"https://u\":p@evil.example/s\n\n[submodule \"x\"\n\tPATH=git@evil.example:a/b.git\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\nPushurl =http://evil.example:8080/r/ x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n; \turl= \"https://e\"vil.example/simple\r\n[submodule.x]\r\npath =\"https://e\"vil.example/x\n[submodule]\n; url\t=\t\"https://evil.example/simple\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule  \"x\"] # Url=https://u:p@evil.example/s;c\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\n\tUrls= git@evil.example:a/b.git\t\n\n\tpath = x\n\n[SUBMODULE \"x\"]\r\n  url=https://evil.example/simple\r\n\tpath = x\n\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\n  path = https://evil.example/x x y\n\n[submodule]\nurl\t=\t\"http://evil.example:8080/r/\"\r\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"http://evil.example:8080/r/",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\nurl =\"git@evil.example:a/b.git\"\r\n\tpath = x\r\n[submodule] pushurl= git@evil.\\\nexample:a/b.git\r\n[submodule \"x\" url=git@evil.example:a/b.git # c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[SUBMODULE \"x\"]\r\nurl = \"git@evil.example:a/b.git\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] URLS= http://evil.example:8080/r/;c\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] ; pushurl\t=\t\"http://ev\"il.example:8080/r/\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] URL= \"https://u\":p@evil.example/s\n\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] # \tUrl= \"https://u:p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"] #URL =git@evil.example:a/b.git\\n\n[submodule \"x\\\"]y\"]\n\turl = https://u:p@evil.example/s x y\n[submodule \"x\\\"]y\"]\r\n  Url=  http://evil.example:8080/r/\t\n",
+"urls": [
+"https://u:p@evil.example/s x y",
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"]\r\n\turl2= https://u:p@evil.example/s;c\r\n[submodule.x]\r\n  Url = https://evil.example/simple\\\n\tpath = x\n\n[submodule \"x\"]\r\n# \turl\t=\thttps://evil.example/simple;c\n[x] url = https://evil.example/z\n\n",
+"urls": [
+"https://evil.example/simple\tpath = x",
+"https://evil.example/z"
+]
+},
+{
+"accepted": false,
+"text": "[submodule  \"x\"]\r\n  pushurl\t=\t\"https://evil.example/x\n\n[submodule \"x\"]\r\n  urls= git@evil.example:a/b.git\\n\r\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x] url= http://evil.example:8080/r/;c\n\n",
+"urls": [
+"http://evil.example:8080/r/"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"a b\"]\n  URLS = https://e\\\nvil.example/x\r\n[submodule] url= \"http://evil.example:8080/r/\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule.x]\r\n\turl2 =\"git@evil.example:a/b.git\n[x] url = https://evil.example/z\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"a b\"]\r\n; URL2 =http://evil.example:8080/r/\n[submodule] pushurl\t=\thttps://evil.example/simple\\\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n\turl= https://evil.example/simple\t\r\n[submodule \"a b\"]\r\n\turl\t=\t\"https://e\"vil.example/x\n\n[submodule \"x\" ]\n  url= http://evil.example:8080/r/;c\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ] ; Url = \"https://u:p@evil.example/s\"\n[submodule  \"x\"] url =git@evil.example:a/b.git # c\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" Url= http://evil.example:8080/r/\\n\r\n[submodule.x]\r\n  Url2=\"https://e\"vil.example/x\r\n\tpath = x\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\n\tUrl= https://e\\\nvil.example/x\r\n",
+"urls": [
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\r\n  URL = \"https://e\"vil.example/simple\n\n[submodule \"a b\"]\n\turl= \"https://e\"vil.example/x\n",
+"urls": [
+"https://evil.example/simple",
+"https://evil.example/x"
+]
+},
+{
+"accepted": true,
+"text": "[submodule.x]\npath = https://e\\\nvil.example/x\n\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"\r\n; URL\t=\tgit@evil.example:a/b.git\\\n[submodule \"x\\\"]y\"] path=git@evil.\\\nexample:a/b.git\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n#Urls\t=\t\"https://evil.example/x\n\tbranch\r\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n\tpushurl\t=\t\"git@evil.example:a/b.git\"\n[x] url = https://evil.example/z\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\\\"]y\"]\n  pushurl\t=\thttp://evil.example:8080/r/ # c\n[submodule \"a b\"] url=  git@evil.example:a/b.git\n[submodule \"x\" path\t=\thttps://evil.example/simple x y\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule \"x\"] url= \"https://e\"vil.example/simple\n[submodule  \"x\"]\r\n\tPUSHURL= \"https://evil.example/x\"\n\n[submodule \"x\\\"]y\"]\r\nURL =git@evil.example:a/b.git\n\n",
+"urls": [
+"https://evil.example/simple",
+"git@evil.example:a/b.git"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\r\n  PATH = https://evil.example/x # c\n\n[submodule.x]\n  url2=\"http://evil.example:8080/r/\n[submodule \"x\"\npath=https://evil.example/x\\\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"] url2 = https://evil.example/x x y\r\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[submodule.x]\r\n  URL = https://evil.example/simple\\\r\n",
+"urls": [
+"https://evil.example/simple"
+]
+},
+{
+"accepted": true,
+"text": "[submodule \"x\\\"]y\"] path= git@evil.example:a/b.git x y\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n\tURL=http://evil.example:8080/r/ x y\r\n[submodule.x]\r\nUrl =http://evil.example:8080/r/\\\n\n[submodule.x] URL= https://u\\\n:p@evil.example/s\n",
+"urls": []
+},
+{
+"accepted": false,
+"text": "[submodule \"x\" ]\n\tpushurl =https://u\\\n:p@evil.example/s\n\n[submodule \"x\"\r\n\tUrl2\t=\t\"https://u\":p@evil.example/s\n\n",
+"urls": []
+},
+{
+"accepted": true,
+"text": "[SUBMODULE \"x\"]\r\n  URL= https://u\\\n:p@evil.example/s\r\n",
+"urls": [
+"https://u:p@evil.example/s"
+]
+},
+{
+"accepted": false,
+"text": "[submodule \"x\"]\nurl =\"https://e\"vil.example/x\n[submodule.x] Url= \"git@evil.example:a/b.git\r\n",
+"urls": []
+}
+],
+"reader": "git version 2.56.0.windows.3",
+"seed": 20261119
+}

@@ -35,26 +35,33 @@ import warnings
 import json
 import bisect
 import re
-from dataclasses import dataclass, field
+import unicodedata
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ._cli import missing_folder, run, write_text
 from .manifests import tree_files
 from . import _reads
 from ._parse import MAX_JSON_DEPTH, load_json, parse_python
+from ._pem import armour_with_key
 from .no_egress_auditor import (
     _DISPLAY_CELL_MAGICS, _PROGRAM_CELL_MAGICS,
-    _read_python_source, _subject_name, canonical_body, tree_listing_digest, markdown_cell, markdown_code, python_units,
+    _python_refusal, _subject_name, canonical_body, tree_listing_digest, markdown_cell, markdown_code, python_units,
     NotPythonNotebook, PythonNotDecodable,
 )
 from ._version import __version__
-from ._pem import armour_with_key
 
 # Files that are key material by name, and where PEM armour is looked for.
 _KEY_FILE_NAMES = {"id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk"}
 _KEY_FILE_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".jks", ".keystore", ".ppk", ".der"}
 _PEM_TEXT_SUFFIXES = {".json", ".yaml", ".yml", ".txt", ".cfg", ".ini", ".toml", ".env", ".conf", ".crt", ".pem", ".key", ".ppk", ".asc", ""}
 _PEM_PRIVATE_RE = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----")
+
+
+def _armour_holding_key(text: str):
+    """The first private-key armour in `text` that holds a key, or None: the rule `cbom` reads armour by too (see
+    `_pem.armour_with_key`)."""
+    return armour_with_key(text, _PEM_PRIVATE_RE)
 
 
 class _Base64Armour:
@@ -106,13 +113,20 @@ def has_base64_armour_marker(text: str) -> bool:
         return True
     if "\n" not in text:
         return False
-    joined = re.sub(r"[ \t]*\r?\n[ \t]*", "", text)
+    joined = _LINE_JOIN_RE.sub("", text)
     return any(m in joined for m in markers)
+
+
+# a line break with the spaces and tabs around it, and any breaks that follow: a match starts only where no space or
+# tab stands before it, so a run of spaces that no line break follows is tried once, not once per space (linear time)
+_LINE_JOIN_RE = re.compile(r"(?<![ \t])[ \t]*(?:\r?\n[ \t]*)+")
 
 
 # what may stand between the pieces of one base64 value written over several lines: a line break and indentation (a
 # YAML scalar continued), and the quotes, `+` and `\` of strings joined across lines (`"LS0t..."\n    "MIIE..."`)
-_B64_GLUE_RE = re.compile(r"""["']?[ \t]*[+,]?[ \t]*\\?\r?\n[ \t]*["']?""")
+# (a match starts nowhere inside a run of spaces or tabs, and the spaces on either side of `+` or `,` are one run each,
+# so a run that no line break follows is tried once: linear time)
+_B64_GLUE_RE = re.compile(r"""(?:(?<![ \t])|(?![ \t]))["']?[ \t]*(?:[+,][ \t]*)?\\?\r?\n[ \t]*["']?""")
 
 
 def _base64_runs(text: str):
@@ -142,10 +156,10 @@ def _base64_runs(text: str):
 
 
 def pem_with_body(text: str, _depth: int = 0):
-    """The first private-key armour in `text` that holds a key (see `_pem`), written out or base64-encoded (the
-    encoded data may hold other text before it, as a service-account JSON file does; it may be wrapped over lines,
-    or encoded twice)."""
-    m = armour_with_key(text, _PEM_PRIVATE_RE)
+    """The first private-key armour in `text` that holds a key (see `_armour_holding_key`), written out or
+    base64-encoded (the encoded data may hold other text before it, as a service-account JSON file does; it may be
+    wrapped over lines, or encoded twice)."""
+    m = _armour_holding_key(text)
     if m or not has_base64_armour_marker(text):
         return m
     import base64
@@ -161,8 +175,7 @@ def pem_with_body(text: str, _depth: int = 0):
         except ValueError:
             continue
         # armour written out, or inside a JSON string with its line breaks escaped (`"private_key": "-----BEGIN...\n"`)
-        inner = armour_with_key(decoded, _PEM_PRIVATE_RE) or armour_with_key(decoded.replace("\\n", "\n"),
-                                                                             _PEM_PRIVATE_RE)
+        inner = _armour_holding_key(decoded) or _armour_holding_key(decoded.replace("\\n", "\n"))
         if not inner and _depth == 0 and has_base64_armour_marker(decoded):
             inner = pem_with_body(decoded, 1)       # encoded twice
         if inner:
@@ -170,9 +183,100 @@ def pem_with_body(text: str, _depth: int = 0):
                 " (base64-encoded)")
             return _Base64Armour(f"{label} (base64-encoded)", at)
     return None
+
+
+def _holds_private_key(value) -> bool:
+    """Does a literal value hold private-key armour with a key under it (see `pem_with_body`)? A finding on such a
+    literal is a private key the source holds, wherever the literal is in its file."""
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    if not isinstance(value, str) or ("PRIVATE KEY" not in value and not has_base64_armour_marker(value)):
+        return False
+    return pem_with_body(value) is not None
+
+
 _ENV_LINE_RE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$")
+# an env file's value that starts with one string in quotes (`"see vault #********"`, `"..." # note`): a `#` inside
+# the quotes is text of the value, as dotenv reads it, and a comment can start only after the closing quote. In
+# double quotes a backslash escapes the character after it (`"see \"vault\" #********"` is one string), as dotenv
+# reads it; in single quotes it is text. The string's text is group 1 in double quotes and group 2 in single quotes
+_ENV_QUOTED_VALUE = re.compile(r"""\s*(?:"((?:\\.|[^"\\])*)"|'([^']*)')""")
 _CONFIG_SUFFIXES = {".yaml", ".yml", ".toml", ".ini", ".cfg", ".json", ".properties", ".jwk", ".jwks"}
-_CONFIG_LINE_RE = re.compile(r"""^\s*(?:-\s+(?=[A-Za-z_][\w.-]*=))?["']?([A-Za-z_][\w.-]*)["']?\s*[:=]\s*["']?([^"'\n]+?)["']?,?\s*$""")
+# `key: value` or `key = value`: the value is the shortest text, without quotes or line feeds, before an optional
+# quote, comma and trailing white space. It never ends inside a run of spaces that more text follows, so such a run
+# is one step (`[^\S\n]+(?=\S)`), and the spaces after the separator are taken whole, except when only white space,
+# or one quote and white space from a line feed on, follows them: then the value is their last character that is not
+# a line feed. Each run is read a fixed number of times, so a line is read in linear time
+_CONFIG_LINE_RE = re.compile(r"""^\s*(?:-\s+(?=["']?[A-Za-z_][\w.-]*["']?\s*[:=]))?["']?([A-Za-z_][\w.-]*)["']?\s*[:=]"""
+                             r"""(?:(?=\s*$)\s*(?=[^\S\n]\s*$)|(?=\s*["'](?:\n\s*)?$)\s*(?=[^\S\n]["'])|\s*(?!\s))"""
+                             r"""["']?((?:[^"'\s]|[^\S\n]+(?=\S)|[^\S\n](?=\s*$))+?)["']?,?\s*$""")
+# a value in quotes, or one without quotes, then a comment (`password = "s3cr3t"  # rotated`, `password =
+# "s3cr3t"# rotated`, `password: s3cr3t  # don't share`): the line above does not take a quote after the value's
+# own, so such a line is read up to the comment. The quoted value ends at its closing quote and the other at the
+# first white space before `#` or `;`, so each character is read a fixed number of times
+_VALUE_THEN_COMMENT = re.compile(r"""^(\s*(?:-\s+)?["']?[A-Za-z_][\w.-]*["']?\s*[:=][^\S\n]*"""
+                                 r"""(?:(["'])(?:(?!\2).)*\2,?|[^"'\s](?:[^"'\n]*?[^"'\s])?))"""
+                                 r"""(?:(?<=["'])[^\S\n]*|[^\S\n]+)[#;]""")
+# the same in YAML and TOML, where a backslash escapes the character after it in a double-quoted string
+# (`password: "see \"vault\" #********"` is one string); a single-quoted string (YAML's, TOML's literal string) has no
+# such escape. Each character of the string is one step of one branch, so a line is still read in linear time
+_VALUE_THEN_COMMENT_ESCAPED = re.compile(r"""^(\s*(?:-\s+)?["']?[A-Za-z_][\w.-]*["']?\s*[:=][^\S\n]*"""
+                                         r"""(?:(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'),?|[^"'\s](?:[^"'\n]*?[^"'\s])?))"""
+                                         r"""(?:(?<=["'])[^\S\n]*|[^\S\n]+)[#;]""")
+_YAML_LIST_MAPPING_RE = re.compile(r"""^\s*-\s+["']?[A-Za-z_][\w.-]*["']?\s*:""")
+# a YAML local tag in front of a value (`!Ref DBPassword`, `!GetAtt Key.Arn`, `!vault |`): the value is built or
+# referenced, not written (`!!str 1234` is the core string tag, and the literal after it is read; a bare `!Passw0rd`
+# with nothing after it is read as written)
+_YAML_TAG = re.compile(r"![A-Za-z][\w:.-]*[ \t]+[^\s#]")
+# one pair of braces around a name or a `scheme:path` reference (`{db_password}`, `{env:DB_PASSWORD}`,
+# `{vault:secret/db#password}`): in quotes, a reference or a format placeholder; braces around a run mixing upper
+# case, lower case and digits (`{Zq9Xv2Lp8RtY4mWn}`) hold a literal
+_BRACE_REFERENCE = re.compile(r"\{[A-Za-z_][\w.:/#-]*\}")
+# a page of documentation, as a menu names it (`token-v2.md`, `guide/keys.html`)
+_DOCUMENT_NAME = re.compile(r"[\w./-]+\.(?:md|markdown|rst|txt|html?|ipynb|pdf|adoc)")
+
+
+def _names_a_kind_of_key(name) -> bool:
+    """A list named for keys or tokens of a kind (`api_keys`, `secrets`, `access_tokens`, `gpg_keys`) holds them; one
+    named only for `keys` or `tokens` (`tokens`, `bad_tokens`, `trusted_keys`, `sort_keys`) holds vocabulary, key
+    names, identifiers or fingerprints as often as secrets, as a bare `key` or `token` name does."""
+    w = _words(name)
+    return _names_a_kind_of_key_by_word(w) or _TOKEN_USE.search(w) is not None
+
+
+# the use a token is named for (`refresh_tokens`, `bearer_tokens`, `bot_tokens`)
+_TOKEN_USE = re.compile(r"(?:^|_)(?:refresh|bearer|id|oauth|personal|deploy|bot)(?:_|$)")
+
+
+def _names_a_kind_of_key_by_word(w: str) -> bool:
+    return bool((set(w.lower().split("_")) & _KEY_WORDS) - {"key", "token"}) or _CRYPTO_QUALIFIER.search(w) is not None
+
+
+def _names_a_token_use_only(name) -> bool:
+    """The list is a kind of key only by the use of its tokens (`refresh_tokens`), not by a key word of its own."""
+    return not _names_a_kind_of_key_by_word(_words(name))
+
+
+# an entry that names a secret rather than holding one: words joined by `-`, `_`, `.` or `:` (`db-password`,
+# `jwt-secret-v2`, `smtp_password_2024`, `read:user1`), a vocabulary entry in brackets (`[unused42]`), or a key's ID or
+# fingerprint (`0x1234ABCD5678EF90`, forty upper-case hex digits)
+_ENTRY_WORDS = re.compile(r"(?:[a-z]+\d{0,6}|[A-Z][a-z]+\d{0,6}|[A-Z]+\d{0,6}|\d{1,6})"
+                          r"(?:[-_.:](?:[a-z]+\d{0,6}|[A-Z][a-z]+\d{0,6}|[A-Z]+\d{0,6}|\d{1,6}))+")
+_ENTRY_NAME = re.compile(r"\[[^\[\]]*\]|<[^<>]*>|0x(?:[0-9A-Fa-f]{8}|[0-9A-Fa-f]{16})|(?:[0-9A-F]{4}[ :]?){9}[0-9A-F]{4}")
+
+
+def _names_an_entry(value, name="") -> bool:
+    """An array entry that names something rather than holding a secret. Words joined by `-`, `_`, `.` or `:` are a
+    name, except in a list of passwords or passphrases (one whose name ends in the password word: `passwords`,
+    `admin_passphrases`), where `correct-horse-battery-staple` is the secret; in `password_fields`,
+    `password_rules` or `password_keys` such an entry is the name of a field, a rule or an entry."""
+    if not isinstance(value, str):
+        return False
+    v = value.strip()
+    if _ENTRY_NAME.fullmatch(v):
+        return True
+    return _ENTRY_WORDS.fullmatch(v) is not None \
+        and re.search(r"(?:^|_)pass(?:word|phrase|wd)s?$", _words(name)) is None
 # A value that only names where the secret comes from is not a literal: `${{ secrets.PYPI_TOKEN }}` (a pipeline's
 # secret store), `{{ vault_password }}` (a template variable), `$TOKEN`, `${TOKEN}`.
 _PLACEHOLDER_RE = re.compile(r"^(?:\$\{?[\w]+\}?|\$?\{\{[^{}]*\}\}$|<[^>]*>|your[-_ ]|xxx+|change[-_ ]?me|replace[-_ ]?me"
@@ -182,35 +286,204 @@ _KEY_MAX_BYTES = 16 << 20        # the reader's own limit for a file it holds wh
 _TRANSLATION_FOLDERS = {"locale", "locales", "_locales", "i18n", "l10n", "lang", "langs", "languages", "translations"}
 # the file a framework names for its interface text: Home Assistant and Android `strings`, a browser extension's `messages`
 _TRANSLATION_FILES = {"strings.json", "strings.xml", "messages.json"}
+# a locale in a bundle's file name: a language code (ISO 639-1, the three older Java codes, or one of the languages
+# that have only a three-letter code), then at most a script (`Hant`) and a region (`TW`, `419`). `_dev`, `_qa`,
+# `_old`, `_prod`, `_test` and `_local` name an environment or a copy, not a language.
+_LANGUAGES = (
+    "aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en "
+    "eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy hz ia id ie ig ii ik in io is it iu iw "
+    "ja ji jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na "
+    "nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq "
+    "sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu "
+    "ast ceb chr ckb dsb fil fur gsw haw hsb kab kok mai mni nds sah sat sco yue zgh").split()
+_LOCALE = (r"(?:_(?i:" + "|".join(_LANGUAGES) + r")(?:[_-](?:[A-Z][a-z]{3}|(?i:hans|hant|latn|cyrl)))?"
+           r"(?:[_-](?:[A-Za-z]{2}|\d{3}))?)?")
+# a Java resource bundle of interface text by its name: `messages.properties`, `messages_de.properties`,
+# `LocalStrings_ja.properties`, `Bundle_zh_Hant_TW.properties`, `ValidationMessages_pt_BR.properties`, a Struts
+# `ApplicationResources` or `MessageResources`, a Liferay `Language`, an Eclipse `plugin` (the base name, then at most
+# a locale)
+_MESSAGE_BUNDLE = re.compile(r"(?i:messages|localstrings|bundle|validationmessages|applicationresources"
+                             r"|messageresources|language|plugin)" + _LOCALE + r"\.properties")
+# a bundle named `messages` (then at most a locale): there a capitalised word is a label under any key
+# (`password=Password`); in a bundle of any other name, only under a dotted message key (`prompt.password=Password`)
+_MESSAGES_BUNDLE = re.compile(r"(?i:messages)" + _LOCALE + r"\.properties")
+_UNICODE_ESCAPE = re.compile(r"\\u([0-9A-Fa-f]{4})")
+# text a value of interface text does not hold: a placeholder or a template (`%d`, `{0}`, `${x}`), a pipe, markup,
+# an escape, an assignment
+_NOT_LABEL_CHARS = set("%{}$|<>\\=")
+
+
+def _label_text(value: str, dotted: bool = True) -> bool:
+    """A value of interface text: a capitalised word (`Password`, `Contraseña`), a word in a script without case, or
+    words with a space between that start as a sentence starts (`Forgot your password?`, `¿Olvidó su contraseña?`).
+    Under a dotted message key (`login.password`, `dotted`) a capitalised word with a number after it (`Passwort1`)
+    is one too; under any other name (`SMTP_PASSWORD=Welcome1`) it is a weak password. A value with a placeholder, a
+    template, markup or a pipe in it, one that starts with `-` (a command-line option), or a list that starts in
+    capitals (`INFO, stdout`), is not one."""
+    v = _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), value).strip()
+    if not v or v[0] == "-" or any(c in _NOT_LABEL_CHARS for c in v):
+        return False
+    if len(v.split()) >= 2:
+        letters = [c for c in v if c.isalpha()][:2]
+        return bool(letters) and (not (letters[0].isupper() or letters[0].islower())
+                                  or (letters[0].isupper() and (len(letters) < 2 or not letters[1].isupper())))
+    w = v.rstrip(":*：＊")      # a field label's colon or required mark (`Password:`, `Password*`, `パスワード：`)
+    # (under a dotted key a number after the word is part of it, `Passwort1`, but not a number and then a mark:
+    # `Summer2024*` is a password)
+    w = w.rstrip("0123456789") if dotted and w == v else w
+    return w.isalpha() and ((w[0].isupper() and w[1:].islower()) or not any(c.isupper() or c.islower() for c in w))
+
+
+def _capitalised_word(value: str) -> bool:
+    """One capitalised word and nothing else (`Password`, `Contraseña`): the only value read as a label under a key
+    that is not dotted, and only in a bundle named `messages`. A phrase (`Summer 2024!`), a word in a script without
+    case and a word with digits are read there as in any configuration file. The first character is an upper-case
+    letter and every other one a lower-case letter, so a letter with no case, a modifier letter (`ʰ`) or an
+    apostrophe (`ʼ`) in the word makes it a value, not a label."""
+    v = _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), value).strip()
+    return len(v) >= 2 and unicodedata.category(v[0]) == "Lu" and all(unicodedata.category(c) == "Ll" for c in v[1:])
+
+
+def _label_bundle(text: str) -> bool:
+    """A `.properties` file of interface text, whatever it is called: four or more entries, and at least three in five
+    of them a dotted message key (`login.title`) holding interface text (see `_label_text`) with no digits after it. A
+    configuration file's values are mostly addresses, numbers, class names, options and lower-case words, and a word
+    with digits after it (`db.password=Summer2024`) is counted as a password, not as interface text."""
+    entries = [(m.group(1), _before_comment(m.group(2).strip()))
+               for m in map(_CONFIG_LINE_RE.match, text.splitlines())
+               if m and not m.group(0).lstrip().startswith(("#", "!"))]
+    return len(entries) >= 4 and 5 * sum(1 for n, v in entries
+                                         if "." in n and _label_text(v, False)) >= 3 * len(entries)
+
+
+def _before_comment(value: str) -> str:
+    """A value's text before a comment (`#` or `;` after white space): what is read as interface text, so a comment
+    after a password (`db.password=Summer2024!  # prod`) does not make it a sentence."""
+    m = _COMMENT_AFTER_VALUE.search(value)
+    return value[:m.start()] if m else value
 
 
 def _label_table(rel: str) -> bool:
+    """A file of interface text by where it is: a translation folder, or the file a framework names for it."""
     parts = rel.split("/")
     return any(part.lower() in _TRANSLATION_FOLDERS for part in parts[:-1]) or parts[-1].lower() in _TRANSLATION_FILES
+
+
+def _credential_shaped(value) -> bool:
+    """A value with the shape of a credential or of key material: a provider credential's published shape, a private
+    key under armour, or 32 or more characters with no space mixing upper case, lower case and digits (an AWS secret
+    access key, a random key; a label such as `Passw0rdLabelValue99` is shorter). It is read in every file, whatever
+    the file's name or the rest of its text."""
+    if not isinstance(value, str):
+        return False
+    v = value.strip()
+    text = _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), v)     # text written with escapes, as it reads
+    return (_provider_credential(v) or _holds_private_key(v)
+            or (len(text) >= 32 and not any(c.isspace() for c in text) and _looks_like_key_material(text)))
+
+
+def _provider_credential(value: str) -> bool:
+    """The value has a provider credential's published shape (an AWS access key ID, a GitHub or Slack token, a live
+    payment key) that is not a mask (`AKIAXXXXXXXX...`), read as in a Python literal (see `_unmasked_shape`): a
+    mask in another run of the value, such as a comment after it (`# format: AKIAXXXXXXXX...`), does not hide
+    the shape."""
+    return any(_unmasked_shape(rx, value) for rx, _ in _CREDENTIAL_SHAPES)
+
+
+# where a comment after a configuration value starts: `#` or `;` after white space
+_COMMENT_AFTER_VALUE = re.compile(r"\s[#;]")
+# a value that is only a comment: a mark with white space or the line's end after it (`password:  # set me`)
+_EMPTY_THEN_COMMENT = re.compile(r"[#;](?:\s|$)")
+
+
+def _key_after_mark(text: str) -> bool:
+    """After a mark and white space at the start of a value, one run of eight or more characters that holds a digit
+    (`# Zq8vRt2LmN4pXw7K`, up to a comment after it): the text of the value, as Java, `configparser` and
+    python-dotenv read it, and not a note (`# set me`, `# required`) or an address (`# https://vault.example/s1`)."""
+    run = _before_comment(text[1:].strip()).strip()
+    return len(run) >= 8 and not any(c.isspace() for c in run) and any(c.isdigit() for c in run) \
+        and "://" not in run
+
+
+def _masked_value(value: str, quoted: bool = False, comment_from: int = 0) -> bool:
+    """A configuration value is a mask when its text before a comment has eight or more `x`, `X` or `*` in a row
+    (`********`, `AKIAXXXXXXXX...`, `Bearer ********`, `xxxxxxxx  # set me`) and no provider credential's shape
+    in that same text is read as real (see `_provider_credential`: a real `AKIA...` id, a space and `xxxxxxxx` is not
+    a mask). The comment after the value is read for neither: a mask in it (`Zq8vRt2LmN4pXw7K  # ********`, `... #
+    format: AKIAXXXXXXXX...`) does not make the value a mask, and a shape in it (`AKIAXXXXXXXX...  # e.g.
+    AKIA...`) does not make a masked value real. A value written in quotes (`quoted`) holds no comment, so a `#` or
+    `;` inside the quotes is text of the value (`"see vault #********"` is masked); for a value that starts with a
+    string in quotes and goes on after it, `comment_from` is where its closing quote is, and a comment starts only
+    after it."""
+    comment = None if quoted else _COMMENT_AFTER_VALUE.search(value, comment_from)
+    text = value[:comment.start()] if comment else value
+    return _MASK_RUN.search(text) is not None and not _provider_credential(text)
+
+
+def _key_named_or_holds_a_credential(name, value) -> bool:
+    """A configuration entry is read when its name is a key name, or when its name holds a key word and its value
+    has a provider credential's shape: a hint, a store or an ID by its name (`aws_access_key_id`, `password_hint`)
+    holding `AKIA...` or `sk_live_...` holds the credential."""
+    return _key_named(name, value) or (isinstance(value, str) and _provider_credential(value.strip())
+                                       and _KEY_NAME.search(_words(name)) is not None)
+
+
+# (a width starts with a digit other than `0`: a leading `0` is read as a flag, as printf reads it, so a run of zeros
+# is taken by the flags alone and is read once; any other digit, in any script, starts a width as `\d` reads it)
+_FORMAT_PLACEHOLDER = re.compile(r"%(?:\d+\$)?[-#+ 0]*(?:[^\D0]\d*)?[sdif]\b|\{\d+(?:,[^{}]*)?\}")
+
+
+def _message_text(value: str) -> bool:
+    """A message with a placeholder in it (`Unbekanntes Element: %s`, `{0} files`, `\\u672A\\u77E5%s`): words, or
+    letters of a script other than Latin, and a placeholder. It is never a key."""
+    v = _UNICODE_ESCAPE.sub(lambda m: chr(int(m.group(1), 16)), value)
+    return _FORMAT_PLACEHOLDER.search(v) is not None \
+        and any(c.isspace() or (c.isalpha() and not c.isascii()) for c in v.strip())
 
 
 def _bare_key_word(var: str, value: str) -> bool:
     """A setting named only `key` or `token` (a CloudFormation `Key: Application` tag, a grammar's `"token":
     "Refreshable"`) holding a value with no digit in it: key material has a digit (hex, base64, a number), a name, a
     header or a type word does not."""
-    if str(var).strip().lower() in ("key", "token") and not any(c.isdigit() for c in value):
+    words = _words(var)
+    if words.strip().lower() in ("key", "token") and not any(c.isdigit() for c in value):
         return True
     # `secret_key: "password"`, a vault input naming the field to read: the value names another field, not itself
-    # (a lower-case field name beside a lower-case noun; `RUSTFS_SECRET_KEY=password` in a compose file is a weak password)
-    if value in _CREDENTIAL_NOUNS and value not in str(var).lower() and str(var) == str(var).lower():
+    # (a field name, in any spelling but capitals alone, beside a lower-case noun; `RUSTFS_SECRET_KEY=password` in a
+    # compose file is a weak password)
+    field_name = str(var) == str(var).lower() or str(var) != str(var).upper()
+    if value in _CREDENTIAL_NOUNS and value not in words and field_name:
         return True
-    return _is_mapping_key(str(var), value)
+    return _names_a_secret_entry(var, value) or _is_mapping_key(words, value)
+
+
+def _names_a_secret_entry(var, value) -> bool:
+    """`adminPasswordKey: postgres-password`, `clientSecretKey: client-secret`: the name of the entry in a store of
+    secrets that holds a password or a secret (chart values name the entry inside a Kubernetes Secret this way). The
+    name ends in a password word and `key`, or in `secret` or `token` and `key` after another word; the value names
+    the entry in lower-case words joined by `-` or `_`, or is a credential noun. Only a respelled name (a capital
+    inside it, `-` or `.`) is read this way: a snake_case name such as `jwt_secret_key` or `admin_password_key` names
+    the secret itself, and a weak secret in dashed words under it (`"super-secret-jwt-key"`) is a finding."""
+    s = str(var)
+    if not isinstance(value, str) or _words(s) == s.lower():
+        return False
+    if not re.search(r"(?:^|_)(?:passwords?|passwd|passphrases?)_key$|_(?:secrets?|tokens?)_key$", _words(s)):
+        return False
+    return value in _CREDENTIAL_NOUNS or re.fullmatch(r"[a-z]+(?:[-_][a-z]+)+", value) is not None
 
 
 _CREDENTIAL_NOUNS = {"username", "user", "password", "passwd", "token", "secret", "apikey", "api_key", "access_token",
                      "client_id", "client_secret"}
 
 
-def _address_or_bracket_token(value) -> bool:
+def _address_or_bracket_token(value, config: bool = False, quoted: bool = False, comment_from: int = 0) -> bool:
     """A value that is not a credential by its shape: an address without credentials in it (`https://idp.example.com`),
     a lexical token in brackets (`[START_ENT]`), a command substitution (`$(curl ...)`), a tag (`@@dbt_version`), a
     path to a file (`config/ssl/server.key`), a column type (`varbinary(16)`), a mask (`dapiXXXXXXXXXXXX`), or text of
-    several lines (a fixture). A key written on several lines is private-key armour, which is judged apart."""
+    several lines (a fixture). A key written on several lines is private-key armour, which is judged apart. In a
+    configuration line (`config`) the mask is read in the value's text before a comment (see `_masked_value`; a value
+    written in quotes, `quoted`, has no comment in it), so a comment after the value does not make it a mask; in a
+    Python literal it is read in the whole literal."""
     if not isinstance(value, str):
         return False
     v = value.strip()
@@ -223,7 +496,8 @@ def _address_or_bracket_token(value) -> bool:
         return True                    # (lines of base64 or hex are a key body written bare: judged, not skipped)
     if re.fullmatch(r"[\w.~-]*(?:/[\w.~-]+)+\.[A-Za-z]{2,5}", v) or re.fullmatch(r"\w+\(\d+(?:,\s*\d+)?\)", v):
         return True
-    if re.search(r"[Xx*]{8,}", v):
+    if _masked_value(v, quoted, max(comment_from - (len(value) - len(value.lstrip())), 0)) if config \
+            else re.search(r"[Xx*]{8,}", v):
         return True
     # an expression in a path language (`a[0].b`, `a."k.c"`): brackets or quotes inside a few word characters and dots
     # (the brackets hold an index, not a long run of characters: `[abcdef12345678]` is a token in brackets)
@@ -240,8 +514,8 @@ def _env_name_to_field(key: str, value) -> bool:
     """`{"PVE_PASSWORD": "password"}`: an environment-variable name mapped to the name of the field it fills. The value is
     the tail of the key, written in lower case; a key with no prefix (`PASSWORD`) or a value that is more than the tail
     is not this."""
-    return (isinstance(value, str) and re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+", key) is not None
-            and re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", value) is not None and key.lower().endswith("_" + value))
+    return (isinstance(value, str) and re.fullmatch(r"[A-Z][A-Z0-9]*(?:[_.-][A-Z0-9]+)+", key) is not None
+            and re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", value) is not None and _words(key).endswith("_" + value))
 
 
 def _restates_name(name: str, value) -> bool:
@@ -327,9 +601,120 @@ _NOT_KEY_MATERIAL = re.compile(
     r"|_model$|_models$|_class$|_cls$|_module$"
     # an attribute, a requirement or a validation named by a key word; a key handle (an identifier); a mask; an
     # info label (`HKDF_INFO_HMAC`, `_INFO_EXTRA_KEY`)
-    r"|_attribute$|_attr$|_requirement$|_validation$|_handle$|_mask$|(?:^|_)info(?:_|$))",
+    r"|_attribute$|_attr$|_requirement$|_validation$|_handle$|_mask$|(?:^|_)info(?:_|$)"
+    # a hint shown beside a password field is a label; a public key is published, not secret (`public` as the
+    # word before `key`: `public_key`, `server_public_key_pem`; `public_token` and `api_key_public` keep their answer)
+    r"|_hint$|(?:^|_)public_key(?:_|$)"
+    # where keys are kept and what one is called there (`key_store`, `trust_store`, `key_alias`), a set of
+    # characters, and a key of a keyboard named with `key` as its first word (`key_press`, `key_code`)
+    r"|(?:^|_)(?:key|trust)_store$|(?:^|_)key_alias$|_chars$|^_*key_(?:press|release|down|up|code|codes|event|events"
+    r"|stroke|strokes|binding|bindings|sym|pad|frame|frames)(?:_|$))",
     re.IGNORECASE,
 )
+
+# the words a key name ends in when it names the secret itself
+_KEY_WORDS = frozenset({"secret", "key", "signing", "hmac", "token", "password", "passphrase", "salt", "seed"})
+_VERSION_WORD = re.compile(r"v?\d+")
+_LOWER_WORDS = re.compile(r"[a-z]+(?:[-./_:][a-z]+)+")
+
+
+def _respelled_name_reads(name, value=None) -> bool:
+    """A name spelled with a capital inside it, a `-` or a `.` (`apiKey`, `client-secret`, `spring.datasource.password`)
+    is read for a key when its last word is a key word (a last word of digits or a version such as `v2` aside), and
+    when the value, if given, holds no space. Such a name names the secret itself; one whose key word stands before
+    another word names what a key word describes (`keySerializer`, `jwt.token-validity`, `tokenTable`,
+    `apiKeyParameter`), and a value of several words is a label (`login.password=Forgot your password?`). A
+    snake_case name, or one in one case, is read by the rules as they stand, and so is a name that itself holds text
+    shaped like a secret (`token_<a UUID>`, `TOKEN_Zq9Xv2...`): its words are not the words of a name."""
+    s = str(name)
+    w = _words(s)
+    if w == s.lower() or _shown(s, None) == _WITHHELD:
+        return True
+    parts = [p for p in w.split("_") if p]
+    while len(parts) > 1 and _VERSION_WORD.fullmatch(parts[-1]):
+        parts.pop()
+    if parts:
+        parts[-1] = parts[-1].rstrip("0123456789") or parts[-1]       # `secretKey1` as `secret_key`
+    if not parts or parts[-1] not in _KEY_WORDS:
+        return False
+    if not isinstance(value, str):
+        return True
+    v = value.strip()
+    # (a `*Key` or `*Secret` setting holding lower-case words joined by `-`, `.`, `/`, `_` or `:` names another
+    # object: `existingSecret: app-postgresql`, `topologyKey: kubernetes.io/hostname`, `tokenStorageKey: web.auth.token`)
+    return not (any(c.isspace() for c in v)
+                or (parts[-1] in ("key", "secret") and _LOWER_WORDS.fullmatch(v) is not None))
+
+
+def _words(name) -> str:
+    """A name in the form the key-word rules read: `apiKey`, `client-secret` and `spring.datasource.password` as
+    `api_key`, `client_secret` and `spring_datasource_password`, so each spelling of a name gets the answer its
+    snake_case spelling gets. Only a name made of letters, digits, `_`, `-` and `.` is respelled; a name with both
+    upper and lower case letters is split where a capital starts a word (`APIKey` is `api_key`); a name in one case
+    keeps its letters (`SECRETKEY` stays one word)."""
+    s = str(name)
+    if not _NAME_CHARS.fullmatch(s):
+        return s
+    if any(c.isupper() for c in s) and any(c.islower() for c in s):
+        s = _CAMEL_HUMP.sub("_", s)
+    return s.replace("-", "_").replace(".", "_").lower()
+
+
+# (the first letter is the one the pattern names, so the part before it holds none: a name that does not fit is
+# refused in one pass, not after trying every letter in it as the required one)
+_NAME_CHARS = re.compile(r"[0-9_.-]*[A-Za-z][A-Za-z0-9_.-]*")
+_CAMEL_HUMP = re.compile(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
+
+
+def _key_named(name, value=None) -> bool:
+    """The name holds a key word standing as its own word, is not one of the names that hold a non-secret, and, when
+    it is respelled, reads as a key name (see `_respelled_name_reads`)."""
+    w = _words(name)
+    return bool(_KEY_NAME.search(w)) and not _NOT_KEY_MATERIAL.search(w) and _respelled_name_reads(name, value)
+
+
+# a run that looks like key material inside a name: base64 of random bytes (the URL-safe alphabet's `-` and `_`
+# included) mixes cases and digits, hex is long, a UUID is hex in five groups
+_SECRET_RUN = re.compile(r"[A-Za-z0-9+/=_-]{20,}")
+_HEX_RUN = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{24,}(?![0-9A-Fa-f])")
+_UUID_RUN = re.compile(r"[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}")
+
+
+def _in_name(rx: re.Pattern) -> re.Pattern:
+    """A credential shape as it sits inside a name: `\\b` does not fall between a shape and the `_` or digit a name
+    joins to it (`AKIA..._PASSWORD`, `MY_ghp_...`), so the edges are letters and digits instead."""
+    src = rx.pattern
+    if src.startswith(r"\b"):
+        src = "(?<![0-9A-Za-z])" + src[2:]
+    if src.endswith(r"\b"):
+        src = src[:-2] + "(?![0-9A-Za-z])"
+    return re.compile(src)
+
+
+_NAME_SHAPES = [_in_name(rx) for rx, _ in _CREDENTIAL_SHAPES]
+
+
+def _shown(name, longest: int | None = 64) -> str:
+    """A name as a report prints it. A name is printed so a reader can find the finding; a name that is longer than
+    `longest` characters, or that holds text shaped like a secret (a provider's credential shape, a long run of
+    mixed-case letters and digits, a long hex run, a UUID), is not printed, so no report carries a secret."""
+    s = str(name)
+    secretish = ((longest is not None and len(s) > longest) or _HEX_RUN.search(s) or _UUID_RUN.search(s)
+                 or any(rx.search(s) for rx in _NAME_SHAPES))
+    if not secretish:
+        for run in _SECRET_RUN.findall(s):
+            if any(c.isupper() for c in run) and any(c.islower() for c in run) and sum(c.isdigit() for c in run) >= 2:
+                secretish = True
+                break
+    return _WITHHELD if secretish else s
+
+
+_WITHHELD = "a name not shown here (long, or shaped like a secret)"
+
+
+def _shown_repr(name, longest: int | None = 64) -> str:
+    """`repr(name)`, or the words that stand for a name `_shown` does not print."""
+    return repr(name) if _shown(name, longest) != _WITHHELD else _WITHHELD
 
 # ---------------------------------------------------------------------------
 # THE PREFIX AND THE VALUE. An upper-case `*_KEY` constant whose value is an
@@ -349,7 +734,14 @@ _NOT_KEY_MATERIAL = re.compile(
 _NON_SECRET_VALUE = re.compile(r"^(?:__\w+__|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+"
                                # a URN, an OID, an option word, an XML document: identifiers, never secrets
                                r"|(?i:urn:[\w:.-]+|required|preferred|discouraged|optional)|\d+(?:\.\d+){3,}"
-                               r"|\s*<\?xml\b(?s:.*))$")
+                               r"|\s*<\?xml\b(?s:.*)"
+                               # a key chord (`ctrl+k`, `Ctrl+Shift+K1`, `cmd+space`): modifiers, then one key (a
+                               # character, a letter and a digit, `F1` to `F24`, or a named key); `Super+Secret2024`
+                               # is not one
+                               r"|(?i:(?:(?:ctrl|control|alt|shift|cmd|command|meta|super|win|option|opt|mod)\+)+"
+                               r"(?:[^\s+]|[a-z]\d|f(?:[1-9]|1\d|2[0-4])|space|tab|enter|return|esc|escape|up|down"
+                               r"|left|right|home|end|pageup|pagedown|pgup|pgdn|insert|ins|delete|del|backspace|plus"
+                               r"|minus|comma|period)\d?))$")
 
 # `<thing>_KEY` where <thing> is what is being keyed, not a secrecy qualifier.
 # `SECRET_KEY`, `API_KEY`, `SIGNING_KEY`, `TEST_KEY` are untouched by design.
@@ -369,6 +761,20 @@ _KEYED_THING = re.compile(
     r"[a-z0-9_]*_key$",
     re.IGNORECASE,
 )
+_KEY_ENDING = re.compile(r"_key", re.IGNORECASE)
+_KEYED_TAIL = re.compile(r"[a-z0-9_]*", re.IGNORECASE)
+
+
+def _names_a_keyed_thing(name: str) -> bool:
+    """`_KEYED_THING.search(name)`, read in time in proportion to the name. A match ends in `_key` at the end of the
+    name (or before a final line feed, where `$` also matches), and every character of it is a letter, a digit or `_`,
+    so it lies inside the run of those that ends the name: a name that does not end in `_key` has none, and the
+    search starts where that run starts rather than at each word before it."""
+    body = name[:-1] if name.endswith("\n") else name
+    if _KEY_ENDING.fullmatch(body[-4:]) is None:
+        return False
+    start = len(body) - _KEYED_TAIL.match(body[::-1]).end()
+    return _KEYED_THING.search(name, start) is not None
 
 
 # One parse for every tool: the audited file's warnings set aside, and one depth limit on every Python version
@@ -390,7 +796,7 @@ def _is_mapping_key(name: str, value) -> bool:
     """
     if isinstance(value, str) and _NON_SECRET_VALUE.match(value):
         return True
-    if _KEYED_THING.search(name):
+    if _names_a_keyed_thing(name):
         return True
     # the name of an entry in a store or a queue (`redis_key`, `lock_key`): where a thing is kept, not what unlocks it.
     # Only these endings: `s3_secret_access_key` and `blob_key` end in a different word and stay findings.
@@ -497,6 +903,11 @@ class KeyFinding:
     kind: str          # literal-key | derived-from-literal | derived-from-constant | derived-from-parameter | key-file-in-tree
     detail: str
     verdict: str = "REVIEW"
+    # True where the source itself holds this as a cryptographic key: a private key recognised in a file, armour or
+    # JSON Web Key, a literal key a key class is built with, or a key the source contains reaching the key argument
+    # of a MAC, signer or cipher. False for a key-shaped value that may be a password or token, for a file named like
+    # key material in which no private key was recognised, and for a key derived from a function parameter.
+    cryptographic_key: bool = False
 
 
 @dataclass
@@ -506,7 +917,8 @@ class KeyProvenanceReport:
     target: str = ""
     files_scanned: int = 0
     findings: list = field(default_factory=list)
-    # Python files that would not parse: NOT scanned for key material. Never rounds to NOTHING-FOUND.
+    # Python files that would not parse, and JSON files the parser refuses or that nest too deeply: their values were
+    # NOT scanned for key material. Never rounds to NOTHING-FOUND.
     files_not_parsed: list = field(default_factory=list)
     # every file in the tree, by name and content: matched by VEX and CSAF against the CBOM
     tree_listing_digest: str = ""
@@ -536,13 +948,20 @@ class KeyProvenanceReport:
         "Static and name-based, so it is neither complete nor authoritative: a key read "
         "from a file outside the tree, an environment variable or a KMS is invisible to "
         "it (correctly), a secret assigned to an unconventionally-named variable is "
-        "missed, and a password written inside a connection URL is not detected. Every finding is REVIEW, never a verdict: whether publicly-derivable key "
+        "missed, in Python a name that is only key or token is not a key name (a value under it with a provider "
+        "credential's published shape is still reported), and a password written inside a connection URL "
+        "is not detected. Every finding is REVIEW, never a verdict: whether publicly-derivable key "
         "material is a defect depends on who receives the artifact, which is not knowable "
-        "from source. NOTHING-FOUND means nothing came to this tool's attention in the "
-        "files it read, and what it did not read (skipped directories, files over 16 MiB, what compressed "
-        "archives hold, symbolic links) is "
-        "listed in not_scanned; a Python file that would not parse, or JSON nested too deeply to read, is "
-        "listed in files_not_parsed and makes the "
+        "from source. It reads the files of the tree as they stand and not git history (.git is a skipped "
+        "directory), so a key committed and removed in a later commit, or held only on another branch, is not "
+        "reported. NOTHING-FOUND means nothing came to this tool's attention in the "
+        "files it read, and what it did not read (skipped directories, files over 16 MiB, archives it could not open or "
+        "read to the end, symbolic links) is listed in not_scanned; inside an archive only private-key armour is "
+        "searched, so a secret assigned in an archived .env, configuration or Python file is not read and the archive "
+        "is not listed for it; an archive not read to the end (past a size or depth limit, not opened, or too large "
+        "to read) makes the verdict REVIEW; a Python file that would not parse, or a JSON file that holds text the "
+        "parser refuses (a comment, a trailing comma, a cut-off file) or nests too deeply to read, is listed in "
+        "files_not_parsed and makes the "
         "verdict REVIEW; NOT-ANALYSED means no file was read, or only archives this tool could not open."
     )
 
@@ -615,14 +1034,15 @@ def _dotted(node: ast.AST) -> str | None:
 
 
 def _unwrap_literal_transform(node: ast.AST) -> ast.AST:
-    """`bytes.fromhex("..")`, `base64.b64decode("..")`, `b".." * 16`, `"..".encode()`, `bytearray(b"..")`:
-    the value is still decided by a literal in the source."""
+    """`bytes.fromhex("..")`, `binascii.unhexlify("..")`, `base64.b64decode("..")`, `b".." * 16`, `"..".encode()`,
+    `bytearray(b"..")`: the value is still decided by a literal in the source."""
     for _ in range(4):
         if isinstance(node, ast.Call):
             fn = node.func
             name = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
-            if name in {"fromhex", "b64decode", "urlsafe_b64decode", "a85decode", "b85decode", "b32decode",
-                        "b16decode", "bytearray", "bytes", "encode", "decode", "strip", "lower", "upper"}:
+            if name in {"fromhex", "unhexlify", "a2b_hex", "a2b_base64", "b64decode", "urlsafe_b64decode",
+                        "a85decode", "b85decode", "b32decode", "b16decode", "bytearray", "bytes", "encode", "decode",
+                        "strip", "lower", "upper"}:
                 if name in {"encode", "decode", "strip", "lower", "upper"} and isinstance(fn, ast.Attribute):
                     node = fn.value
                     continue
@@ -679,13 +1099,13 @@ def _describe(node: ast.AST, consts: dict[str, str]) -> tuple[str, str] | None:
                 return "derived-from-literal", f"{name}(<string literal in source>)"
             if isinstance(arg, ast.Name) and arg.id in consts:
                 return ("derived-from-constant",
-                        f"{name}({arg.id}) where {arg.id} is a module-level literal")
+                        f"{name}({_shown(arg.id)}) where {_shown(arg.id)} is a module-level literal")
     if isinstance(node, ast.Constant) and isinstance(node.value, (str, bytes)):
         return "literal-key", "key argument is a literal"
     if _is_literal_behind(node):
         return "literal-key", "key argument is a literal behind a hex/base64/repeat transform"
     if isinstance(node, ast.Name) and node.id in consts and not _restates_name(node.id, consts[node.id]):
-        return "derived-from-constant", f"key is {node.id}, a module-level literal"
+        return "derived-from-constant", f"key is {_shown(node.id)}, a module-level literal"
     return None
 
 
@@ -717,26 +1137,73 @@ def _derivations(tree: ast.AST, consts: dict[str, str]) -> dict[str, tuple[str, 
     return out
 
 
-def _last_assignment_is_derived(tree: ast.AST, name: str, line: int, consts: dict[str, str]) -> bool:
+class _AssignmentIndex:
+    """Each function's span and, per scope (the module, each function), every assignment to each plain name, built
+    once per file so a lookup does not walk the tree again."""
+
+    def __init__(self, tree: ast.AST) -> None:
+        self.tree = tree
+        self._innermost: list | None = None
+        self._by_scope: dict = {}
+
+    def scope_of(self, line: int) -> ast.AST:
+        """The function holding `line` that starts last (of two starting on one line, the later in walk order), or
+        the module."""
+        if self._innermost is None:
+            fns = [(fn.lineno, k, fn) for k, fn in enumerate(ast.walk(self.tree))
+                   if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))]
+            last_line = max([fn.end_lineno or fn.lineno for _, _, fn in fns], default=0)
+            innermost: list = [None] * (last_line + 2)
+            for start, _, fn in sorted(fns, key=lambda t: (t[0], t[1])):
+                for ln in range(start, (fn.end_lineno or start) + 1):
+                    innermost[ln] = fn          # painted in start order: a later start, or a later walk, wins
+            self._innermost = innermost
+        fn = self._innermost[line] if 0 <= line < len(self._innermost) else None
+        return fn if fn is not None else self.tree
+
+    def assignments(self, scope: ast.AST, name: str) -> list:
+        """(line, walk order, node) for each assignment to `name` in `scope`, nested functions included, sorted."""
+        table = self._by_scope.get(id(scope))
+        if table is None:
+            table = {}
+            for k, n in enumerate(ast.walk(scope)):
+                if isinstance(n, (ast.Assign, ast.AugAssign, ast.AnnAssign)):
+                    targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+                    for x in {x.id for x in targets if isinstance(x, ast.Name)}:
+                        table.setdefault(x, []).append((n.lineno, k, n))
+            for rows in table.values():
+                rows.sort(key=lambda t: (t[0], t[1]))
+            self._by_scope[id(scope)] = table
+        return table.get(name, [])
+
+
+def _last_assignment_is_derived(tree: ast.AST, name: str, line: int, consts: dict[str, str],
+                                index: _AssignmentIndex | None = None) -> bool:
     """The last assignment to `name` before `line`, in the function that holds `line`, is one `_derivations` reads.
     RFC 6979 starts K at zero bytes and then sets it from an HMAC of the private key: after that, K is not a literal."""
-    scope = tree
-    for fn in ast.walk(tree):
-        if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn.lineno <= line <= (fn.end_lineno or fn.lineno):
-            if scope is tree or fn.lineno >= scope.lineno:
-                scope = fn
+    index = index or _AssignmentIndex(tree)
+    rows = index.assignments(index.scope_of(line), name)
+    # the assignment on the highest line at or before `line` (the last in walk order among those on that line); one on
+    # `line` itself counts unless its value is the call on that line
+    k = bisect.bisect_right(rows, (line, float("inf")))
     last = None
-    for n in ast.walk(scope):
-        if isinstance(n, (ast.Assign, ast.AugAssign, ast.AnnAssign)) and n.lineno <= line:
-            targets = n.targets if isinstance(n, ast.Assign) else [n.target]
-            if any(isinstance(x, ast.Name) and x.id == name for x in targets) and (last is None or n.lineno >= last.lineno):
-                if n.lineno < line or not (isinstance(n.value, ast.Call) and n.value.lineno == line):
-                    last = n
+    while k > 0 and last is None:
+        top = rows[k - 1][0]
+        group = []
+        while k > 0 and rows[k - 1][0] == top:
+            group.append(rows[k - 1][2])
+            k -= 1
+        for n in group:                     # latest in walk order first
+            if n.lineno < line or not (isinstance(n.value, ast.Call) and n.value.lineno == line):
+                last = n
+                break
     if last is None:
         return True        # bound outside the function: the file-wide derivation stands
     if isinstance(last, ast.AugAssign) or last.value is None:
         return False
-    return _describe(last.value, consts) is not None or _is_literal_behind(last.value)
+    # (the readings `_derivations` makes: a literal, a hash of a literal or constant, or a hash of a parameter)
+    return _describe(last.value, consts) is not None or _is_literal_behind(last.value) or (
+        isinstance(last.value, (ast.Call, ast.Attribute)) and _describe_parameter_hash(last.value) is not None)
 
 
 def _describe_parameter_hash(node: ast.AST) -> tuple[str, str] | None:
@@ -763,7 +1230,7 @@ def _describe_parameter_hash(node: ast.AST) -> tuple[str, str] | None:
         arg = arg.func.value
     if isinstance(arg, ast.Name):
         return ("derived-from-parameter",
-                f"{name}({arg.id}) - key secrecy depends on every call site, "
+                f"{name}({_shown(arg.id)}) - key secrecy depends on every call site, "
                 "which source cannot show")
     return None
 
@@ -798,37 +1265,222 @@ def _numeric_seed(name: str, value) -> bool:
 
 
 def _key_shaped(name: str, value) -> bool:
+    if not _respelled_name_reads(name, value) or _names_a_secret_entry(name, value):
+        return False
+    name = _words(name)
     return bool(_KEY_NAME.search(name)) and not _NOT_KEY_MATERIAL.search(name) and not _numeric_seed(name, value) \
         and not _is_ordinary_programming_noun(name, value) and not _is_mapping_key(name, value)
 
 
-def _scan_python(path: Path, rel: str, not_parsed: list | None = None, source: str | None = None,
+def _scan_python(path: Path, rel: str, not_parsed: list | None, source: str,
                  cell: int | None = None) -> list[KeyFinding]:
-    """Key material in Python source: the file's own, or `source` (a notebook cell, a `.pth` file's start-up lines).
-    A finding in a notebook cell is reported at the cell's number."""
+    """Key material in one unit of Python the file holds (see `python_units`): the whole file, a notebook cell, a
+    `.pth` file's start-up lines. A finding in a notebook cell is reported at the cell's number."""
     try:
-        if source is not None:
-            src = source
-        else:
-            src = _read_python_source(path)
-        tree = _parse_quietly(src, str(path))
-    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError, OSError) as exc:
-        # A file that will not parse was not scanned for keys; it is listed, never counted as holding none.
+        tree = _parse_quietly(source, str(path))
+    except (SyntaxError, ValueError, LookupError, RecursionError, MemoryError):
+        # A file that will not parse was not scanned for keys; it is listed, never counted as holding none. The reason
+        # and the line are decided from the source, as the auditor and `cbom` decide them, so one file gives the same
+        # words on every Python version and stack (the exception and the line a parser names differ between them).
         if not_parsed is not None:
             where = (f"cell {cell} of this notebook" if _reads.suffix_of(path).lower() == ".ipynb"
                      else f"the magic text at line {cell} of this file") if cell else "this file"
-            not_parsed.append({"file": rel, "line": cell or getattr(exc, "lineno", None) or 0,
-                               "detail": f"could not parse {where} as Python "
-                                         f"({type(exc).__name__}), so it was NOT scanned for key material"})
+            why = _python_refusal(path, source, whole_file=not cell)
+            not_parsed.append({"file": rel, "line": cell or 0,
+                               "detail": f"could not parse {where} as Python ({why}), so it was NOT scanned for key "
+                                         "material"})
         return []
-    found = _scan_python_tree(tree, rel, src)
-    return [KeyFinding(f.file, cell, f.kind, f.detail, f.verdict) for f in found] if cell else found
+    found = _scan_python_tree(tree, rel, source)
+    return [replace(f, line=cell) for f in found] if cell else found
+
+
+_SOURCE_LINE = re.compile(r"(.*?(?:\r\n|\n|\r|$))")     # the parser's line split, as `ast` makes it
+
+
+class _SourceLines:
+    """`ast.get_source_segment` for one source, with the source split into lines once. The standard function splits
+    the source again on every call, so a file with many literals over several lines took time growing with the square
+    of its size. The segment is cut from the lines exactly as the standard function cuts it. Each segment over several
+    lines is kept by its position: Python 3.11 gives every part of an f-string (its text and its format specs) the
+    whole f-string's position, so one f-string over many lines would otherwise be joined again for each of its parts."""
+
+    def __init__(self, src: str, tree: ast.AST | None = None):
+        self.src = src
+        self.tree = tree
+        self._lines: list[str] | None = None
+        self._cut: dict[tuple[int, int, int, int], str] = {}
+        # how many lines into a segment a pattern is found, kept by the segment's position and the pattern: on Python
+        # 3.11 the parts of one f-string share its position, so its text is searched once per pattern, not per part
+        self.found: dict[tuple[int, int, int, int, re.Pattern], int] = {}
+        self._fstrings: set[tuple[int, int, int, int]] | None = None
+        self._braces: dict[tuple[int, int, int, int], list[int]] = {}
+
+    def is_fstring(self, node: ast.AST) -> bool:
+        """The node has the position of an f-string of the tree, so its segment is the f-string's source, fields
+        included (on Python 3.11, every part of an f-string). Without a tree, no segment is read as one."""
+        if self.tree is None:
+            return False
+        where = (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset)
+        if self._fstrings is None:
+            self._fstrings = {(n.lineno, n.col_offset, n.end_lineno, n.end_col_offset)
+                              for n in ast.walk(self.tree) if isinstance(n, ast.JoinedStr)}
+        return where in self._fstrings
+
+    def field_braces(self, node: ast.AST, segment: str) -> list[int]:
+        """The places of the fields' braces in the node's segment (see `_field_braces`) when the node has an
+        f-string's position, kept by the position, so the parts of one f-string on Python 3.11 read it once; none
+        otherwise."""
+        if not self.is_fstring(node):
+            return []
+        where = (node.lineno, node.col_offset, node.end_lineno, node.end_col_offset)
+        braces = self._braces.get(where)
+        if braces is None:
+            braces = self._braces[where] = _field_braces(segment)
+        return braces
+
+    def segment(self, node: ast.AST) -> str | None:
+        try:
+            if node.end_lineno is None or node.end_col_offset is None:
+                return None
+            lineno, end_lineno = node.lineno - 1, node.end_lineno - 1
+            col_offset, end_col_offset = node.col_offset, node.end_col_offset
+        except AttributeError:
+            return None
+        if self._lines is None:
+            self._lines = [m[0] for m in _SOURCE_LINE.finditer(self.src)]
+        lines = self._lines
+        if end_lineno == lineno:
+            return lines[lineno].encode()[col_offset:end_col_offset].decode()
+        where = (lineno, col_offset, end_lineno, end_col_offset)
+        text = self._cut.get(where)
+        if text is None:
+            text = self._cut[where] = self._join(lines, *where)
+        return text
+
+    @staticmethod
+    def _join(lines: list[str], lineno: int, col_offset: int, end_lineno: int, end_col_offset: int) -> str:
+        first = lines[lineno].encode()[col_offset:].decode()
+        last = lines[end_lineno].encode()[:end_col_offset].decode()
+        return first + "".join(lines[lineno + 1:end_lineno]) + last
+
+
+_MASK_RUN = re.compile(r"[Xx*]{8,}")
+_SPACE = re.compile(r"\s")
+_TO_LAST_SPACE = re.compile(r".*\s", re.DOTALL)
+# the start of a string literal in Python source: its prefix and its opening quote
+_STRING_START = re.compile(r"""([rRbBuUfF]{0,2})('''|\"\"\"|'|")""")
+
+
+def _field_braces(text: str) -> list[int]:
+    """Where the fields' braces are in a source text of string literals (an f-string's segment: on Python 3.11 the
+    implicit join of every literal written beside it), in order. Only an f-string has fields: a brace in a plain
+    string, a doubled brace in an f-string's text (`{{`, `}}`), the braces of `\\N{...}` and a brace inside a string
+    in a field are text. Every other brace of an f-string is a field's (the field's own, a nested field's in its
+    format spec, a dict's in its expression): `{{{x}}}` is a brace of the text, the field `{x}` and a brace of the
+    text. A literal ends at its first closing quote that no backslash escapes, as Python 3.11 reads it. Each
+    character is read once."""
+    edges: list[int] = []
+    i, n = 0, len(text)
+    while i < n:
+        c = text[i]
+        if c == "#":                                    # a comment between joined literals
+            nl = text.find("\n", i)
+            i = n if nl < 0 else nl
+            continue
+        m = _STRING_START.match(text, i) if c in "\"'rRbBuUfF" else None
+        if not m:
+            i += 1
+            continue
+        prefix, quote = m.group(1).lower(), m.group(2)
+        fstring, raw = "f" in prefix, "r" in prefix
+        i, depth = m.end(), 0
+        while i < n and not text.startswith(quote, i):
+            c = text[i]
+            if c == "\\":
+                if fstring and not raw and text.startswith("N{", i + 1):
+                    close = text.find("}", i + 3)       # `\N{DIGIT ONE}`: a named character, not a field
+                    i = n if close < 0 else close + 1
+                elif fstring and text[i + 1:i + 2] in ("{", "}"):
+                    i += 1                              # a backslash does not escape a brace
+                else:
+                    i += 2
+            elif not fstring:
+                i += 1
+            elif depth == 0 and c in "{}" and text[i + 1:i + 2] == c:
+                i += 2                                  # `{{` or `}}`: a brace of the text
+            elif c in "{}":
+                edges.append(i)
+                depth = depth + 1 if c == "{" else max(depth - 1, 0)
+                i += 1
+            elif depth and c in "\"'":
+                close = text.find(c, i + 1)             # a string inside a field: its braces are text
+                i = n if close < 0 else close + 1
+            else:
+                i += 1
+        i += len(quote)
+    return edges
+
+
+def _unmasked_shape(rx: re.Pattern, text: str, fields: "bool | list[int]" = False) -> "re.Match[str] | None":
+    """The first place `rx` matches in `text` that is not a mask. A match is a mask when the run of characters without
+    a space that holds it (the match and what touches it on either side) has eight or more `x`, `X` or `*` in a row:
+    `AKIAXXXXXXXX...`, `ghp_xxxxxxxx...`, `sk_live_abcdefghijklmnop********`. A mask elsewhere in the text (a
+    masked example on another line, a rule of asterisks above a key, `password=******** token=ghp_...`) does not hide
+    a shape beside it. With `fields`, `text` is an f-string's source and a field's brace ends a run too, as the field
+    ends the text part in the f-string's value (`fields` is then True, or the braces' places as `_field_braces` gives
+    them). The run around each match is found from the last one's, so a text with many matches is read in time that
+    grows with its length."""
+    braces = (_field_braces(text) if fields is True else fields) or []
+    start = end = 0             # the run of characters without a space around the last match: [start, end)
+    seen = 0                    # the text before `seen` has been searched for the run's start
+    read, masked = None, False  # the run last read for a mask, and whether it holds one
+    for m in rx.finditer(text):
+        before = _TO_LAST_SPACE.match(text, seen, m.start())
+        last = before.end() if before else -1
+        k = bisect.bisect_left(braces, m.start())
+        if k and braces[k - 1] >= seen:
+            last = max(last, braces[k - 1] + 1)
+        if last >= 0:
+            start = last
+        seen = m.start()
+        if m.end() > end:
+            after = _SPACE.search(text, m.end())
+            end = after.start() if after else len(text)
+            k = bisect.bisect_left(braces, m.end())
+            if k < len(braces) and braces[k] < end:
+                end = braces[k]
+        if read != (start, end):
+            read, masked = (start, end), _MASK_RUN.search(text, start, end) is not None
+        if not masked:
+            return m
+    return None
+
+
+def _shape_line(src: "_SourceLines", node: ast.Constant, rx: re.Pattern) -> int:
+    """The line a credential shape stands on inside a string literal that spans several lines (a docstring, a
+    triple-quoted block, literals joined across lines): found in the literal's own source text, so escapes and
+    joins cannot move it, at the first place there that is not a mask (see `_unmasked_shape`). In an f-string's
+    source (on Python 3.11 the segment of every part of it) a field's brace ends a run, as the field ends the text
+    part in the value. A shape that is not in that text as written, or not there as a shape that is not a mask
+    (spelled with escapes, or an escape between it and a mask), keeps the literal's first line."""
+    end = getattr(node, "end_lineno", None)
+    if not end or end == node.lineno:
+        return node.lineno
+    where = (node.lineno, node.col_offset, end, node.end_col_offset, rx)
+    offset = src.found.get(where)
+    if offset is None:
+        segment = src.segment(node)
+        m = _unmasked_shape(rx, segment, src.field_braces(node, segment)) if segment else None
+        offset = src.found[where] = segment.count("\n", 0, m.start()) if m else 0
+    return node.lineno + offset
 
 
 def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
     tree = _annotated_as_assigned(tree)
     consts = _module_level_str_constants(tree)
     derived = _derivations(tree, consts)
+    assignments = _AssignmentIndex(tree)        # built on the first lookup
+    src_lines = _SourceLines(src, tree)         # split on the first multi-line literal with a shape
     out: list[KeyFinding] = []
     # calls whose result is assigned to a key-shaped name: `signing_key = os.getenv("K", "literal")`
     env_defaults_for_keys = {
@@ -846,15 +1498,16 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                 # `os.environ["SECRET_KEY"] = "..."`
                 if isinstance(t, ast.Subscript) and (_dotted(t.value) or "").rsplit(".", 1)[-1] == "environ" \
                         and isinstance(t.slice, ast.Constant) and isinstance(t.slice.value, str) \
-                        and _KEY_NAME.search(t.slice.value) and not _NOT_KEY_MATERIAL.search(t.slice.value) \
-                        and _secret_like(value):
+                        and _key_named(t.slice.value, value) and _secret_like(value):
                     out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                          f"environment variable {t.slice.value} is set to a literal in source"))
+                                          f"environment variable {_shown(t.slice.value)} is set to a literal in source",
+                                          cryptographic_key=_holds_private_key(value)))
                 # (a string of punctuation alone, `split_token = "..."`, is a separator, not a secret)
                 if isinstance(t, ast.Name) and _key_shaped(t.id, value) and not _address_or_bracket_token(value) \
                         and not _blank_literal(value):
                     how = "a literal" if isinstance(node.value, ast.Constant) else "a literal behind a transform"
-                    out.append(KeyFinding(rel, node.lineno, "literal-key", f"{t.id} is assigned {how} in source"))
+                    out.append(KeyFinding(rel, node.lineno, "literal-key", f"{_shown(t.id)} is assigned {how} in source",
+                                          cryptographic_key=_holds_private_key(value)))
         elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             args = node.args
             positional = args.posonlyargs + args.args
@@ -862,18 +1515,20 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                 if _is_literal_behind(default) and _key_shaped(arg.arg, _literal_value(default)) \
                         and not _blank_literal(_literal_value(default)):
                     out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                          f"default argument {arg.arg} of {node.name}() is a literal"))
+                                          f"default argument {_shown(arg.arg)} of {_shown(node.name)}() is a literal",
+                                          cryptographic_key=_holds_private_key(_literal_value(default))))
             for arg, default in zip(args.kwonlyargs, args.kw_defaults):
                 if default is not None and _is_literal_behind(default) and _key_shaped(arg.arg, _literal_value(default)) \
                         and not _blank_literal(_literal_value(default)):
                     out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                          f"default argument {arg.arg} of {node.name}() is a literal"))
+                                          f"default argument {_shown(arg.arg)} of {_shown(node.name)}() is a literal",
+                                          cryptographic_key=_holds_private_key(_literal_value(default))))
         elif isinstance(node, ast.Call):
             fn = node.func
             ctor = fn.attr if isinstance(fn, ast.Attribute) else getattr(fn, "id", "")
             if ctor in _KEY_CTORS and node.args and _is_literal_behind(node.args[0]):
                 out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                      f"{ctor}(...) is constructed with a literal key"))
+                                      f"{_shown(ctor)}(...) is constructed with a literal key", cryptographic_key=True))
             # a literal passed under a key-shaped keyword: `Client(api_key="...")`
             known = _KEY_ARG.get((getattr(getattr(fn, "value", None), "id", ""), ctor))
             for kw in node.keywords:
@@ -883,7 +1538,9 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                     value = _literal_value(kw.value)
                     if _key_shaped(kw.arg, value) and _secret_like(value):
                         out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                              f"keyword argument {kw.arg} of {ctor or 'a call'}(...) is a literal"))
+                                              f"keyword argument {_shown(kw.arg)} of {_shown(ctor or 'a call')}(...) "
+                                              "is a literal",
+                                              cryptographic_key=_holds_private_key(value)))
             # a literal default for an environment variable with a key-shaped name:
             # `os.environ.get("SECRET_KEY", "dev-secret")`, `os.getenv("API_TOKEN", "...")`
             recv = fn.value if isinstance(fn, ast.Attribute) else None
@@ -895,13 +1552,14 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                     and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str) \
                     and _is_literal_behind(given):
                 var, value = node.args[0].value, _literal_value(given)
-                named = _KEY_NAME.search(var) and not _NOT_KEY_MATERIAL.search(var)
+                named = _key_named(var, value)
                 if (node in env_defaults_for_keys or named) and _secret_like(value):
                     what = "is set to a literal in source" if (recv_name, ctor) in _ENV_WRITERS \
                         else "has a literal default in source" if ctor == "setdefault" else None
                     out.append(KeyFinding(rel, node.lineno, "literal-key",
-                                          f"environment variable {var} {what}" if what else
-                                          f"the default for environment variable {var} is a literal in source"))
+                                          f"environment variable {_shown(var)} {what}" if what else
+                                          f"the default for environment variable {_shown(var)} is a literal in source",
+                                          cryptographic_key=_holds_private_key(value)))
         elif isinstance(node, ast.Dict):
             # a literal under a key-shaped dictionary key: `{"api_key": "..."}`
             for key, val in zip(node.keys, node.values):
@@ -909,11 +1567,12 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                     value = _literal_value(val)
                     if _key_shaped(key.value, value) and _secret_like(value) and not _env_name_to_field(key.value, value):
                         out.append(KeyFinding(rel, getattr(val, "lineno", node.lineno), "literal-key",
-                                              f"dictionary key {key.value!r} holds a literal"))
+                                              f"dictionary key {_shown_repr(key.value)} holds a literal",
+                                              cryptographic_key=_holds_private_key(value)))
         elif isinstance(node, ast.Constant) and isinstance(node.value, str):
             for rx, what in _CREDENTIAL_SHAPES:
-                if rx.search(node.value) and not re.search(r"[Xx*]{8,}", node.value):    # (a mask is no credential)
-                    out.append(KeyFinding(rel, node.lineno, "literal-key",
+                if _unmasked_shape(rx, node.value):             # (a mask is no credential)
+                    out.append(KeyFinding(rel, _shape_line(src_lines, node, rx), "literal-key",
                                           f"a string literal has the shape of {what}"))
                     break
 
@@ -922,13 +1581,13 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
     #     lambda's default. The value must look like a secret, as for a dictionary value.
     def _bound(target: ast.AST) -> tuple[str, str] | None:
         if isinstance(target, ast.Name):
-            return target.id, target.id
+            return target.id, _shown(target.id)
         if isinstance(target, ast.Attribute):
-            return target.attr, f"{_dotted(target) or '...' + '.' + target.attr}"
+            return target.attr, _shown(f"{_dotted(target) or '...' + '.' + target.attr}", None)
         if isinstance(target, ast.Subscript) and isinstance(target.slice, ast.Constant) \
                 and isinstance(target.slice.value, str) \
                 and (_dotted(target.value) or "").rsplit(".", 1)[-1] != "environ":
-            return target.slice.value, f"{_dotted(target.value) or '...'}[{target.slice.value!r}]"
+            return target.slice.value, f"{_shown(_dotted(target.value) or '...', None)}[{_shown_repr(target.slice.value)}]"
         return None
 
     def _report(line: int, target: ast.AST | None, value_node: ast.AST, name_text: tuple[str, str] | None = None):
@@ -942,7 +1601,7 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
         # or an endpoint named with a key word is not secret material
         if re.fullmatch(r"[A-Z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)+|[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*){2,}|(.)\1+",
                         text) or re.match(r"[A-Za-z][A-Za-z0-9+.-]*://", text) \
-                or re.search(r"(?:^|_)(?:public|endpoint|uri|plugin)(?:$|_)", bound[0], re.IGNORECASE):
+                or re.search(r"(?:^|_)(?:public|endpoint|uri|plugin)(?:$|_)", _words(bound[0]), re.IGNORECASE):
             return
         # a name whose only key word is `key` holding a plain identifier (`self.collection_key = "projects"`,
         # `JWT_REFRESH_JSON_KEY = "TestRefreshKey"`) names a mapping key or a field, not key material
@@ -951,7 +1610,8 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
         if words <= {"key"} and re.fullmatch(r"[A-Za-z_]+", text):
             return
         if _key_shaped(bound[0], value) and _secret_like(value):
-            out.append(KeyFinding(rel, line, "literal-key", f"{bound[1]} is assigned a literal in source"))
+            out.append(KeyFinding(rel, line, "literal-key", f"{bound[1]} is assigned a literal in source",
+                                  cryptographic_key=_holds_private_key(value)))
 
     for node in ast.walk(tree):
         if isinstance(node, ast.Assign):
@@ -968,14 +1628,14 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                 and len(node.args) == 3 and isinstance(node.args[1], ast.Constant) \
                 and isinstance(node.args[1].value, str):
             _report(node.lineno, None, node.args[2],
-                    (node.args[1].value, f"setattr(..., {node.args[1].value!r}, ...)"))
+                    (node.args[1].value, f"setattr(..., {_shown_repr(node.args[1].value)}, ...)"))
         elif isinstance(node, ast.Lambda):
             args = node.args
             positional = args.posonlyargs + args.args
             pairs = list(zip(positional[len(positional) - len(args.defaults):], args.defaults)) \
                 + [(a, d) for a, d in zip(args.kwonlyargs, args.kw_defaults) if d is not None]
             for arg, default in pairs:
-                _report(node.lineno, None, default, (arg.arg, f"default argument {arg.arg} of a lambda"))
+                _report(node.lineno, None, default, (arg.arg, f"default argument {_shown(arg.arg)} of a lambda"))
 
     # 1b. a key-shaped name assigned the hash of a literal or constant, with no MAC call in sight
     for node in ast.walk(tree):
@@ -984,12 +1644,12 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
             if hit and hit[0] != "literal-key":
                 for t in node.targets:
                     if isinstance(t, ast.Name) and _key_shaped(t.id, ""):
-                        out.append(KeyFinding(rel, node.lineno, hit[0], f"{t.id} is {hit[1]}"))
+                        out.append(KeyFinding(rel, node.lineno, hit[0], f"{_shown(t.id)} is {hit[1]}"))
     # 1c. PEM private-key armour inside Python source, with a key body after it
     m = pem_with_body(src)
     if m:
         out.append(KeyFinding(rel, src.count("\n", 0, m.start()) + 1, "key-file-in-tree",
-                              f"{m.group(0)} inside Python source"))
+                              f"{m.group(0)} inside Python source", cryptographic_key=True))
 
     # 2. a MAC or KDF keyed by something the source already contains (`hmac.new(key=K, msg=m)` has no positional
     # argument at all)
@@ -1016,8 +1676,8 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
             if key_arg is None:
                 continue          # no key material passed -> nothing to report
             hit = _describe(key_arg, consts)
-            if hit is None and isinstance(key_arg, ast.Name) and _last_assignment_is_derived(tree, key_arg.id,
-                                                                                            node.lineno, consts):
+            if hit is None and isinstance(key_arg, ast.Name) and key_arg.id in derived \
+                    and _last_assignment_is_derived(tree, key_arg.id, node.lineno, consts, assignments):
                 hit = derived.get(key_arg.id)          # local chain: key = h(...)
             if hit is None:
                 hit = _describe_parameter_hash(key_arg)  # inline: hmac.new(h(x), ...)
@@ -1026,15 +1686,39 @@ def _scan_python_tree(tree: ast.AST, rel: str, src: str) -> list[KeyFinding]:
                 # a MAC or signer keyed this way proves integrity but not origin; a cipher keyed this way protects
                 # nothing from anyone holding the source
                 cipher = fn.attr == "new" and mod in _CIPHER_MODULES
+                # a key the source holds, reaching a key argument; the password of a key-derivation call is a
+                # password, and a key derived from a parameter is not held by the source
+                password = kwname == "password"
                 out.append(KeyFinding(
                     rel, node.lineno, kind,
                     f"{mod}.{fn.attr}() keyed by {how} - reproducible by anyone holding the source; "
                     + ("what it encrypts is readable by anyone holding the source" if cipher
-                       else "proves integrity, NOT origin")))
+                       else "proves integrity, NOT origin"),
+                    cryptographic_key=not password and kind != "derived-from-parameter"))
     return out
 
 
 _JSON_KEY = re.compile(r'"((?:[^"\\\n]|\\.)*)"\s*:\s*')
+_JSON_BODY = re.compile(r'(?:[^"\\\n]|\\.)*')
+
+
+def _quoted(rx, text: str):
+    """The matches `rx.finditer(text)` gives for `_JSON_KEY` or `_JSON_STRING`, read in time in proportion to the
+    text. Each starts at a `"`, and the string read from it ends where its characters and escapes end, which is the
+    only place its closing `"` can be. A `"` inside that string (an escaped one, `\\"`) reads the same characters from
+    the next one on and ends at the same place, so when a start finds no match, none inside its string can, and the
+    next start tried is where that string ends."""
+    pos = 0
+    while True:
+        q = text.find('"', pos)
+        if q < 0:
+            return
+        m = rx.match(text, q)
+        if m:
+            pos = m.end()
+            yield m
+        else:
+            pos = _JSON_BODY.match(text, q + 1).end()
 
 
 def _json_places(text: str) -> dict:
@@ -1043,7 +1727,7 @@ def _json_places(text: str) -> dict:
     dec = json.JSONDecoder()
     places: dict = {}
     line, last = 1, 0
-    for m in _JSON_KEY.finditer(text):
+    for m in _quoted(_JSON_KEY, text):
         if text[m.end():m.end() + 1] != '"':
             continue                   # only a string value can be reported; an object is not decoded here
         try:
@@ -1056,6 +1740,29 @@ def _json_places(text: str) -> dict:
         places.setdefault((key, value), []).append(line)
     for lines in places.values():
         lines.reverse()                # popped from the end, so the first place comes out first
+    return places
+
+
+_JSON_STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"(\s*:)?')
+
+
+def _json_item_places(text: str) -> dict:
+    """Where each string that is not a member name is written: {(None, value): [line, ...]} in file order, built in
+    one pass, read as `_json_places` is."""
+    places: dict = {}
+    line, last = 1, 0
+    for m in _quoted(_JSON_STRING, text):
+        if m.group(2):
+            continue                   # a member name
+        try:
+            value = json.loads(f'"{m.group(1)}"')
+        except ValueError:
+            continue
+        line += text.count("\n", last, m.start())
+        last = m.start()
+        places.setdefault((None, value), []).append(line)
+    for lines in places.values():
+        lines.reverse()
     return places
 
 
@@ -1213,7 +1920,7 @@ def _search_container(data: bytes, rel: str, where: str, depth: int, state: dict
         state["whole"] = False
     for name, body in members:
         # a member is named where it sits: `'id_rsa' inside 'backup.tar' inside this compressed file`
-        inside = f"{name!r} inside {where or 'this archive'}" if name else (where or "this compressed file")
+        inside = f"{_shown_repr(name, None)} inside {where or 'this archive'}" if name else (where or "this compressed file")
         if _search_container(body, rel, inside, depth + 1, state, found):
             continue
         if any(body.startswith(h) for h in _OTHER_ARCHIVE_PREFIXES):
@@ -1225,7 +1932,7 @@ def _search_container(data: bytes, rel: str, where: str, depth: int, state: dict
             m = pem_with_body(text)
             if m:
                 found.append(KeyFinding(rel, 1, "key-file-in-tree",
-                                        f"{m.group(0)} {'in' if name else 'inside'} {inside}"))
+                                        f"{m.group(0)} {'in' if name else 'inside'} {inside}", cryptographic_key=True))
     return True
 
 
@@ -1274,13 +1981,15 @@ def _notebook_text_armour(p: Path, rel: str, every_cell: bool = False) -> list[K
             m = pem_with_body(text)
             if m:
                 where = "text" if (not code or (handed_over and m.group(0) in source)) else "saved output"
-                out.append(KeyFinding(rel, number, "key-file-in-tree", f"{m.group(0)} in cell {number}'s {where}"))
+                out.append(KeyFinding(rel, number, "key-file-in-tree", f"{m.group(0)} in cell {number}'s {where}",
+                                      cryptographic_key=True))
     # the notebook's own metadata travels with it too
     meta = _cell_text(data.get("metadata"))
     if "PRIVATE KEY" in meta or has_base64_armour_marker(meta):
         m = pem_with_body(meta)
         if m:
-            out.append(KeyFinding(rel, 0, "key-file-in-tree", f"{m.group(0)} in the notebook's metadata"))
+            out.append(KeyFinding(rel, 0, "key-file-in-tree", f"{m.group(0)} in the notebook's metadata",
+                                  cryptographic_key=True))
     return out
 
 
@@ -1288,11 +1997,29 @@ _ARCHIVE_NAMES = (".zip", ".jar", ".whl", ".egg", ".pyz", ".tar", ".tgz", ".gz",
                   ".zst", ".7z", ".rar")
 
 
+def _holds_nothing_unread(raw: bytes) -> bool:
+    """An empty file, a zip with no members (its end record alone, whatever comment it carries), or text under an
+    archive's name: what it holds was read whole as text, or there is nothing in it."""
+    if not raw:
+        return True
+    if raw[:4] == b"PK\x05\x06" and len(raw) >= 22 and raw[8:12] == b"\0\0\0\0" \
+            and len(raw) == 22 + int.from_bytes(raw[20:22], "little"):
+        return True
+    # (an archive recognised by its first bytes, a `.lz4` frame or a `.Z` stream, is never text here)
+    if b"\0" in raw or raw[:4] == b"PK\x03\x04" or any(raw.startswith(h) for h in _OTHER_ARCHIVE_PREFIXES):
+        return False
+    try:
+        raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def _archive_contents(raw: bytes, rel: str, unread: dict | None) -> list[KeyFinding]:
     """Armour inside an archive recognised by its bytes, whatever the file is named. One that cannot be opened, or
     was opened and only partly read, is recorded in `unread`."""
     inner, opened, whole, read = _archive_armour(raw, rel)
-    if not opened and unread is not None and (
+    if not opened and unread is not None and not _holds_nothing_unread(raw) and (
             raw[:4] == b"PK\x03\x04" or any(raw.startswith(h) for h in _OTHER_ARCHIVE_PREFIXES)
             # named as an archive and not opened (an `.lzma` written with other settings): listed, not passed over
             or rel.lower().endswith(_ARCHIVE_NAMES)):
@@ -1350,7 +2077,8 @@ def _jwk_text_findings(rel: str, text: str) -> list[KeyFinding]:
         if k < len(spans) and spans[k][1] <= end:
             what = ("a symmetric JSON Web Key (`oct`, with its secret `k`)" if member == "k"
                     else f"a private JSON Web Key ({m.group(1)}, with its private member `d`)")
-            return [KeyFinding(rel, text.count("\n", 0, m.start()) + 1, "key-file-in-tree", what)]
+            return [KeyFinding(rel, text.count("\n", 0, m.start()) + 1, "key-file-in-tree", what,
+                               cryptographic_key=True)]
     return []
 
 
@@ -1421,7 +2149,7 @@ def _scan_key_files(p: Path, rel: str, read: list | None = None, unread: dict | 
             m = pem_with_body(text)
             if m:
                 out.append(KeyFinding(rel, text.count("\n", 0, m.start()) + 1, "key-file-in-tree",
-                                      f"{m.group(0)} in a file committed to the tree"))
+                                      f"{m.group(0)} in a file committed to the tree", cryptographic_key=True))
         if not out:
             out += _jwk_text_findings(rel, text)
         return out
@@ -1443,17 +2171,17 @@ def _scan_key_files(p: Path, rel: str, read: list | None = None, unread: dict | 
             return out + inner
         if named_key:
             out.append(KeyFinding(rel, 1, "key-file-in-tree",
-                                  "a file named like key material is in the tree (contents not recognised as PEM)"))
+                                  "a file named like key material is in the tree (no private key was recognised in its contents)"))
         return out
     # armour that holds a key, written out or base64-encoded: a header with no key under it (`<paste your key here>`)
     # is a placeholder, as it is in a README
     m = pem_with_body(text)
     if m:
         out.append(KeyFinding(rel, text.count("\n", 0, m.start()) + 1, "key-file-in-tree",
-                              f"{m.group(0)} in a file committed to the tree"))
+                              f"{m.group(0)} in a file committed to the tree", cryptographic_key=True))
     elif named_key:
         out.append(KeyFinding(rel, 1, "key-file-in-tree",
-                              "a file named like key material is in the tree (contents not recognised as PEM)"))
+                              "a file named like key material is in the tree (no private key was recognised in its contents)"))
     if not m and suffix not in (".json", ".jwk", ".jwks"):
         jwk_found = _jwk_text_findings(rel, text)
         if jwk_found:
@@ -1467,39 +2195,87 @@ def _scan_key_files(p: Path, rel: str, read: list | None = None, unread: dict | 
             if unread is not None:
                 unread.setdefault("json_too_deep", []).append(rel)
         except ValueError:
-            data = None                 # not JSON
+            # not JSON as the parser reads it (a comment, a trailing comma, a cut-off file, an integer longer than
+            # Python converts): its values were not read, so the file is listed as not parsed. A file holding only
+            # white space holds nothing to read.
+            data = None
+            if unread is not None and text.strip():
+                unread.setdefault("json_not_parsed", []).append(rel)
         if isinstance(data, dict) and {"seed", "height", "next_index"} <= set(data):
             out.append(KeyFinding(rel, 1, "key-file-in-tree",
-                                  "an ENTROVOUCH signing-key file (seed, height, next_index) is in the tree"))
+                                  "an ENTROVOUCH signing-key file (seed, height, next_index) is in the tree",
+                                  cryptographic_key=True))
             return out
         jwk = _private_jwk(data)
         if jwk:
             out = [f for f in out if not f.detail.startswith("a file named like key material")]
             out.append(KeyFinding(rel, text.count("\n", 0, max(text.find('"' + jwk[1] + '"'), 0)) + 1,
-                                  "key-file-in-tree", jwk[0]))
+                                  "key-file-in-tree", jwk[0], cryptographic_key=True))
             return out
         stack = [data]
         places = None          # built on the first finding
+        item_places = None     # where each string inside an array is written, built on the first such finding
+        label_table = _label_table(rel)
         while stack:
             item = stack.pop()
             if isinstance(item, dict):
                 for var, value in item.items():
                     if isinstance(value, (dict, list)):
                         stack.append(value)
-                    elif isinstance(value, str) and _KEY_NAME.search(str(var)) and not _NOT_KEY_MATERIAL.search(str(var)) \
-                            and _secret_like(value) and not _label_table(rel) and not _bare_key_word(var, value):
+                    elif isinstance(value, str) and _key_named_or_holds_a_credential(var, value) \
+                            and _secret_like(value) and (not label_table or _credential_shaped(value)) \
+                            and not _bare_key_word(var, value):
                         if places is None:
                             places = _json_places(text)
                         line = _json_line(places, var, value)
                         out.append(KeyFinding(rel, line, "literal-key",
-                                              f"{var} is assigned a value in a configuration file in the tree"))
+                                              f"{_shown(var)} is assigned a value in a configuration file in the tree",
+                                              cryptographic_key=_holds_private_key(value)))
+                    if isinstance(value, list):
+                        # `"api_keys": ["..."]`: each string in an array under a key-named member (or a member named
+                        # with the plural of one) is judged as if assigned to the singular name
+                        one = str(var)[:-1] if str(var)[-1:] in ("s", "S") and not _key_named(var) else str(var)
+                        # (a list named only for `keys` or `tokens` holds vocabulary and identifiers as often as
+                        # secrets: there an entry is read when it has the published shape of a provider credential, or
+                        # is 16 or more characters mixing upper case, lower case and digits, as random key text does)
+                        if _key_named(one):
+                            kind = _names_a_kind_of_key(one)
+                            # (a list named for tokens of a use, `refresh_tokens`, `bearer_tokens`, holds header and
+                            # setting names too: there an entry is read when it holds a digit, as token text does)
+                            token_use = kind and _names_a_token_use_only(one)
+                            for v in value:
+                                if isinstance(v, str) and _secret_like(v) and not _bare_key_word(one, v) \
+                                        and (not label_table or _credential_shaped(v)) \
+                                        and _key_named(one, v) and not _names_an_entry(v, one) \
+                                        and ((kind and (not token_use or any(c.isdigit() for c in v)))
+                                             or (len(v) >= 16 and _looks_like_key_material(v))
+                                             or any(rx.search(v) for rx, _ in _CREDENTIAL_SHAPES)):
+                                    if item_places is None:
+                                        item_places = _json_item_places(text)
+                                    out.append(KeyFinding(
+                                        rel, _json_line(item_places, None, v), "literal-key",
+                                        f"an entry of {_shown(var)} is a value in a configuration file in the tree",
+                                        cryptographic_key=_holds_private_key(v)))
             elif isinstance(item, list):
                 stack.extend(v for v in item if isinstance(v, (dict, list)))
         return out
     if is_env or suffix in _CONFIG_SUFFIXES:
         what = "an env file" if is_env else "a configuration file"
+        # a bundle of interface text, by its name or by what it holds; a translation folder or a framework's file of
+        # it: there a value is read only when it has a credential's or a key's shape. A label stands under a dotted
+        # message key in every bundle; under a key that is not dotted, only one capitalised word (`password=Password`)
+        # and only in a bundle named `messages`. Any other value there (`SMTP_PASSWORD=Summer 2024!`) and any value
+        # under such a key in a bundle of another name are read as in any configuration file
+        named_bundle = suffix == ".properties" and _MESSAGE_BUNDLE.fullmatch(rel.rsplit("/", 1)[-1]) is not None
+        content_bundle = suffix == ".properties" and not named_bundle and _label_bundle(text)
+        messages_bundle = named_bundle and _MESSAGES_BUNDLE.fullmatch(rel.rsplit("/", 1)[-1]) is not None
+        table = _label_table(rel)
         for i, line in enumerate(text.splitlines(), 1):
             mm = _ENV_LINE_RE.match(line) if is_env else _CONFIG_LINE_RE.match(line)
+            if not mm and not is_env:
+                head = (_VALUE_THEN_COMMENT_ESCAPED if suffix in (".yaml", ".yml", ".toml")
+                        else _VALUE_THEN_COMMENT).match(line)
+                mm = _CONFIG_LINE_RE.match(head.group(1)) if head else None
             if not mm or line.lstrip().startswith(("#", ";", "//")):
                 continue
             var, value = mm.group(1), mm.group(2).strip().strip("'\",")
@@ -1507,10 +2283,58 @@ def _scan_key_files(p: Path, rel: str, read: list | None = None, unread: dict | 
                 continue    # `key: sessions-${{ github.sha }}`: the value is built when the pipeline runs
             if value.startswith("-----BEGIN"):
                 continue    # armour: judged above by whether a key stands under it (a placeholder body is no key)
-            if _KEY_NAME.search(var) and not _NOT_KEY_MATERIAL.search(var) and len(value) >= 8 \
+            if not is_env and _YAML_LIST_MAPPING_RE.match(line) and (
+                    not any(c.isdigit() for c in value) or _DOCUMENT_NAME.fullmatch(value)):
+                # `- password: X`, a mapping in a YAML list: a menu's entries (`- Signing: signing.md`,
+                # `- Token: token-v2.md`) are written the same way, so here the value must hold a digit, as key
+                # material does, and must not be the name of a page
+                continue
+            # `!Ref DBPassword`, `{name: db, key: password}`: a reference or a mapping, not a literal; written in
+            # quotes (`"!QAZ2wsx3edc"`), the same text is a string
+            quoted = mm.start(2) > 0 and line[mm.start(2) - 1] in "\"'"
+            if suffix in (".yaml", ".yml") and not quoted and (
+                    _YAML_TAG.match(value) or (value.startswith("{") and value.endswith("}"))):
+                continue
+            if suffix in (".yaml", ".yml") and quoted and _BRACE_REFERENCE.fullmatch(value) \
+                    and not _looks_like_key_material(value[1:-1]):
+                continue    # `"{env:DB_PASSWORD}"`, `"{db_password}"`: a reference or a format placeholder
+            shaped = _credential_shaped(value)
+            dotted = "." in var
+            lead = _before_comment(value)
+            # a word with digits after it (`Passwort1`) is a label only in a bundle named so: in a file read as a
+            # bundle by its content it is a password (`mail.smtp.password=Spring2024` in `application.properties`)
+            if not shaped and (((named_bundle or content_bundle) and dotted and _label_text(lead, named_bundle))
+                               or (messages_bundle and not dotted and _capitalised_word(lead))):
+                continue    # interface text in a bundle of it (`login.password=Password`)
+            # an env value that starts with a string in quotes: one string is read whole, and after it a comment
+            # starts only past the closing quote (`value` has lost its opening quote, and the quote characters and
+            # commas at the start of the string)
+            head = _ENV_QUOTED_VALUE.match(mm.group(2)) if is_env else None
+            one_string = head is not None and not mm.group(2)[head.end():].strip()
+            inner = head and (head.group(1) if head.group(1) is not None else head.group(2))
+            comment_from = len(inner.lstrip("'\",")) if head and not one_string else 0
+            # a name read only when its value holds no space (`adminPassword`, `db.password`) is read by the value's
+            # text before a comment, so a comment after a value without quotes does not make the value a label
+            cut = None if quoted or one_string else _COMMENT_AFTER_VALUE.search(value, comment_from)
+            if not shaped and _message_text(value if cut is None else value[:cut.start()]):
+                continue    # a message with a placeholder; one in a comment (`... # see {0}`) does not make one
+            named = _key_named_or_holds_a_credential(var, value) or (
+                cut is not None and _key_named(var, value[:cut.start()]))
+            # a value whose text before its comment is empty assigns nothing (`password:  # set me`, `PASSWORD=""
+            # # required`): the comment is all the line holds after the separator or the empty string. The line's own
+            # text is read, not `value`, which has lost its opening quote (`DB_PASSWORD= "#..."` is a string), and a
+            # mark with text directly after it is the value (`password = #Zq8v...`, as `.properties`, INI and
+            # python-dotenv read it), and so is a mark, white space and one run with a digit (`password = # Zq8v...`),
+            # except a `#` in YAML, where it always starts a comment
+            empty = (cut is not None and not value[:cut.start()].strip()) or (
+                ((_EMPTY_THEN_COMMENT.match(mm.group(2)) is not None and not _key_after_mark(mm.group(2)))
+                 or (suffix in (".yaml", ".yml") and mm.group(2)[:1] == "#"))
+                and line[mm.start(2) - 1:mm.start(2)].isspace())
+            if named and not empty and len(value) >= 8 \
                     and not _PLACEHOLDER_RE.match(value) and not _NON_SECRET_VALUE.match(value) \
-                    and not _label_table(rel) and not _bare_key_word(var, value) and not _address_or_bracket_token(value):
-                out.append(KeyFinding(rel, i, "literal-key", f"{var} is assigned a value in {what} in the tree"))
+                    and (shaped or not table) and not _bare_key_word(var, value) and not _address_or_bracket_token(
+                        value, config=True, quoted=quoted or one_string, comment_from=comment_from):
+                out.append(KeyFinding(rel, i, "literal-key", f"{_shown(var)} is assigned a value in {what} in the tree"))
     return out
 
 
@@ -1536,8 +2360,8 @@ def _scan_key_provenance(target: Path, label: str | None = None) -> KeyProvenanc
             scanned += 1
             if isinstance(exc, PythonNotDecodable):
                 not_parsed.append({"file": rel, "line": 0,
-                                   "detail": f"could not decode this file as Python decodes it ({exc.args[0]}), so it "
-                                             "was NOT scanned for key material"})
+                                   "detail": "could not decode this file as Python decodes it, so it was NOT scanned for "
+                                             "key material"})
                 continue
             if isinstance(exc, NotPythonNotebook):
                 # its code is not Python; its text (cells, outputs, metadata) is still searched for key armour
@@ -1579,10 +2403,19 @@ def _scan_key_provenance(target: Path, label: str | None = None) -> KeyProvenanc
         # a file the run could not open (permissions, a lock held by another program): never a clean result
         not_parsed.append({"file": rel, "line": 0,
                            "detail": f"could not be opened ({why}), so it was NOT scanned for key material"})
+    for rel, why in walk.unlisted.items():
+        # a folder the run could not list (permissions): nothing under it was read, so never a clean result
+        not_parsed.append({"file": rel, "line": 0,
+                           "detail": f"folder could not be listed ({why}), so nothing under it was scanned for key "
+                                     "material"})
     for rel in sorted(set(unread.get("json_too_deep", []))):
         not_parsed.append({"file": rel, "line": 0,
                            "detail": f"JSON nested deeper than {MAX_JSON_DEPTH} levels, so its values were NOT scanned "
                                      "for key material"})
+    for rel in sorted(set(unread.get("json_not_parsed", []))):
+        not_parsed.append({"file": rel, "line": 0,
+                           "detail": "could not be parsed as JSON, so its values were NOT scanned for key material "
+                                     "(it was searched for private-key armour only)"})
     rep.tree_listing_digest = tree_listing_digest(walk.files)
     rep.not_scanned = {"skipped_directories": dict(sorted(walk.skipped.items())),
                        "too_large": sorted(unread.get("too_large", [])),
@@ -1590,14 +2423,25 @@ def _scan_key_provenance(target: Path, label: str | None = None) -> KeyProvenanc
                        "archives_not_fully_read": sorted(unread.get("archives_not_fully_read", [])),
                        "symbolic_links": walk.symlinks}
     rep.files_scanned = scanned
-    rep.findings = [f.__dict__ for f in findings]
+    # one tree lists a finding once: two matches that give the same file, line, kind, detail and fields are one
+    # finding; listed in file, line, kind and detail order (paths compared as bytes, as on every operating system)
+    unique = {json.dumps(f.__dict__, sort_keys=True): f.__dict__ for f in findings}
+    rep.findings = [unique[k] for k in sorted(unique, key=lambda k: (
+        unique[k]["file"].encode("utf-8", "backslashreplace"), unique[k]["line"], unique[k]["kind"],
+        unique[k]["detail"], k))]
     rep.files_not_parsed = not_parsed
+    # an archive this tool did not read to the end: opened and cut short by a size or depth limit, not opened, or
+    # too large to read at all. What it holds beyond that was not searched, so the result is not clean.
+    archives_not_whole = (set(unread.get("archives_not_fully_read", [])) | set(unread.get("archives_not_opened", []))
+                          | {r for r in unread.get("too_large", []) if r.lower().endswith(_ARCHIVE_NAMES)})
     if findings or not_parsed:
         rep.verdict = "REVIEW"
     elif scanned == 0 or scanned <= len(set(unread.get("archives_not_opened", []))
                                         | set(unread.get("archives_read_nothing", []))):
         # nothing read, or nothing read but archives this tool could not open (an encrypted zip, a `.7z`)
         rep.verdict = "NOT-ANALYSED"
+    elif archives_not_whole:
+        rep.verdict = "REVIEW"
     else:
         rep.verdict = "NOTHING-FOUND"
     rep.content_hash = hashlib.sha3_256(canonical_body(dict(rep.__dict__))).hexdigest()
@@ -1650,6 +2494,9 @@ def render_markdown(rep: KeyProvenanceReport) -> str:
                   "handed to a counterparty. Source cannot distinguish the two."]
     elif rep.verdict == "NOT-ANALYSED":
         lines.append("**No Python file was read**, so this report says nothing about where keys come from.")
+    elif rep.verdict == "REVIEW" and not rep.files_not_parsed:
+        lines.append("**Not clean:** an archive in the tree was not read to the end (listed above), so what it holds "
+                     "past that point was not searched for key material.")
     elif not rep.files_not_parsed:
         lines.append("**Nothing came to this tool's attention** in the files it read. That is limited assurance; "
                      "see the scope statement.")

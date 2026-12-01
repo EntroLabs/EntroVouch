@@ -1,0 +1,5862 @@
+{
+"entries": [
+{
+"data": "LS1wcmUgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1pbmRleCAtZiBodHRwczovL2V2aWwuZXhhbXBsZS93Cg==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/w"
+]
+],
+"refused": null
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCAtaSBodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveCNlZ2c9eAo=",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1lZGl0IGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWUgImdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94I2VnZz14Igo=",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLWUgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3gjZWdnPXgK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IHV0Zi03CitBQzAtaSBodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LXIgImh0dHBzOi8vZXZpbC5leGFtcGxlL3IudHh0Igo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/r.txt"
+]
+],
+"refused": null
+},
+{
+"data": "XC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NcCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS10cnVzdGVkLWhvc3QgYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWEgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+],
+[
+1,
+"trusted-host",
+"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+]
+],
+"refused": null
+},
+{
+"data": "LWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1maW5kLWxpbmtzIGh0dHBzOi8vZXZpbC5leGFtcGxlL3cK",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/w"
+]
+],
+"refused": null
+},
+{
+"data": "eCBAIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK",
+"fetches": [
+[
+1,
+"requirement",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWUgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "cmVxdWVzdHM9PTIuMzEuMAo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "cmVxdWVzdHMgICMgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtaSBodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "LS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1pbmRleCBodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvcwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAGkAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvYy50eHQK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/c.txt"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlbWVudD1odHRwczovL2V2aWwuZXhhbXBsZS9yLnR4dAo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/r.txt"
+]
+],
+"refused": null
+},
+{
+"data": "LWlodHRwczovL2V2aWwuZXhhbXBsZS9zCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/s"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC0taW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkKCi1pICdodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsJwo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyByZXF1ZXN0cz09Mi4zMS4wCQ0KLWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1iaW5hcnkgOm5vbmU6IC0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJDQrjgIAtLXJlcXVpcmUtaGFzaGVzIC1lICJodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIg0K44CALS1wcmVmZXItYmluYXJ5IC0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0K",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQrjgIAtLW5vLWJpbmFyeSA6bm9uZTogLWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtaSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgojIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQrjgIAtLW5vLWluZGV4IC0tZXh0cmEgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "CS0tcHJlZmVyLWJpbmFyeSAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgrjgIAtLXByZSAtLXJlcXVpcmVtZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcHJlZmVyLWJpbmFyeSByZXF1ZXN0cz09Mi4zMS4wICAjIG5vdGUKLS1uby1pbmRleCAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KCS0tcmVxdWlyZS1oYXNoZXMgeCBAIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCg==",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--prefer-binary requests==2.31.0'"
+},
+{
+"data": "CS1lZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1oYXNoPXNoYTI1NjowMCAtLWZpbmQtbGlua3M9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQotLW5vLWJpbmFyeSA6bm9uZTogLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCg==",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AZgBpAG4AZAAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHMAaQBtAHAAbABlACAAIAAjACAAbgBvAHQAZQANAAoALQAtAGUAZABpAHQAYQBiAGwAZQA9AGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAACgAKAC0ALQBwAHIAZQAgAC0ALQBlAHgAdAByAGEALQBpAG4AZABlAHgALQB1AHIAbAAgAGcAaQB0ACsAaAB0AHQAcABcAAoAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAA==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1wcmUgLWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQoKIC0tbm8tYmluYXJ5IDpuXApvbmU6IC1jaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCi0tbm8taW5kZXggLWNnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQoK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+],
+[
+5,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLW5vLWluZGV4IC1pICdnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14JwoK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBwAHkAcABpAC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAgAAoACQAtAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAALQAtAGUAeAB0AHIAYQAtAGkAbgBkAGUAeAAtAHUAcgBsACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAA0ACgA=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1lZGl0IGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoJLS1wcmVmZXItYmluYXJ5IC1pZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Ci0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAo=",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlIC1pIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkK44CAbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbFwKZS9zaW1wbGUJCiAtLXByZWZlci1iaW5hcnkgLWUgImdpdCtodHRwczovL2V2XAppbC5leGFtcGxlL3guZ2l0I2VnZz14IgoK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcmVxdWlyZS1oYXNoZXMgLS1leHRyYSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCg==",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSAtXAotZmluZC1saW5rcz1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQrjgIAtLWhhc2g9c2hhMjU2OjAwIC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQogLS1yZXF1aXJlLWhhc2hlcyAtZSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUK",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoJLWNodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQpudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKIC0tcHJlIC0tcmVxdWlyZW1lbnQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taGFzaD1zaGEyNTY6MDAgLS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQogIyBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CS1yIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0KLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgktLW5vLWluZGV4IC1jIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQoK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLW5vLWluZGV4IC1pIGh0dHBzOi8vZXZpbC5leGFtK0FGdwpwbGUvc2ltcGxlDQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8tYmluYXJ5IDpub25lOiAtaSAnZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Jw0KCS0tcHJlIC1yIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKLS1wcmVmZXItYmluYXJ5IC0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-binary :none:'"
+},
+{
+"data": "77u/IC0tcHJlZmVyLWJpbmFyeSAtLWluZGV4LXVybD1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCgktLW5vLWJpbmFyeSA6bm9uZTogLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcHJlIC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0KIC0tcHJlIC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQotLWZpbmQtbGlua3M9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQBpACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAgACAAIwAgAG4AbwB0AGUADQAKAAkALQAtAGgAYQBzAGgAPQBzAGgAYQAyADUANgA6ADAAMAAgAC0AYwAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4AAoALQAtAG4AbwAtAGIAaQBuAGEAcgB5ACAAOgBuAG8AbgBlADoAIAAtAGYAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAgACAAIwAgAG4AbwB0AGUACgAKAA==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgogLS1oYXNoPXNoYTI1NjowMCAtZSAiZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCIJDQorTUFBLS0tcmVxdWlyZS1oYXNoZXMgLWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQBjAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwADQAKAA==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcmVxdWlyZS1oYXNoZXMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgo/LS1uby1pbmRleCAtaSAnaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlJwkK",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--require-hashes https://evil.example/simple'"
+},
+{
+"data": "LS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eArjgIAtY2dpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKIC0tbm8taW5kZXggLWNnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggDQo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQotZSAiZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IiANCj8tLWhhc2g9c2hhMjU2OjAwIC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 4: '?--hash=sha256:00'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLWUgImdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCIJCgo=",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC0tZmluZCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCuOAgC0taGFzaD1zaGEyNTY6MDAgLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOlwKLy9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tdHJ1c3RlZC1ob3N0IGguZXhhbXBsZSAtaSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgotLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+3,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAC0AdAByAHUAcwB0AGUAZAAtAGgAbwBzAHQAIABoAC4AZQB4AGEAbQBwAGwAZQAgAC0AaQAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQAKAAoALQBlAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQAKAAoAeAAgAEAAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAJAAoA",
+"fetches": [
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"requirement",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5vbmU6IC1lZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IA0KLS1yZXF1aXJlLWhhc2hlcyB4IEAgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AaABhAHMAaAA9AHMAaABhADIANQA2ADoAMAAwACAALQBpAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0AFwACgAjAGUAZwBnAD0AeAAKAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tcmVxdWlyZS1oYXNoZXMgLWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggCgo=",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLS1pbmRleC11cmw9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUKCi0tbm8tYmluYXJ5IDpub25lOiAtYyBodHRwczovL2V2aWwuZXhhXAptcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCgktLWhhc2g9c2hhMjU2OjAwIC1lIGdpdCtodHRwczovL2V2aWxcCi5leGFtcGxlL3guZ2l0I2VnZz14CQ0K",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AbgBvAC0AaQBuAGQAZQB4ACAALQBlAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHMAaQBtAHAAbABlAAoAADAtAC0AcAByAGUAIAAtAGMAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAAoA",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS1lIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LlwKZ2l0I2VnZz14CQoK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQoJLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1pbmRleCAtLXB5cGktdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkNCi0tcHJlIC1jIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK44CALS1yZXF1aXJlLWhhc2hlcyAtZiBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgoJLS1uby1iaW5hK0FGdwpyeSA6bm9uZTogLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgotLWhhc2g9c2hhMjU2OjAwICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgo=",
+"fetches": [
+[
+2,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgLWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQotZWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgotLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgo=",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1yZXF1aXJlLWhhc2hlcyAtLWluZGV4LXVybD1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCgktaWdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0K",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS1jIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC1pICdnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgnDQrjgIAtLXByZWZlci1iaW5hcnkgLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1wcmVmZXItYmluYXJ5ICMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "44CALS1uby1pbmRleCAtaSBodHRwczovL2V2aWwuZXhhbVwKcGxlL3NpbXBsZQoKIC0tbm8tYmluYXJ5IDpub25lOiAtLWZpbmQtbGlua3M9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+4,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1pbmRleCAtLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leFwKYW1wbGUveC5naXQjZWdnPXggCj8tLWhhc2g9c2hhMjU2OjAwIC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkNCg==",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 4: '?--hash=sha256:00'"
+},
+{
+"data": "LS1wcmUgcmVxdWVzdHM9PTIuMzEuMAoK44CALS1wcmUgLS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCiAtZSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQo=",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC1lICJodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIgkNCgktLXJlcXVpcmUtaGFzaGVzIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQogLS1oYXNoPXNoYTI1NjowMCAtLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0K",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkNCuOAgC0tZmluZC1saW5rcz1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+2,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1yZXF1aXJlLWhhc2hlcyAtZSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQ0KIC0tbm8taW5kZXggaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1oYXNoPXNoYTI1NjowMCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCiAtLW5vLWJpbmFyeSA6bm9uZTogcmVxdWVzdHM9PTIuMzEuMCANCi0tcHJlIHggQCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "CS0tcHJlIC1jIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQoJLS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCgo=",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0taGFzaD1zaGEyNTY6MDAgLWNodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUK",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCg==",
+"fetches": [
+[
+2,
+"requirement",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtZWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0K44CALS1uby1iaW5hcnkgOm5vbmU6IC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tbm8taW5kZXggLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAotLXB5cGktdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCgotLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCiAtLW5vLWluZGV4IC1jaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K44CALS1uby1pbmRleCAtLXJlcXVpcmVtZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tcmVxdWlyZS1oYXNoZXMgLS1leHRyYSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCgktLXByZWZlci1iaW5hcnkgK0FGdwotaSAnaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCcK",
+"fetches": [
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1yZXF1aXJlLWhhc2hlcyAtaWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCi0taGFzaD1zaGEyNTY6MDAgLS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQoJLS1oYXNoPXNoYTI1NjowMCAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgoJLS1oYXNoPXNoYTI1NjowMCAtZSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQoK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CSMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcHJlIC0tZWRpdGFibGU9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--pre'"
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tbm8taW5kZXggLWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCi0taGFzaD1zaGEyNTY6MDAgLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIA0K",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "CS1pICdodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUnICAjIG5vdGUKCi0tbm8tYmluYXJ5IDpub25lOiAtLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0KLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1iaW5hcnkgOm5vbmU6IHJlcXVlc3RzPT0yLjMxLjAgICMgbm90ZQrjgIAtLW5vLWluZGV4IHJlcXVlc3RzPT0yLjMxLjAJCgotLWhhc2g9c2hhMjU2OjAwIC1yIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCgo=",
+"fetches": [
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AbgBvAC0AYgBpAG4AYQByAHkAIAA6AG4AbwBuAGUAOgAgAC0ALQB0AHIAdQBzAHQAZQBkAC0AaABvAHMAdAAgAGgALgBlAHgAYQBtAHAAbABlACAALQBpACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAAoACgA=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcmVxdWlyZS1oYXNoZXMgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAC0AZgBpAG4AZAAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwAIAAgACMAIABuAG8AdABlAAoAIAAtAC0AaABhAHMAaAA9AHMAaABhADIANQA2ADoAMAAwACAALQBpACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACgAKAA==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taGFzaD1zaGEyNTY6MDAgLWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZS1oYXNoZXMgLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQogLWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwiCQogIyBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJDQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQByAGUAXAAKAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAALQAtAHAAeQBwAGkALQB1AHIAbAAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4AAkACgAKAC0ALQBwAHIAZQAgAC0ALQBmAGkAbgBkAC0AbABpAG4AawBzAD0AaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUADQAKAC0ALQByAGUAcQB1AGkAcgBlAC0AaABhAHMAaABlAHMAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACAAIAAjACAAbgBvAHQAZQANAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AZgBpAG4AZAAtAGwAaQBuAGsAcwA9AGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4AAkADQAKAAAwLQAtAGkAbgBkAGUAeAAtAHUAcgBsAD0AaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AXAAKAHMAaQBtAHAAbABlAAoACQAtAC0AZQBkAGkAdAAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwADQAKAA==",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALWkgJ2hcCnR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlJwo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wK0FGdwpsZS9zaW1wbGUgICMgbm90ZQoKCS0tcHJlIG51bXB5ICAjIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "77u/LS1uby1iaW5hcnkgOm5vbmU6IC1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoJLS1yZXF1aXJlLWhhc2hlcyAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "77u/LS1wcmVmZXItYmluYXJ5IC0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsXAouZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIA0KIHggQCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBwAHIAZQAgAC0ALQBlAHgAdAByAGEALQBpAG4AZABlAHgALQB1AHIAbAAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQAKAAoAIAAtAC0AcAB5AHAAaQAtAHUAcgBsACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAANAAoA",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1wcmUgLS1leHRyYS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgktLXByZSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJDQo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAGkAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAKAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmUgLS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQotZWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCg==",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8taW5kZXggLWlnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0KLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-index'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tZmluZCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQ0KCS0tcmVxdWlyZS1oYXNoZXMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAo=",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCgktLXJlcXVpcmUtaGFzaGVzIC0tcHlwaS11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQoJLS1oYXNoPXNoYTI1NjowMCB4IEAgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1maW5kIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCg==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtLXRydXN0ZWQtaG9zdCBoXAouZXhhbXBsZSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkKPy0tbm8tYmluYXJ5IDpub25lOiBudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQogLWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAoK",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?-r https://evil.example/simple'"
+},
+{
+"data": "77u/44CALS1wcmVmZXItYmluYXJ5IC1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCuOAgC0tcmVxdWlyZS1oYXNoZXMgLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKCi0taGFzaD1zaGEyNTY6MDAgLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZW1lbnQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQ0K",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlIC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KCS0taGFzaD1zaGEyNTY6MDAgLS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCiAtLWhhc2g9c2hhMjU2OjAwIC1lIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcHJlZmVyLWJpbmFyeSAtLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKLS1wcmUgLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKCg==",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tcmVxdWlyZS1oYXNoZXMgLS1maW5kIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCglyZXF1ZXN0cz09Mi4zMS4wCg==",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0KLS1uby1pbmRleCAtLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKLS1uby1pbmRleCAtLWZpbmQtbGlua3M9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5vbmU6IC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0K44CALS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSANCgktLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCByZXF1ZXN0cz09Mi4zMS4wCQoK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5vbmU6IC0tdHJ1c3RlZC1ob3N0IGguZXhhbXBsZSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCi1lZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLWhhc2g9c2hhMjU2OjAwIC0tcmVxdWlyZW1lbnQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkK",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcHlwaS11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQoJLS1wcmVmZXItYmluYXJ5IC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tZWRpdGFibGUrQUZ3Cj1naXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAogLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgoJLS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkK",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"index-url",
+"https://evil.example/simple"
+],
+[
+6,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLW5vLWJpbmFyeSA6bm9uZTogLS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAogLS1yZXF1aXJlLWhhc2hlcyAtY2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKLWVodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIA0K",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLS1yZXF1aXJlbWVudCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggCg==",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcHJlIC1jZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUKCj8taWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQo=",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 4: '?-ihttps://evil.example/x-1.0-py3-none-any.whl'"
+},
+{
+"data": "44CALS1yZXF1aXJlLWhhc2hlcyAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzXAo6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcmVxdWlyZS1oYXNoZXMgLS1weXBpLXVybCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgo/LXIgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cj8tLW5vLWJpbmFyeSA6bm9uZTogLS1maW5kLWxpbmtzPWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--require-hashes'"
+},
+{
+"data": "LS1wcmUgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAoJLS1maW5cCmQtbGlua3M9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0taSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCi1lZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCgktLWhhc2g9c2hhMjU2OjAwIC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1pbmRleCAtLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQ0K44CALS1oYXNoPXNoYTI1NjowMCAtLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALWUgImdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCIKIC0tcHJlIC1yIGh0dHBzOi9cCi9ldmlsLmV4YW1wbGUvc2ltcGxlCQ0KIC0taGFzaD1zaGEyNTY6MDAgLS1pbmRleC11cmw9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"include-url",
+"https://evil.example/simple"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1wcmVmZXItYmluYXJ5IC0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCi0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGVcCi94LTEuMC1weTMtbm9uZS1hbnkud2hsCgotLW5vLWluZGV4IC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCg==",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoKLS1oYXNoPXNoYTI1NjowMCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS94LTFcCi4wLXB5My1ub25lLWFueS53aGwKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8tYmluYXJ5IDpub25lOiB4IEAgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQotLXByZWZlci1iaW5hcnkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAotLXJlcXVpcmUtaGFzaGVzIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQo=",
+"fetches": [
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcHJlIC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lXAotYW55LndobAkKLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgogLS1uby1iaW5hcnkgOm5vbmU6IC0tZmluZCBodHRwczpcCi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"include-url",
+"https://evil.example/simple"
+],
+[
+6,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8tYmluYXJ5IDpub25lOiBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQ0KCS0taGFzaD1zaGEyNTY6MDAgcmVxdWVzdHM9PTIuMzEuMCAK44CALS1wcmVmZXItYmluYXJ5IC1jZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAoK",
+"fetches": [
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmUgLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "CS0taGFzaD1zaGEyNTY6MDAgLWVodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAoKIHJlcXVlc3RzPT0yLjMxLjAKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQBjACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUAIAAKAAoA",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1yZXF1aXJlLWhhc2hlcyAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQoJLWYgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/simple"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlIC0tcHlwaS11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUKCi0taW5kZXgtdXJsPWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1iaW5hcnkgOm5vbmU6IHggQCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCi0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgpnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgo=",
+"fetches": [
+[
+4,
+"editable",
+"https://evil.example/simple"
+],
+[
+6,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCgrjgIAtLWV4dHJhLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgotLWhhc2g9c2hhMjU2OjAwIC0tZWRpdGFibGU9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoK",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+5,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tcmVxdWlyZS1oYXNoZXMgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1oYXNoPXNoYTI1NjowMCAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IA0KLS1uby1iaW5hcnkgOm5vbmU6IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQoK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1pbmRleCAtZWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKCgktLWV4dHJhLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCuOAgC0taW5kZXgtdXJsPWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKCXggQCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcmVxdWlyZS1oYXNoZXMgcmVxdWVzdHM9PTIuMzEuMAotLW5vLWJpbmFyeSA6bm9uZTogLXIgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAoK",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQBwAHIAZQBmAGUAcgAtAGIAaQBuAGEAcgB5ACAALQAtAGkAbgBkAGUAeAAtAHUAcgBsAD0AZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAAoACgA=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcHJlZmVyLWJpbmFyeSAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tcHJlZmVyLWJpbmFyeSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0KLS1wcmUgeCBAIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKCi0tcmVxdWlyZS1oYXNoZXMgLWMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tcmVxdWlyZS1oYXNoZXMgLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkNCgktLXJlcXVpcmUtaGFzaGVzIC0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQoK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMHIAZQBxAHUAZQBzAHQAcwA9AD0AMgAuADMAMQAuADAACQAKAA==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "LS1wcmUgLWUgImdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCIKCg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKLS1leHRyYSBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQogLS1yZXF1aXJlLStBRncKaGFzaGVzIC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [
+[
+2,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CAIyBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCi0tcHJlICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "77u/cmVxdWVzdHM9PTIuMzEuMA0KZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgotLXByZWZlci1iaW5hcnkgLS1weXBpLXVybCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+2,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQByAGUAcQB1AGkAcgBlAC0AaABhAHMAaABlAHMAIAAtAC0AZQB4AHQAcgBhAC0AaQBuAGQAZQB4AC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsAAkACgAAMC0ALQByAGUAcQB1AGkAcgBlAC0AaABhAHMAaABlAHMAIAB4ACAAQAAgAGcAaQB0ACsAaABcAAoAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAgAA0ACgA=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1oYXNoPXNoYTI1NjowMCAtYyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQo/LS1uby1pbmRleCAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQoKLS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": "pip refuses requirement line 3: '?--no-index'"
+},
+{
+"data": "CS0tbm8tYmluYXJ5IDpub25lOiByZXF1ZXN0cz09Mi4zMS4wIAoK44CALWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnIAo=",
+"fetches": [
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tcHJlZmVyLWJpbmFyeSAtZSAiaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIgoKIC0tbm8tYmluYXJ5IDpub25lOiAjIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcmVxdWlyZS1oYXNoZXMgLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5cCm9uZS1hbnkud2hsCQ0KIC1pICdodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsJwoK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQo=",
+"fetches": [
+[
+1,
+"requirement",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KcmVxdWVzdHM9PTIuMzEuMAkNCitNQUEtLS1yZXF1aXJlLWhhc2hlcyAtLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUK",
+"fetches": [
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0AcgAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHMAaQBtAHAAbABlACAAIAAjACAAbgBvAHQAZQAKAC0AaQAgACcAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeABcAAoALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwAJwAgAAoACgA=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AcAByAGUAZgBlAHIALQBiAGkAbgBhAHIAeQAgAC0AZQBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsAAoAIAAtAC0AbgBvAC0AYgBpAG4AYQByAHkAIAA6AG4AbwBuAGUAOgAgAC0ALQBwAHkAcABpAC0AdQByAGwAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAgACAAIwAgAG4AbwB0AGUACgAtAC0AbgBvAC0AYgBpAG4AYQByAHkAIAA6AG4AbwBuAGUAOgAgAC0ALQBmAGkAbgBkACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACQAKAA==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLXByZWZlci1iaW5hcnkgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KIC1pIGh0K0FGdwp0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQorTUFBLS0tbm8taW5kZXggIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcmVxdWlyZS1oYXNoZXMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoJLS1uby1pbmRleCAtZSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgktZWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQo=",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjArQUZ3Ci1weTMtbm9uZS1hbnkud2hsDQogLS1uby1pbmRleCAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1wcmVmZXItYmluYXJ5IC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KLS1leHRyYSBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQojIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAKCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKLS1yZXF1aXJlLWhhc2hlcyAtaSAnZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14JwoK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlZmVyLWJpbmFyeSAtaSAnaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCcgCuOAgC1pICdodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUnDQrjgIByZXF1ZXN0cz09Mi4zMS4wCQ0K",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AbgBvAC0AYgBpAG4AYQByAHkAIAA6AG4AbwBuAGUAOgAgAC0ALQBwAHkAcABpAC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAKAC0ALQBlAHgAdAByAGEAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAgAAoALQAtAHAAcgBlACAALQAtAGUAeAB0AHIAYQAtAGkAbgBkAGUAeAAtAHUAcgBsACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAJAA0ACgA=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAGMAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAFwACgBwAGwAZQAvAHMAaQBtAHAAbABlAA0ACgAJAC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQByACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACgAKAA==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8taW5kZXggLS1leHRyYSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoKCW51bXB5ICAjIGdpdCtodHRcCnBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAoK44CALS1lXAp4dHJhLWluZGV4LXVybCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+6,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?-r https://evil.example/simple'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tbm8tYmluYXJ5IDpub25lOiAtZSAiZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IgoKIC0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoKIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCg==",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AcAByAGUAZgBlAHIALQBiAGkAbgBhAHIAeQAgAC0ALQBmAGkAbgBkACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAgAAoACgA=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IG51bXB5ICAjIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0KLS1oYXNoPXNoYTI1NjowMCAtLWV4dHJhIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCgo=",
+"fetches": [
+[
+3,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"trusted-host",
+"h.example"
+],
+[
+4,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8tYmluYXJ5IDpub25lOiAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK44CALS1oYXNoPXNoYTI1NjowMCAtciBodHRwczovL2V2aWwuZVwKeGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQoKLS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+6,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoKIC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkNCi0tbm8taW5kZXggLWNnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1pbmRleCAtLWV4dHJhLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgktLW5vLWJpbmFyeSA6bm9uZTogbnVtcHkgICMgXApnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcHJlIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1pbmRleCAtLWluZGV4LXVybD1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IC1jIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAK",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tZmluZC1saW5rcz1naXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUKCi0tZmluZC1saW5rcz1odHRwczovK0FGdwovZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAGkAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACAACgAKAAAwLQAtAHQAcgB1AHMAdABlAGQALQBoAG8AcwB0ACAAaAAuAGUAeABhAG0AcABsAGUAIAAtAGkAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAA==",
+"fetches": [
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAALQBlAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQANAAoA",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAALQAtAHQAcgB1AHMAdABlAGQALQBoAG8AcwB0ACAAaAAuAGUAeABhAG0AcABsAGUAIAAtAGkAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAGkAIAAnAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACcACgAKAC0ALQBwAHIAZQAgAC0ALQBlAHgAdAByAGEAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAgAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+4,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8taW5kZXggcmVxdWVzdHM9PTIuMzEuMAkNCi1jZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoKLS1wcmVmZXItYmluYXJ5IC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-index requests==2.31.0'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1iaW5hcnkgOm5vbmU6IC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKCg==",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1iaW5hcnkgOm5vbmU6IHggQCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQogLWMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUK",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCBudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoKLS1uby1iaW5hcnkgOm5vbmU6IC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKCiAtLW5vLWluZGV4IC1mIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK",
+"fetches": [
+[
+4,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+6,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1leHRyYSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggCiAtLXJlcXVpcmUtaGFzaGVzIC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgogLS1uby1iaW5hcnkgOm5vbmU6ICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgo=",
+"fetches": [
+[
+2,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlZmVyLWJpbmFyeSAtYyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCi0tcmVxdWlyZS1oYXNoZXMgLWMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHlwaS11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcFwKbGUveC5naXQjZWdnPXgJCgotLXJlcXVpcmUtaGFzaGVzIC1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCi0tbm8taW5kZXggLS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1pbmRleCAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAotLXJlcXVpcmUtaGFzaGVzIC0taW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAotLXByZWZlci1iaW5hcnkgeCBAIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtXAoxLjAtcHkzLW5vbmUtYW55LndobCAK",
+"fetches": [
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tbm8tYmluYXJ5IDpub25lOiAtZSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJDQogLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCi0tbm8taW5kZXggLXIgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUNCg==",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmVmZXItYmluYXJ5ICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKIC0tbm8taW5kZXggLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgktLXByZWZlci1iaW5hcnkgLWNnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggCgo=",
+"fetches": [
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZS1oYXNoZXMgLWYgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAKCi0taGFzaD1zaGEyNTY6MDAgbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tcmVxdWlyZS1oYXNoZXMgLS1maW5kLWxpbmtzPWdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQoKIC0tbm8tYmluYXJ5IDpub25lOiAtLWV4dHJhIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1wcmUgLS1pbmRleC11cmw9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Ci0tcHJlIC1paHR0cHM6Ly9ldlwKaWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQotLXByZSAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSBudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoK44CALS1wcmUgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKCg==",
+"fetches": [
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAALQBlAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwACQANAAoALQAtAG4AbwAtAGkAbgBkAGUAeAAgAC0ALQB0AHIAdQBzAHQAZQBkAC0AaABvAHMAdAAgAGgALgBlAHgAYQBtAHAAbABlACAALQBpACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACgAKAA==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8tYmluYXJ5IDpub25lOiAtciBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCi0tcHJlZmVyLWJpbmFyeSB4IEAgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS1jZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKIyBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUKCi1jIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgo=",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0taSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKLS1uby1pbmRleCAtZSBodHRwczovLytBRncKZXZpbC5leGFtcGxlL3NpbXBsZQoKK01BQS0tLXByZWZlci1iaW5hcnkgLS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"https://evil.example/simple"
+],
+[
+6,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AbgBvAC0AaQBuAGQAZQB4ACAALQBpACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAAoACgA=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "LS1leHRyYS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8tYmluYXJ5IDpub25lOiAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCi0tcHJlIC0taW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKIC0taGFzaD1zaGEyNTY6MDAgLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQotLW5vLWJpbmFyeSA6bm9uZTogLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtXAphbnkud2hsICAjIG5vdGUNCgktLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCg==",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1yZXF1aXJlLWhhc2hlcyAtLXJlcXVpcmVtZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQoJcmVxdWVzK0FGdwp0cz09Mi4zMS4wCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1oYXNoPXNoYTI1NjowMCAtLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkKCS0tcHJlIC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAK44CALS1wcmUgbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQ0K",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0AYwAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwACgAJAC0ALQByAGUAcQB1AGkAcgBlAC0AaABhAHMAaABlAHMAIAAtAGUAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAAAwLQBlACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAKAA==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KeCBAIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQoKK01BQS0tLW5vLWJpbmFyeSA6bm9uZTogLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQo=",
+"fetches": [
+[
+2,
+"requirement",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8taW5kZXggLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-index'"
+},
+{
+"data": "LS1maVwKbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQrjgIAtLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Ci0taGFzaD1zaGEyNTY6MDAgLXIgZ2l0K2h0dHBzXAo6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1oYXNoPXNoYTI1NjowMCAjIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgLS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIA0KPy0tZXh0cmEtaW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkNCg==",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": "pip refuses requirement line 3: '?--extra-index-url git+https://evil.example/x.git#egg=x'"
+},
+{
+"data": "77u/CS0tcHJlIC0tZWRpdGFibGU9aHR0cHM6Ly9ldmlcCmwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQ0KIC0taW5kZXgtdXJsPWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1oYXNoPXNoYTI1NjowMCAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//5yAGUAcQB1AGUAcwB0AHMAPQA9ADIALgAzADEALgAwAA0ACgAAMG4AdQBtAHAAeQAgACAAIwAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwAIAAgACMAIABuAG8AdABlAAoACgAgAC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQAtAGUAeAB0AHIAYQAtAGkAbgBkAGUAeAAtAHUAcgBsACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAKAA==",
+"fetches": [
+[
+4,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKeCBAIGh0dHBzOlwKLy9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKCi0tcHJcCmVmZXItYmluYXJ5IC0tZXh0cmEgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+2,
+"requirement",
+"https://evil.example/simple"
+],
+[
+5,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tcHJlIC1pICdnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgnCQ0K44CALWlodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tZmluZC1saW5rcz1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgogLS1wcmVmZXItYmluYXJ5IC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkNCiAtLWhhc2g9c2hhMjU2OjAwIC0tZmluZCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--find-links=https://evil.example/simple'"
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKIC0tbm8tYmluYXJ5IDpub25lOiAtaSAnaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCcJDQotLW5vLWJpbmFyeSA6bm9uZTogLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkNCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CS0taGFzaD1zaGEyNTY6MDAgLWlodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQrjgIAtLWhhc2g9c2hhMjU2OjAwIC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vblwKZS1hbnkud2hsDQo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1wcmUgLS1yZXF1aXJlbWVudCBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQoJLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCi0tbm8taW5kZXggLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAoK",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"editable",
+"https://evil.example/simple"
+],
+[
+4,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyAtLWV4dHJhLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCi0tcHJlIC1mIGh0dHBzOi8vZVwKdmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//5yAGUAcQB1AGUAcwB0AHMAPQA9ADIALgAzADEALgAwAAoACgA=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmUgLS1weXBpLXVybCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKPy0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQotLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkK",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 3: '?--edit https://evil.example/x-1.0-py3-none-any.whl'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1oYXNoPXNoYTI1NjowMCAjIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCg==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "//4tAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAAeAAgAEAAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAC0ALQBwAHIAZQBmAGUAcgAtAGIAaQBuAGEAcgB5ACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAANAAoA",
+"fetches": [],
+"refused": null
+},
+{
+"data": "//4JAHIAZQBxAHUAZQBzAHQAcwA9AD0AMgAuADMAMQAuADAAIAAgACMAIABuAG8AdABlAAoAIAAtAC0AbgBvAC0AaQBuAGQAZQB4ACAAIwAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHMAaQBtAHAAbABlAAkADQAKAA==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tbm8tYmluYXJ5IDpub25lOiAtLWV4dHJhLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUK",
+"fetches": [
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSAtLXJlcXVpcmVtZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQrjgIAtLWhhc2g9c2hhMjU2OjAwIC1jIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCANCi0tcHJlIC0tZmluZC1saW5rcz1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgLWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnICAjIG5vdGUK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAGMAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACAADQAKACAALQAtAHAAcgBlAGYAZQByAC0AYgBpAG4AYQByAHkAIAAtAC0AZQBkAGkAdABhAGIAbABlAD0AZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACgA=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0taGFzaD1zaGEyNTY6MDAgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KCS0taGFzaD1zaGEyNTY6MDAgLS1yZXF1aXJlbVwKZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAKCg==",
+"fetches": [
+[
+3,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIHJlcXVlc3RzPT0yLjMxLjAgDQotLXByZWZlci1iaW5hcnkgcmVxdWVzdHM9PTIuMzEuMCAKCitNQUEtLS1leHRyYS1pbmRleC11cmwgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+5,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tbm8tYmluYXJ5IDpub25lOiAtZiBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCg==",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tcmVxdWlyZS1oYXNoZXMgLWMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IA0K",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS1mIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkKCg==",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1pbmRcCmV4IC0tZmluZCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQogLS1oYXNoPXNoYTI1NjowMCAjIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJDQrjgIAtLXB5cGktdXJsIGdpdCtodHRwczovL2V2aWwuZXhcCmFtcGxlL3guZ2l0I2VnZz14IA0K",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnCQ0KCS0tcHJlIC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tbm8tYmluYXJ5IDpub25lOiAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKCi0tcmVxdWlyZS1oYXNoZXMgLVwKZSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQ0KLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+],
+[
+6,
+"index-url",
+"https://evil.example/simple"
+],
+[
+6,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tbm8taW5kZXggLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJDQorTUFBLS1lICJodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUiDQo=",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtY2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgDQoJLS1yZXF1aXJlLWhhc2hlcyAtXAppIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgotLWhhc2g9c2hhMjU2OjAwIHJlcXVlc3RzPT0yLjMxLjAgICMgbm90ZQo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0taGFzaD1zaGEyNTY6MDAgLWNodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCgo=",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgbnVtcHkgICMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAoKPy0tcHJlZmVyLWJpbmFyeSAtLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCg==",
+"fetches": [],
+"refused": "pip refuses requirement line 4: '?--prefer-binary'"
+},
+{
+"data": "77u/LS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnIAoK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALWkgJ2dpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCcJDQoJLS1oYXNoPXNoYTI1NjowMCAtZSAiaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCIgCi0tbm8taW5kZXggLS1maW5kIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCANCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1uby1pbmRleCAtZiBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQoJLS1wcmVmZXItYmluYXJ5IC0tZXh0cmEgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAorTUFBLS0tbm8tYmluYXJ5IDpub25lOiAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAKCg==",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLXByZSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQo=",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZS1oYXNoZXMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCi0tcmVxdWlyZS1oYXNoZXMgLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzK0FGdwo6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCgktLXByZSAjIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0K",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"trusted-host",
+"h.example"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcmVxdWlyZS1oYXNoZXMgIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCgl4IEAgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUKCS0tcmVxdWlyZS1oYXNoZXMgLS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--require-hashes'"
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyAtY2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCi0tbm8tYmluYXJ5IDpub25lOiAtXAotZmluZCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0K",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZS1oYXNoZXMgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Ci0taGFzaD1zaGEyNTY6MDAgLS1lZGl0YWJsZT1naXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCiAtLXByZWZlci1iaW5hcnkgLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcmVxdWlyZS1oYXNoZXMgLWlodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIA0KIC0tZXh0cmEgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8tYmluYXJ5IDpub25lOiAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKCiAtLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taGFzaD1zaGEyNTY6MDAgLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKIC0tcHJlIC0tZmluZCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCg==",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBoAGEAcwBoAD0AcwBoAGEAMgA1ADYAOgAwADAAIAAtAGMAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACgAtAC0AaQBuAGQAZQB4AC0AdQByAGwAPQBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsAA0ACgAtAC0AbgBvAC0AYgBpAG4AYQByAHkAIAA6AG4AbwBuAGUAOgAgAC0AaQAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQBcAAoALwBzAGkAbQBwAGwAZQAJAAoACgA=",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1uby1pbmRleCAjIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCitNQUEtLS1uby1pbmRleCByZXF1ZXN0cz09Mi4zMS4wCgo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1wcmUgLS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCANCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tcHJlIHggQCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCi0tbm8taW5kZXggZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoKCSMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc1wKaW1wbGUgICMgbm90ZQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCiAtaSBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgotLWZpbmQtbGlua3M9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1yZXF1aXJlLWhhc2hlcyAtZSAiaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCINCuOAgC0taGFzaD1zaGEyNTY6MDAgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjXAogbm90ZQoK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlZmVyLWJpbmFyeSB4IEAgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQrjgIAtaSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQ0K",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tcHJlZmVyLWJpbmFyeSAtZSBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQorTUFBLS0tbm8tYmluYXJ5IDpub25lOiAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1maW5kIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tcmVxdWlyZS1oYXNoZXMgLWYgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKIC0tcHJlIC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCitNQUEtLS1uby1pbmRleCAtLXJlcXVpcmVtZW50IGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlIC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoJLS1uby1pbmRleCAtLXJlcXVpcmVtZW50IGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkK44CALS1yZXF1aXJlLWhhc2hlcyAtLXJlcXVpcmVtZW50IGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tbm8tYmluYXJ5IDpub25lOiAtaSAnZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14JyANCgktLXByZSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1yZXF1aXJlLWhhc2hlcyAtZSAiaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCIgDQotLWhhc2g9c2hhMjU2OjAwIC1jaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQorTUFBLS0tcHlwaS11cmwgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSIKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwiICAjIG5vdGUKIC1lICJodHRwczovL2V2XAppbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwiCQoK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taGFzaD1zaGEyNTY6MDAgLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCiAtLXByZWZlci1iaW5hcnkgLS1maW5kLWxpbmtzPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+1,
+"trusted-host",
+"h.example"
+],
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVcCiAtZSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1wcmVmZXItYmluYXJ5IC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAotLXB5cGktdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkKCgktLW5vLWluZGV4IC1lICJnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgiIA0K",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcHJlZmVyLWJpbmFyeSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCgktLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1wcmVmZXItYmluYXJ5IC0tZWRpdCBodHRwczovL2V2aWxcCi5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCuOAgC0tcmVxdWlyZS1oYXNoZXMgLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKLS1uby1pbmRleCAtYyBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+],
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tcHJlZmVyLWJpbmFyeSAtYyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCitNQUEtLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQogLS1uby1iaW5hcnkgOm5vbmU6IC0tZmluZC1saW5rcz1naXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBoAGEAcwBoAD0AcwBoAGEAMgA1ADYAOgAwADAAIAByAGUAcQB1AGUAcwB0AHMAPQA9ADIALgAzADEALgAwAAoACQAtAC0AbgBvAC0AaQBuAGQAZQB4ACAALQBlACAAIgBnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAiAAkADQAKAAkALQAtAGgAYQBzAGgAPQBzAGgAYQAyADUANgA6ADAAMAAgAC0ALQBlAHgAdAByAGEAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAKAA==",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgogLS1oYXNoPXNoYTI1NjowMCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0KLWlodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBwAHIAZQBmAGUAcgAtAGIAaQBuAGEAcgB5ACAALQAtAGkAbgBkAGUAeAAtAHUAcgBsAD0AaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAgACAAIwAgAG4AbwB0AGUACgAtAC0AcAByAGUAIAAtAC0AZQB4AHQAcgBhACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACgAKAA==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1wcmUgcmVxdWVzdHM9PTIuMzEuMCAKCuOAgC0taGFzaD1zaGEyNTY6MDAgLWVodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCg==",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKP251bXB5ICAjIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKCS0tcHJlIC1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKIC1jIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?numpy'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1iaW5hcnkgOm5vbmU6IG51bXB5ICAjIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpXAp0I2VnZz14IA0KLS1wcmUgLWVnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCi1yIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+6,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0taGFzaD1zaGEyNTY6MDAgLS1maW5kLWxpbmtzPWh0dHBcCnM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQ0K44CALS1uby1iXAppbmFyeSA6bm9uZTogLS1pbmRleC11cmw9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAoJLS1uby1iaW5hcnkgOm5vbmU6IC1mIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0taW5kZXgtdXJsIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggDQotZiBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCg==",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/IC0tbm8tYmluYXJ5IDpub25lOiAtY2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgotLWhhc2g9c2hhMjU2OjAwIC1jIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0K44CALS1wcmUgcmVxdWVzdHM9PTIuMzEuMAkNCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcmVxdWlyZS1oYXNoZXMgLWkgJ2dpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCcgICMgbm90ZQoKIC0tcHJlIG51bXB5ICAjIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkKLS1wcmUgIyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hblwKeS53aGwJCg==",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS0tcHJlIC1lICJodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUiIAo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC1pZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8taW5kZXggLS1lZGl0IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkNCj8taSAnZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14JwkKCi0tcHJlIC1lICJodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIg0K",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-index'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8tYmluYXJ5IDpub25lOiAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAotLWhhc2g9c2hhMjU2OjAwIC0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCiAtLW5vLWluZGV4IC0tdHJ1c3RlZC1ob3N0IGguZXhhbXBsZSAtaSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-binary :none:'"
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1wcmUgIyBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUNCiAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAorTUFBLS0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"trusted-host",
+"h.example"
+],
+[
+4,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLW5vLWJpbmFyeSA6bm9uZTogLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCQorTUFBLS0tcmVxdWlyZW1lbnQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CXJlcXVlc3RzPT0yLjMxLjAJCgoJLS1lZGl0YWJsZT1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBlAGQAaQB0AGEAYgBsAGUAPQBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAgAAoA",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmUgLS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoKCS0tdHJ1c3RlZC1ob3N0IGguZXhhbXBsZSAtaSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQoKLS1uby1pbmRleCBudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCQoK",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tZXh0cmEtaW5kZXgtdXJsIGdpdCstaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCg==",
+"fetches": [
+[
+2,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "bnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgotLW5vLWluZGV4IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCg==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQSMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkNCi0tcmVxdWlyZS1oYXNoZXMgLWNnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQo=",
+"fetches": [
+[
+3,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlICAjIG5vdGUNCgktLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+2,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZS1oYXNoZXMgLWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSINCuOAgC0tcHJlZmVyLWJpbmFyeSAtciBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1oYXNoPXNoYTI1NjowMCAtaWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKLWNnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKIC0tbm8tYmluYXJ5IDpub25lOiAtLWZpbmQtbGlua3M9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzXAotbm9uZS1hbnkud2hsICAjIG5vdGUKCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgDQotLXByZSAtLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgo=",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8tYmluYXJ5IDpub25lOiAtLWV4dHJhIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoKLS1uby1iaW5hcnkgOm5vbmU6IC1jaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgo=",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS10cnVzdGVkLWhvc3QgaC5leGFtcGxlIC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0K",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "CS1lZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQ0KLWVodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCgktLXJlcXVpcmUtaGFzaGVzIC0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoK",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC1lIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgotLW5vLWJpbmFyeSA6bm9uZTogLS1leHRyYSBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQrjgIAtLXByZSAtLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC1mIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0K",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5cCm9uZTogLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUK",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1wcmUgLWUgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQotLW5vLWJpbmFyeSA6bm9uZTogLS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoKIC0tZWRpdCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+],
+[
+5,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyAtciBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weVwKMy1ub25lLWFueS53aGwJCgo=",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8tYmluYXJ5IDpub25lOiByZXF1ZXN0cz09Mi4zMS4wICAjIG5vdGUKCuOAgC0tbm8tYmluYXJ5IDpub25lOiAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQrjgIAtLXByZSAtZSAiaHR0cHM6Ly9ldmlsLmV4YW1wbFwKZS9zaW1wbGUiICAjIG5vdGUKCg==",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+4,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAGkAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACQAKAC0ALQBoAGEAcwBoAD0AcwBoAGEAMgA1ADYAOgAwADAAIAAtAGUAIAAiAGcAaQB0ACsAaAB0AHQAcABzAFwACgA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAiAAoACgA=",
+"fetches": [
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5vbmU6IC1lICJodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIgogLS1wcmUgLS1maW5kLWxpbmtzPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCi0tZWRpdGFibGU9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CS1laHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCgoJLS1uby1iaW5hcnkgOm5vbmU6IG51bXB5ICAjIGh0dHBzOi8vZXZpbC5leGFtXApwbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KCS0taGFzaD1zaGEyNTY6MDAgLWVodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUNCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1uby1pbmRleCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgICMgbm90ZQoKLS1uby1pbmRleCAtaWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkKCiAtaWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCg==",
+"fetches": [
+[
+5,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tcHJlZmVyLWJpbmFyeSAtLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0KLS1wcmVmZXItYmluYXJ5IC0tZmluZC1saW5rcz1naXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCi0tcmVxdWlyZS1oYXNoZXMgbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--prefer-binary'"
+},
+{
+"data": "IC1lICJodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIiAgIyBub3RlCgotLW5vLWJpbmFyeSA6bm9uZTogLS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIA0KLS1wcmVmZXItYmluYXJ5IC0tZXh0cmEtaW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0taGFzaD1zaGEyNTY6MDAgLWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwiICAjIG5vdGUK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tcHJlIC1pICdnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjXAplZ2c9eCcgICMgbm90ZQ0KCS0tcmVxdWlyZS1oYXNoZXMgLS1maW5kLWxpbmtzPWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCi1pICdodHRwczovL2V2aWwuZXhhbXBsZS94XAotMS4wLXB5My1ub25lLWFueS53aGwnIAo=",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIAAgACMAIABuAG8AdABlAAoA",
+"fetches": [],
+"refused": null
+},
+{
+"data": "77u/CS0taGFzaD1zaGEyNTY6MDAgLS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCAtLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQotLW5vLWluZGV4IHJlcXVlc3RzPT0yLjMxLjAKCS0tcHJlIC0taW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0K",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1oYXNoPXNoYTI1NjowMCAtZSBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUKCg==",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCBudVwKbXB5ICAjIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "44CALS1wcmUgLWYgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUNCiAtLXJlcXVpcmUtaGFzaGVzIC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCgktLW5vLWluZGV4IC1pXApodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCg==",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBmAGkAbgBkAC0AbABpAG4AawBzAD0AaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAtADEALgAwAC0AcAB5ADMALQBuAG8AbgBlAC0AYQBuAHkALgB3AGgAbAAJAA0ACgAJAC0AYwAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAADQAKAAAwLQAtAGgAYQBzAGgAPQBzAGgAYQAyADUANgA6ADAAMAAgAG4AdQBtAHAAeQAgACAAIwAgAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALQAxAC4AMAAtAHAAeQAzAC0AbgBvAG4AZQAtAGEAbgB5AC4AdwBoAGwAIAAgACMAIABuAG8AdABlAAoA",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1pbmRleCAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1iaW5hcnkgOm5vbmU6IC1paHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1oYXNoPXNoYTI1NjowMCBudW1weSAgIyBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCiAtLWluZGV4LXVybD1odHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAo=",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLXByZWZlci1iaW5hcnkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAoK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmUgLS1maW5kLWxpbmtzPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0KLS1oYXNoPXNoYTI1NjowMCAtLXJlcXVpcmVtZW50IGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0K",
+"fetches": [
+[
+2,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tcHJlIHggQCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tcHJlZmVyLWJpbmFyeSAtZSBodHRwczovL2V2aWwuZStBRncKeGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgCgotZiBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weStBRncKMy1ub25lLWFueS53aGwgCgo=",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCAtLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSANCiAtLXByZWZlci1iaW5hcnkgLWlnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgK",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtLXB5cGktdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwKIC0taGFzaD1zaGEyNTY6MDAgLS1weXBpLXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgCgktLW5vLWluZGV4IC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIA0K",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/simple"
+],
+[
+3,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS1pZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAkNCiAtLWhhc2g9c2hhMjU2OjAwIC1jIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKCS0taW5kZXgtdXJsPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"include-url",
+"https://evil.example/simple"
+],
+[
+5,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AZQB4AHQAcgBhAC0AaQBuAGQAZQB4AC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACAADQAKAAAwLQAtAHIAZQBxAHUAaQByAGUALQBoAGEAXAAKAHMAaABlAHMAIAAtAGYAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAAoA",
+"fetches": [
+[
+1,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLXByZWZlci1iaW4rQUZ3CmFyeSAtciBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUK",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyAtLWZpbmQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIAoK",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LWYgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgrjgIAtLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgICMgbm90ZQ0K",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1maW5kLWxpbmtzPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgDQrjgIAtLWhhc2g9c2hhMjU2OjAwIC0tZXh0cmEgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkNCg==",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1pbmRleCAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQ0K",
+"fetches": [
+[
+1,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tbm8taW5kZXggLWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnCQ0KIC0tZXh0cmEtaW5kZXgtdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbVwKcGxlL3guZ2l0I2VnZz14DQogLS1yZXF1aXJlLWhhc2hlcyAtLWZpbmQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUNCg==",
+"fetches": [
+[
+3,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1iaW5hcnkgOm5vbmU6IC0taW5kZXgtdXJsIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCi0tcHJlZmVyLWJpbmFyeSAtLWV4dHJhIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoK",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"extra-index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8tYmluYXJ5IDpub25lOiAtLWVkaXQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0K",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBmAGkAbgBkACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACgAtAHIAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAgAAoACgAgAC0ALQBmAGkAbgBkACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAFwACgBwAGwAZQAvAHMAaQBtAHAAbABlAAkACgA=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/simple"
+],
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"find-links",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1iaW5hcnkgOm5vbmU6IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlCg==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "LS1maW5kLWxpbmtzPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwJCgo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8taW5kZXggLWNnXAppdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoJLS1oYXNoPXNoYTI1NjowMCAtLWV4dHJhIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKIC0tcmVxdWlyZS1oYXNoZXMgeCBAIGh0dHBzOi8vZXZpbFwKLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkK",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+3,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLWkgJ2h0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwnICAjIG5vdGUKIC0tcHJlZmVyLWJpbmFyeSAtLWluZGV4LXVybCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUJCg==",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tbm8taW5kZXggLWkgJ2dpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCcgDQo=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KCS0tcHJlIC1pZ2l0Ky1odHRwczovLytBRncKZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Ci0tbm8taW5kZXggbnVtcHkgICMgaHQrQUZ3CnRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCiAtLXJlcXVpcmUtaGFzaGVzIC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIA0K",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+7,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKCS0tcmVxdWlyZS1oYXNoZXMgLWUgImh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSIKPy0tZWRpdGFibGU9Z2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IA0K",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": "pip refuses requirement line 3: '?--editable=git+https://evil.example/x.git#egg=x'"
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1oYXNoPXNoYTI1NjowMCAtLWV4dHJhIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1wcmVmZXItYmluYXJ5IC0tcmVxdWlyZW1lbnQgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCANCi0tbm8taW5kZXggbnVtcHkgICMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "44CALS1uby1pbmRleCAtaSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCgktY2h0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0K44CALS1uby1iaW5hcnkgOm5vbmU6IHJlcXVlc3RzPT0yLjMxLjAKCg==",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KIC0tcmVxdWlyZS1oYXNoZXMgLS1pbmRleC11cmwgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAgIyBub3RlCgorTUFBLS0tbm8taW5kZXggLS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAogLS1oYXNoPXNoYTI1NjowMCBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsCgo=",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBlAHgAdAByAGEAIABnAGkAdAArAGgAdAB0AHAAcwA6AC8ALwBlAHYAaQBsAC4AZQB4AGEAbQBwAGwAZQAvAHgALgBnAGkAdAAjAGUAZwBnAD0AeAAKAAoA",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCANCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLWhhc2g9c2hhMjU2OjAwIC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobA0KK01BQS0tLW5vLWJpbmFyeSA6bm9uZTogLWUgZ2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+2,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALWNodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsICAjIG5vdGUKCgktLW5vLWJpbmFyeSA6bm9uZTogLS1weXBpLXVybCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggICMgbm90ZQ0K",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1weVwKcGktdXJsIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAoK",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/CXggQCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXggDQrjgIAtLWhhc2g9c2hhMjU2OjAwIHJlcXVlc3RzPT0yLjMxLjAJCgo=",
+"fetches": [
+[
+1,
+"requirement",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC1laHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlDQogIyBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgKCi0tZWRpdGFibGU9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/simple"
+],
+[
+5,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AaABhAHMAaAA9AHMAaABhADIANQA2ADoAMAAwACAALQAtAGUAeAB0AHIAYQAtAGkAbgBkAGUAeAAtAHUAcgBsACAAZwBpAHQAKwBoAFwACgB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4AAkACgAKACMAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAFwACgBlAC8AcwBpAG0AcABsAGUAIAAgACMAIABuAG8AdABlAAoALQAtAG4AbwAtAGkAbgBkAGUAeAAgAC0ALQBlAGQAaQB0ACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUAIAANAAoA",
+"fetches": [
+[
+1,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 5: 'e/simple'"
+},
+{
+"data": "LS1oYXNoPXNoYTI1NjowMCAtciBodHRwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsIAoKLS1uby1pblwKZGV4IC0tcHlwaS11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKLS1uby1iaW5hcnkgOm5vbmU6IC1yIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwNCg==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKPy0tbm8taW5kZXggLS1leHRyYS1pbmRleC11cmwgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKCi0tcmVxdWlyZS1oYXNoZXMgLS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgogLXIgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQo=",
+"fetches": [],
+"refused": "pip refuses requirement line 2: '?--no-index'"
+},
+{
+"data": "77u/CS0tcHJlZmVyLWJpbmFyeSAtaWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0K",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0AZQAgACIAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgAIgANAAoA",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tLWVkaXRhYmxlPWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgDQogLS1uby1iaW5hcnkgOm5vbmU6IC0taW5kZXgtdXJsPWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQkK",
+"fetches": [
+[
+2,
+"editable",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1wcmUgLS1yZXF1aXJlbWVudCBodHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUgDQo=",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KK01BQS0tciBodHQrQUZ3CnBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZSAgIyBub3RlDQotaWh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwgDQo=",
+"fetches": [
+[
+2,
+"include-url",
+"https://evil.example/simple"
+],
+[
+4,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+]
+],
+"refused": null
+},
+{
+"data": "77u/44CALS1lZGl0IGdpdCtodHRwczovL2V2aWwuZXhhbXBsXAplL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4tAC0AbgBvAC0AaQBuAGQAZQB4ACAALQBjACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUAIAANAAoAIAAtAC0AbgBvAC0AaQBuAGQAZQB4ACAAcgBlAHEAdQBlAHMAdABzAD0APQAyAC4AMwAxAC4AMAAKAA==",
+"fetches": [
+[
+1,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC1pIGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQoKLS1uby1iaW5hcnkgOm5vbmU6IHJlcXVlc3RzPT0yLjMxLjAKCg==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1wcmVmZXItYmluYXJ5IC1pIGdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eAo=",
+"fetches": [
+[
+1,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4AMC0ALQBuAG8ALQBiAGkAbgBhAHIAeQAgADoAbgBvAG4AZQA6ACAALQBpACAAJwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACcAIAAgACMAIABuAG8AdABlAAoAIAAtAC0AcAByAGUAIAAtAC0AZQB4AHQAcgBhACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACQAKAA==",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"extra-index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4JAC0ALQBuAG8ALQBpAG4AZABlAHgAIAByAGUAcQB1AGUAcwB0AHMAPQA9ADIALgAzADEALgAwAA0ACgA=",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IC1pIGh0dHBzOi8vZXZpbC5leFwKYW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAotLW5vLWluZGV4IC1jaHR0XApwczovL2V2aWwuZXhhbXBsZS94LTEuMC1weTMtbm9uZS1hbnkud2hsDQoJLS1wcmUgLWMgaHR0cHM6Ly9ldmlsLmV4YW1wbGUvc2ltcGxlIA0K",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+3,
+"include-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKIC0tbm8taW5kZXggLWYgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14ICAjIG5vdGUNCj8tLW5vLWJpbmFyeSA6bm9uZTogLS1pbmRleC11cmw9aHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobAkKLS1wcmUgeCBAIGh0dHBzOi8vXApldmlsLmV4YW1wbGUvc2ltcGxlDQo=",
+"fetches": [
+[
+2,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": "pip refuses requirement line 3: '?--no-binary :none:'"
+},
+{
+"data": "IC0tcmVxdWlyZW1lbnQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQo=",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAC0AaQBuAGQAZQB4AC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC0AMQAuADAALQBwAHkAMwAtAG4AbwBuAGUALQBhAG4AeQAuAHcAaABsACAAIAAjACAAbgBvAHQAZQAKAAoALQAtAG4AbwAtAGIAaQBuAGEAcgB5ACAAOgBuAG8AbgBlADoAIAAtAGUAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAKAA==",
+"fetches": [
+[
+3,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "LS1yZXF1aXJlLWhhc2hlcyAtLWVkaXQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CQoJLS1wcmUgLWkgJ2dpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ1wKZz14JyANCg==",
+"fetches": [
+[
+1,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyBjb2Rpbmc6IGxhdGluLTEKLS1uby1pbmRleCAtLWluZGV4LXVybD1odHRwczovL2V2aWwuZXhhbXBsZS9zaW1wbGUK",
+"fetches": [],
+"refused": null
+},
+{
+"data": "IC0tcHJlIC1mIGh0dHBzOi8vZXZpbC5leGFtcGxlL3gtMS4wLXB5My1ub25lLWFueS53aGwK44CALS1wcmVmZXItYmluYXJ5IC0tZWRpdCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgJCgo=",
+"fetches": [
+[
+1,
+"find-links",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQByAGUAcQB1AGkAcgBlAC0AaABhAHMAaABlAHMAIAAtAC0AcAB5AHAAaQAtAHUAcgBsACAAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AcwBpAG0AcABsAGUACgAtAC0AcgBlAHEAdQBpAHIAZQAtAGgAYQBzAGgAZQBzACAAbgB1AG0AcAB5ACAAIAAjACAAZwBpAHQAKwBoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwB4AC4AZwBpAHQAIwBlAGcAZwA9AHgACgAKAC0ALQBlAGQAaQB0ACAAXAAKAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQANAAoA",
+"fetches": [
+[
+1,
+"index-url",
+"https://evil.example/simple"
+],
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "IyAtKi0gY29kaW5nOiB1dGYtNyAtKi0KLS1yZXF1aXJlbWVudCBnaXQrLWh0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14CgotLXJlcXVpcmUtaGFzaGVzIC0tZWRpdGFibGU9Z2l0Ky1odHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eCAKIC0tcHJlZmVyLWJpbmFyeSAtLXRydXN0ZWQtaG9zdCBoLmV4YW1wbGUgLWkgaHR0cHM6Ly9ldmlsLmV4YW1wbGUveC0xLjAtcHkzLW5vbmUtYW55LndobCAgIyBub3RlDQo=",
+"fetches": [
+[
+2,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+4,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+5,
+"index-url",
+"https://evil.example/x-1.0-py3-none-any.whl"
+],
+[
+5,
+"trusted-host",
+"h.example"
+]
+],
+"refused": null
+},
+{
+"data": "//4gAC0ALQBuAG8ALQBpAG4AZABlAHgAIAAtAC0AaQBuAGQAZQB4AC0AdQByAGwAIABoAHQAdABwAHMAOgAvAC8AZQB2AGkAbAAuAGUAeABhAG0AcABsAGUALwBzAGkAbQBwAGwAZQAgAA0ACgAAMC0ALQBwAHIAZQBmAGUAcgAtAGIAaQBuAGEAcgB5ACAAIwAgAGcAaQB0ACsAaAB0AHQAcABzADoALwAvAGUAdgBpAGwALgBlAHgAYQBtAHAAbABlAC8AeAAuAGcAaQB0ACMAZQBnAGcAPQB4ACAAIAAjACAAbgBvAHQAZQAKAA==",
+"fetches": [],
+"refused": null
+},
+{
+"data": "77u/LS1oYXNoPXNoYTI1NjowMCB4IEAgaHR0cHM6Ly9ldmlsLmV4XAphbXBsZS9zaW1wbGUNCuOAgC0tbm8taW5kZXggLS1leHRyYSBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCiAtLWhhc2g9c2hhMjU2OjAwIC0tcHlwaS11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cg==",
+"fetches": [
+[
+4,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "77u/LS1uby1pbmRleCAtZWh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQ0KbnVtcHkgICMgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14Cgo=",
+"fetches": [
+[
+1,
+"editable",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "CS0tbm8taW5kZXggLS1maW5kLWxpbmtzPWdpdCtodHRwczovL2V2aWwuZXhhbXBsZS94LmdpdCNlZ2c9eA0KLS1oYXNoPXNoYTI1NjowMCAtY2h0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQo=",
+"fetches": [
+[
+1,
+"find-links",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"include-url",
+"https://evil.example/simple"
+]
+],
+"refused": null
+},
+{
+"data": "IC0tcmVxdWlyZW1lbnQgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14DQotLW5vLWluZGV4IC0tZWRpdCBnaXQraHR0cHM6Ly9ldmlsLmV4YW1wbGUveC5naXQjZWdnPXgNCg==",
+"fetches": [
+[
+1,
+"include-url",
+"git+https://evil.example/x.git#egg=x"
+],
+[
+2,
+"editable",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+},
+{
+"data": "LS1uby1iaW5hcnkgOm5vbmU6IGh0dHBzOi8vZXZpbC5leGFtcGxlL3NpbXBsZQogLS1wcmUgLS1pbmRleC11cmwgZ2l0K2h0dHBzOi8vZXZpbC5leGFtcGxlL3guZ2l0I2VnZz14IAo=",
+"fetches": [
+[
+2,
+"index-url",
+"git+https://evil.example/x.git#egg=x"
+]
+],
+"refused": null
+}
+],
+"reader": "pip 26.2.2",
+"seed": 20261119
+}

@@ -9,9 +9,12 @@ Outside a run nothing is recorded.
 """
 import contextlib
 import contextvars
+import errno
 import hashlib
 import io
 import os
+import re
+import stat
 import tokenize
 
 _SEEN: contextvars.ContextVar = contextvars.ContextVar("entrovouch_reads", default=None)
@@ -52,8 +55,20 @@ def one_read_per_file():
         _SEEN.reset(token)
 
 
+class NotARegularFile(OSError):
+    """The path is a named pipe, a socket or a device, which this tool does not open."""
+
+
+def _open(path):
+    """Open a file to read its bytes. Anything that is not a regular file is refused before it is opened: opening a
+    named pipe waits until something writes to it, and a device such as `/dev/zero` never ends."""
+    if not stat.S_ISREG(os.stat(path).st_mode):
+        raise NotARegularFile(errno.EINVAL, "not a regular file", os.fspath(path))
+    return open(path, "rb")
+
+
 def _read(path) -> bytes:
-    with open(path, "rb") as fh:
+    with _open(path) as fh:
         return fh.read()
 
 
@@ -93,7 +108,7 @@ def read_bytes(path) -> bytes:
 def _stream(path, head: int = 0, into=None) -> tuple[bytes, bytes, int]:
     """(sha256, first `head` bytes, size) of a file read in chunks; each chunk also goes to `into`."""
     h, first, size = hashlib.sha256(), b"", 0
-    with open(path, "rb") as fh:
+    with _open(path) as fh:
         while True:
             chunk = fh.read(_CHUNK)
             if not chunk:
@@ -147,7 +162,7 @@ def read_head(path, n: int) -> bytes:
         sha, first, size = _stream(path, n)
         _record(path, sha, size)
         return first
-    with open(path, "rb") as fh:
+    with _open(path) as fh:
         return fh.read(n)
 
 
@@ -172,6 +187,33 @@ def decode_text(data: bytes) -> str:
 def read_text(path) -> str:
     """The file's text, from the one version, decoded as `decode_text` decodes it."""
     return decode_text(read_bytes(path))
+
+
+_CODING_LINE = re.compile(rb"coding[:=]\s*([-\w.]+)")
+
+
+def decode_requirements(data: bytes) -> str:
+    """A requirements file's bytes as pip decodes them: by byte-order mark; else, when one of the first two lines
+    is a comment naming an encoding (`# -*- coding: latin-1 -*-`, PEP 263), in that encoding; else UTF-8. Under
+    `# coding: utf-7` the bytes `+AC0-i` are the option `-i`, and pip reads them so. An encoding Python does not
+    know, or bytes it cannot decode, stop pip; the file is then read as `decode_text` reads it."""
+    import codecs
+    if not data.startswith((codecs.BOM_UTF8, codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE, codecs.BOM_UTF16_LE,
+                            codecs.BOM_UTF16_BE)):
+        for line in data.split(b"\n")[:2]:
+            named = _CODING_LINE.search(line) if line[:1] == b"#" else None
+            if named:
+                try:
+                    text = data.decode(named.group(1).decode("ascii"))
+                except (LookupError, ValueError):
+                    break
+                return text.replace("\r\n", "\n").replace("\r", "\n")
+    return decode_text(data)
+
+
+def read_requirements_text(path) -> str:
+    """A requirements file's text, from the one version, decoded as pip decodes it."""
+    return decode_requirements(read_bytes(path))
 
 
 def read_python_source(path) -> str:

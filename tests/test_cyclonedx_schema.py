@@ -84,7 +84,11 @@ def _validator():
     return Draft7Validator(docs["bom-1.6.schema.json"], registry=registry)
 
 
-def _bom(target: str = "."):
+# the repository itself, wherever the suite is run from
+_REPO = str(Path(__file__).resolve().parents[1])
+
+
+def _bom(target: str = _REPO):
     return ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(target)))
 
 
@@ -187,7 +191,8 @@ def test_crypto_components_carry_the_fields_a_buyer_reads():
     assert comps, "no cryptographic-asset components emitted"
     for c in comps[:20]:
         cp = c.get("cryptoProperties", {})
-        assert cp.get("assetType") == "algorithm", c.get("name")
+        assert cp.get("assetType") in ("algorithm", "protocol"), c.get("name")
+        assert cp.get("algorithmProperties" if cp["assetType"] == "algorithm" else "protocolProperties"), c.get("name")
         assert c.get("bom-ref"), f"{c.get('name')} has no bom-ref to reference it by"
 
 
@@ -202,5 +207,5 @@ def test_a_str_target_works_because_that_is_what_the_readme_shows():
     """`build_cbom` accepts a plain string target as well as a Path. In-package
     callers pass a Path, so this calls the public API the way a reader copying
     the README would."""
-    assert _bom(".")["components"], "str target produced no components"
-    assert ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(Path("."))))["components"]
+    assert _bom(_REPO)["components"], "str target produced no components"
+    assert ev.to_cyclonedx(dataclasses.asdict(ev.build_cbom(Path(_REPO))))["components"]

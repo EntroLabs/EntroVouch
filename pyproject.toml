@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "entrovouch"
-version = "1.1.5"                 # keep in step with entrovouch/_version.py
+version = "1.1.6"                 # keep in step with entrovouch/_version.py
 description = "No-egress, cryptographic-inventory, key-provenance and SBOM tools whose reports are signed and reproduce."
 readme = "README.md"
 requires-python = ">=3.11"        # tomllib: pyproject.toml must read the same on every supported version
@@ -50,6 +50,8 @@ Changelog = "https://github.com/EntroLabs/EntroVouch/blob/main/CHANGELOG.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# a passing test's temporary folder is removed when it ends, so a run's temporary files stay small on a small disk
+tmp_path_retention_policy = "failed"
 
 # Do not add `addopts = "-q"` here: the README guard shells out to `pytest --collect-only -q`,
 # a project-level `-q` escalates that to `-qq`, and `-qq` suppresses the summary line the

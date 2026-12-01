@@ -3,13 +3,13 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-10-28T09:35:33.234014+00:00",
+    "timestamp": "2026-11-30T01:32:00.729651+00:00",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "ENTROVOUCH CBOM generator",
-          "version": "1.1.5"
+          "version": "1.1.6"
         }
       ]
     },
@@ -29,11 +29,11 @@
       },
       {
         "name": "entrovouch:scopeStatement",
-        "value": "Static analysis of Python source names the cryptographic primitives a codebase REFERENCES; it cannot prove a referenced primitive is reached at runtime, cannot always infer a dynamically-computed key SIZE, cannot see crypto behind obfuscation, and reads no language but Python. It is an inventory of the primitives this tool knows plus a post-quantum status, NOT a proof of cryptographic soundness. NOTHING-VULNERABLE-FOUND means nothing vulnerable came to this tool's attention in the files it read; REVIEW-NEEDED means nothing was classified vulnerable or broken and at least one component (a library whose algorithm is chosen at the call, a mode, a switch) needs a person to classify it, or a Python file would not parse and is listed in files_not_parsed; NOT-ANALYSED means no file was read."
+        "value": "Static analysis of Python source names the cryptographic primitives a codebase REFERENCES; it cannot prove a referenced primitive is reached at runtime, cannot always infer a dynamically-computed key SIZE, cannot see crypto behind obfuscation, and reads no language but Python. It is an inventory of the primitives this tool knows plus a post-quantum status, NOT a proof of cryptographic soundness. The statuses follow NIST IR 8547 (October 2026): VULNERABLE is public-key cryptography NIST deprecates after 2030 and disallows after 2035, and DSA, which IR 8547 does not list among the algorithms the current FIPS 186 specifies; 112-BIT is a hash at the 112-bit level NIST disallows in 2030; PQ-PENDING is a post-quantum algorithm whose NIST standard is not final; SAFE is what NIST does not ask to migrate, and is not a CNSA 2.0 statement. NOTHING-VULNERABLE-FOUND means nothing vulnerable came to this tool's attention in the files it read; REVIEW-NEEDED means nothing was classified vulnerable or broken and at least one component (a library whose algorithm is chosen at the call, ECB mode, a switch) needs a person to classify it, or a Python file would not parse and is listed in files_not_parsed; NOT-ANALYSED means no file was read."
       },
       {
         "name": "entrovouch:findingsDigest",
-        "value": "918b17e4437e4879d703a173c7c3e4b35a6e299face404419735057db0999e02"
+        "value": "f2704efb8a127424a6c63bc4212760fec8a2828df0420f3a08fb9e2bb3f8239e"
       },
       {
         "name": "entrovouch:subjectDigest",
@@ -54,14 +54,13 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "hash",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
           ],
           "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+        }
       },
       "evidence": {
         "occurrences": [
@@ -94,14 +93,13 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "hash",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
           ],
           "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+        }
       },
       "evidence": {
         "occurrences": [
@@ -134,14 +132,13 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "signature",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
           ],
           "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+        }
       },
       "evidence": {
         "occurrences": [
@@ -162,7 +159,7 @@
         },
         {
           "name": "entrovouch:detail",
-          "value": "token: \"RS256\""
+          "value": "token \"RS256\" in a string literal"
         }
       ]
     },
@@ -174,14 +171,13 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "other",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
           ],
           "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+        }
       },
       "evidence": {
         "occurrences": [
@@ -214,14 +210,12 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "other",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -254,14 +248,12 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "other",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 0
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -288,100 +280,18 @@
     },
     {
       "type": "cryptographic-asset",
-      "bom-ref": "crypto/SHA-256/tokens.py#28",
-      "name": "SHA-256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "hash",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
-          "cryptoFunctions": [
-            "unknown"
-          ],
-          "nistQuantumSecurityLevel": 1
-        },
-        "oid": ""
-      },
-      "evidence": {
-        "occurrences": [
-          {
-            "location": "tokens.py",
-            "line": 28
-          }
-        ]
-      },
-      "properties": [
-        {
-          "name": "entrovouch:quantumStatus",
-          "value": "GROVER-REDUCED"
-        },
-        {
-          "name": "entrovouch:state",
-          "value": "active"
-        },
-        {
-          "name": "entrovouch:detail",
-          "value": "hashlib.sha256"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
-      "bom-ref": "crypto/SHA-256/tokens.py#38",
-      "name": "SHA-256",
-      "cryptoProperties": {
-        "assetType": "algorithm",
-        "algorithmProperties": {
-          "primitive": "hash",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
-          "cryptoFunctions": [
-            "unknown"
-          ],
-          "nistQuantumSecurityLevel": 1
-        },
-        "oid": ""
-      },
-      "evidence": {
-        "occurrences": [
-          {
-            "location": "tokens.py",
-            "line": 38
-          }
-        ]
-      },
-      "properties": [
-        {
-          "name": "entrovouch:quantumStatus",
-          "value": "GROVER-REDUCED"
-        },
-        {
-          "name": "entrovouch:state",
-          "value": "active"
-        },
-        {
-          "name": "entrovouch:detail",
-          "value": "hashlib.sha256"
-        }
-      ]
-    },
-    {
-      "type": "cryptographic-asset",
       "bom-ref": "crypto/HMAC/tokens.py#8",
       "name": "HMAC",
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "mac",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 3
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -414,14 +324,12 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "drbg",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 3
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -454,14 +362,12 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "drbg",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 3
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -494,14 +400,12 @@
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "mac",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 3
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -528,20 +432,57 @@
     },
     {
       "type": "cryptographic-asset",
+      "bom-ref": "crypto/SHA-256/tokens.py#28",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "cryptoFunctions": [
+            "unknown"
+          ],
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tokens.py",
+            "line": 28
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "entrovouch:quantumStatus",
+          "value": "SAFE"
+        },
+        {
+          "name": "entrovouch:state",
+          "value": "active"
+        },
+        {
+          "name": "entrovouch:detail",
+          "value": "hmac.new(...) with hashlib.sha256"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
       "bom-ref": "crypto/HMAC/tokens.py#38",
       "name": "HMAC",
       "cryptoProperties": {
         "assetType": "algorithm",
         "algorithmProperties": {
           "primitive": "mac",
-          "executionEnvironment": "software-plain-ram",
-          "implementationPlatform": "generic",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
           "cryptoFunctions": [
             "unknown"
-          ],
-          "nistQuantumSecurityLevel": 3
-        },
-        "oid": ""
+          ]
+        }
       },
       "evidence": {
         "occurrences": [
@@ -563,6 +504,45 @@
         {
           "name": "entrovouch:detail",
           "value": "hmac.new(...)"
+        }
+      ]
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "crypto/SHA-256/tokens.py#38",
+      "name": "SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "hash",
+          "executionEnvironment": "unknown",
+          "implementationPlatform": "unknown",
+          "cryptoFunctions": [
+            "unknown"
+          ],
+          "nistQuantumSecurityLevel": 2
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "tokens.py",
+            "line": 38
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "entrovouch:quantumStatus",
+          "value": "SAFE"
+        },
+        {
+          "name": "entrovouch:state",
+          "value": "active"
+        },
+        {
+          "name": "entrovouch:detail",
+          "value": "hmac.new(...) with hashlib.sha256"
         }
       ]
     }

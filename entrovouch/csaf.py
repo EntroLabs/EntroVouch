@@ -51,6 +51,7 @@ from .vex import coverage_problem, coverage_properties, to_vex
 # The CWE names exactly as the CWE list writes them. CSAF requires the name to
 # match the identifier, so these are not this package's own wording.
 CWE_NAMES: dict[int, str] = {
+    321: "Use of Hard-coded Cryptographic Key",
     327: "Use of a Broken or Risky Cryptographic Algorithm",
     338: "Use of Cryptographically Weak Pseudo-Random Number Generator (PRNG)",
     798: "Use of Hard-coded Credentials",
@@ -105,7 +106,8 @@ def to_csaf(cbom_dict: dict, *, publisher_name: str, publisher_namespace: str,
     label = str(cbom_dict.get("target") or "audited source tree")
     stamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).replace(microsecond=0)
     when = stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
-    # The id is bound to everything the document says and to the tree it was made from, not to when it was written:
+    # The id is bound to the statements the document makes and to the tree it was made from (not to the publisher, and
+    # not to when it was written):
     # different content is a different document, so each id has one content and its version 1 never changes
     basis = json.dumps([label, cbom_dict.get("subject_digest", ""), statements], sort_keys=True, default=str)
     tracking_id = "ENTROVOUCH-VEX-" + hashlib.sha256(basis.encode("utf-8")).hexdigest()[:16]
@@ -168,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--publisher-namespace", required=True, help="an http or https URI the publisher controls")
     ap.add_argument("--publisher-category", default="other", choices=PUBLISHER_CATEGORIES)
     ap.add_argument("--key-provenance", type=Path, default=None,
-                    help="optional key_provenance JSON, to add a CWE-798 statement")
+                    help="optional key_provenance JSON, to add CWE-321 and CWE-798 statements")
     args = ap.parse_args(argv)
     if getattr(args, 'out', None) is not None:
         clash = missing_folder(args.out, inputs=(args.cbom, args.key_provenance))

@@ -16,6 +16,7 @@ import pytest
 
 from entrovouch import cbom, key_provenance, no_egress_auditor, sbom
 from entrovouch.no_egress_auditor import _strip_js_comments, audit, markdown_code
+from _speed import SLOW
 
 
 def _write(root: Path, rel: str, body) -> Path:
@@ -115,9 +116,9 @@ def test_setup_py_cycles_that_double_cost_a_bounded_time(tmp_path):
     _write(tmp_path, "setup.py", "from setuptools import setup\n" + "".join(
         f"a{k} = b{k} + b{k}\nb{k} = a{k + 1} + a{k + 1} + ['p{k}']\n" for k in range(60))
         + "a60 = a0\nsetup(name='x', install_requires=a0)\n")
-    start = time.perf_counter()
+    start = time.process_time()
     _sbom(tmp_path)
-    assert time.perf_counter() - start < 30
+    assert time.process_time() - start < 30 * SLOW
 
 
 def test_a_list_read_to_the_limit_is_incomplete(tmp_path):

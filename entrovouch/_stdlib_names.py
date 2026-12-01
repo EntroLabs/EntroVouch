@@ -1,9 +1,11 @@
 """The names of the Python standard library's top-level modules, as data.
 
 The union of `sys.stdlib_module_names` on Python 3.11 through 3.15, written out so
-that a report does not depend on which of those versions ran the audit. Private (underscore)
-modules are left out. Python 2 names are added so that code written for both is not
-misread as importing third-party packages.
+that a report does not depend on which of those versions ran the audit. The public names are
+`STDLIB_MODULE_NAMES`; the private (underscore) ones are `PRIVATE_STDLIB_MODULE_NAMES`, kept
+apart because a private name is never judged, only told from a third-party module whose name
+also starts with an underscore (`_pytest`, `_cffi_backend`). Python 2 names are added so that
+code written for both is not misread as importing third-party packages.
 """
 
 STDLIB_MODULE_NAMES = frozenset({
@@ -41,3 +43,27 @@ STDLIB_MODULE_NAMES = frozenset({
     "cPickle", "__builtin__", "Cookie", "cookielib", "commands", "dl", "htmlentitydefs", "Tkinter",
     "copy_reg", "repr", "UserDict", "UserList", "UserString", "anydbm", "whichdb", "dbhash", "robotparser",
 })
+
+# The private modules of the standard library, the same five versions. An import of one is not a third-party
+# import; an import of any other underscore name is, and is named in `unlisted_imports` like any other.
+PRIVATE_STDLIB_MODULE_NAMES = frozenset({
+    "_abc", "_aix_support", "_android_support", "_apple_support", "_ast", "_ast_unparse", "_asyncio", "_bisect",
+    "_blake2", "_bootsubprocess", "_bz2", "_codecs", "_codecs_cn", "_codecs_hk", "_codecs_iso2022",
+    "_codecs_jp", "_codecs_kr", "_codecs_tw", "_collections", "_collections_abc", "_colorize", "_compat_pickle",
+    "_compression", "_contextvars", "_crypt", "_csv", "_ctypes", "_curses", "_curses_panel", "_datetime",
+    "_dbm", "_decimal", "_elementtree", "_frozen_importlib", "_frozen_importlib_external", "_functools",
+    "_gdbm", "_hashlib", "_heapq", "_hmac", "_imp", "_interpchannels", "_interpqueues", "_interpreters", "_io",
+    "_ios_support", "_json", "_locale", "_lsprof", "_lzma", "_markupbase", "_math_integer", "_md5", "_msi",
+    "_multibytecodec", "_multiprocessing", "_opcode", "_opcode_metadata", "_operator", "_osx_support",
+    "_overlapped", "_pickle", "_posixshmem", "_posixsubprocess", "_py_abc", "_py_warnings", "_pydatetime",
+    "_pydecimal", "_pyio", "_pylong", "_pyrepl", "_queue", "_random", "_remote_debugging", "_scproxy", "_sha1",
+    "_sha2", "_sha256", "_sha3", "_sha512", "_signal", "_sitebuiltins", "_socket", "_sqlite3", "_sre", "_ssl",
+    "_stat", "_statistics", "_string", "_strptime", "_struct", "_suggestions", "_symtable", "_sysconfig",
+    "_threading_local", "_tkinter", "_tokenize", "_tracemalloc", "_types", "_typing", "_uuid", "_warnings",
+    "_weakref", "_weakrefset", "_winapi", "_wmi", "_zoneinfo", "_zstd"
+})
+
+# Private names that are not modules of those five versions and are not third-party either: Python 2's `_winreg`
+# and the `_dummy_thread` of Python 3.0 to 3.8, met in code that supports those versions, and `_typeshed`, which
+# exists only in the type stubs that type checkers read (`if TYPE_CHECKING: from _typeshed import ...`).
+OTHER_PRIVATE_MODULE_NAMES = frozenset({"_winreg", "_dummy_thread", "_typeshed"})
