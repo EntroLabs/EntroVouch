@@ -334,9 +334,9 @@ def task_{i}(items, seed=None):
 
 def test_a_local_import_in_every_function_takes_time_in_proportion_to_the_file(tmp_path):
     src = "".join(_FN.format(i=i) for i in range(400))
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     rep = _rep(tmp_path, src)
-    elapsed = time.perf_counter() - t0
+    elapsed = time.process_time() - t0
     assert len(rep.components) == 400 and {c["primitive"] for c in rep.components} == {"random-MersenneTwister"}
     assert elapsed < 8 * SLOW, elapsed          # the walk per import made this about 30 s
 

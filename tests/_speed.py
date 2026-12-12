@@ -5,8 +5,8 @@ programs on a busy machine do not add to, and multiplies its bound by `SLOW`, so
 processor (a shared CI runner, a virtual machine): a reading that takes time in proportion to its input stays inside
 it, and one that grows with the square of its input still takes many times longer than any bound. `SLOW` is measured
 once per run, as CPU time, on a fixed piece of work: 1 on a machine as fast as the reference or faster, at most 50.
-ENTROVOUCH_TIME_SCALE sets it by hand (a number of at least 1). A test that times a child process measures the wall
-clock and is bounded the same way."""
+ENTROVOUCH_TIME_SCALE sets it by hand (a number of at least 1). A test that times a child process reads
+the CPU time of that child."""
 import os
 import re
 import time

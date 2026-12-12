@@ -1,16 +1,16 @@
 # ENTROVOUCH No-Egress Audit: FINDINGS
 
 - **Target:** `entrovouch/examples/sample_service`
-- **Scanned:** 2026-11-30T01:31:59.973286+00:00
+- **Scanned:** 2026-12-05T08:18:17.357036+00:00
 - **Files scanned:** 7 (1 more was not read: skipped directories, types this tool has no reader for, and links, listed below)
 - **Resolved locally, NOT counted as network imports:** `motor`: this tree supplies a top-level module of each name, which shadows any installed package. Check these if the tree vendors dependencies.
 - **Imported, and not known to this tool (2):** `cryptography`, `jwt`. These third-party modules are on none of this tool's lists, so it says nothing about what they do. Check them against what you know they are.
 - **Files of types this tool does not read:** 1 (`.md` (1))
 - **Parsed with:** Python 3.14
 - **Findings:** 3
-- **Findings digest (reproduces):** `7dd70a50cce436a2267e6fa677b1b183a114c0bf2ccef4b829b863fbe3199777`
+- **Findings digest (reproduces):** `e64b89874a200790d0dc57cb45e5c7e1978731d4f5ce87938b023e1c2c3f5c73`
 - **Subject digest (binds the files this audit read):** `0b1c519d12ce52b1801691b769d9eb3dbeda3f1d5c88d47da5b9174f9c113b2f`
-- **Content hash (this issuance only, does NOT reproduce):** `f56c23904ba6dc12a97c14b4fb5d3af9…`
+- **Content hash (this issuance only, does NOT reproduce):** `8df63493b427235428cbb3005bf9b6b7…`
 - **Signature:** UNSIGNED - content hash only, origin NOT attested
 
 > ⚠️ **This report is NOT attested.** The content hash proves the body matches its own digest; it proves nothing about who produced it, because anyone can recompute it. Do not rely on this document as evidence of source.

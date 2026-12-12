@@ -255,6 +255,7 @@ EXPECTED_HEADINGS = [
     "# ENTROVOUCH",
     "## Try it",
     "## Use",
+    "### Post-quantum migration",
     "### Adapters",
     "### Reproducing a report",
     "### Exit codes",

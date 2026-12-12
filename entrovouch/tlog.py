@@ -3,8 +3,9 @@ ENTROVOUCH issuance log: an append-only record of the reports an issuer enters, 
 A report signed and never entered leaves no trace in it.
 
 Each entry is one line naming a report, `entrovouch/issuance/v1 <findings_digest> <content_hash>` and a newline,
-both values 64 lower-case hex digits. The log is laid out as C2SP tlog-tiles describes it (c2sp.org/tlog-tiles):
-a signed checkpoint (c2sp.org/tlog-checkpoint, a signed note per c2sp.org/signed-note) at `checkpoint`, hash tiles
+both values 64 lower-case hex digits. The log is laid out as C2SP tlog-tiles v1.0.0 describes it
+(c2sp.org/tlog-tiles@v1.0.0): a signed checkpoint (tlog-checkpoint v1.1.0, c2sp.org/tlog-checkpoint@v1.1.0, a signed
+note per signed-note v1.1.0, c2sp.org/signed-note@v1.1.0) at `checkpoint`, hash tiles
 of height 8 at `tile/<L>/<N>`, partial tiles at `tile/<L>/<N>.p/<W>`, and entry bundles at `tile/entries/<N>`.
 Hashing is the Merkle tree of RFC 9162 Section 2.1.1 over SHA-256; inclusion proofs are generated and verified as
 RFC 9162 Section 2.1.3 describes, and consistency proofs as Section 2.1.4 describes for 0 < old size < new size.

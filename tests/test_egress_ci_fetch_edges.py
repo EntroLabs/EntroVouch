@@ -164,9 +164,9 @@ sys.path.insert(0, sys.argv[1])
 import entrovouch.no_egress_auditor as m
 p = getattr(m, sys.argv[2])
 line = sys.argv[3].replace("<S>", " " * (2 << 20))
-t = time.perf_counter()
+t = time.process_time()
 p.match(line)
-print(time.perf_counter() - t)
+print(time.process_time() - t)
 """
 
 
@@ -197,7 +197,7 @@ def test_a_file_with_a_long_run_of_spaces_in_a_value_is_linear(tmp_path, name, t
     (tmp_path / "t" / name).write_text(text, encoding="utf-8", newline="\n")
     root = str(Path(nea.__file__).resolve().parent.parent)
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import entrovouch.no_egress_auditor as m; "
-            "t = time.perf_counter(); m.audit(sys.argv[2]); print(time.perf_counter() - t)")
+            "t = time.process_time(); m.audit(sys.argv[2]); print(time.process_time() - t)")
     try:
         r = subprocess.run([sys.executable, "-c", code, root, str(tmp_path / "t")], capture_output=True, text=True,
                            timeout=60)

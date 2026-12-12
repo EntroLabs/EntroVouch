@@ -2,8 +2,13 @@
 the unsigned example beside it.
 
 `examples/signed/egress.json` is the no-egress audit of `examples/sample_service`, signed with the publisher's key.
-The key is not in this repository, so `examples/regenerate.py` cannot re-sign it. When the version or the findings
-change, the second test fails on purpose: the signed report is then stale and the publisher has to sign it again.
+The key is not in this repository, so `examples/regenerate.py` cannot re-sign it.
+
+A release that changes no finding may leave the signed copy at the version that signed it. The third test then holds it to the current audit by the only thing a version bump
+changes: with `tool_version` set to the current version, its reproducible body must hash to the current unsigned
+report's `findings_digest`, so every finding, the verdict, the target and the subject digest are the current audit's.
+The examples page must say which version signed it. When a finding changes, the test fails: the signed copy is then a
+different audit, and the publisher has to sign it again.
 """
 from __future__ import annotations
 
@@ -13,7 +18,9 @@ import re
 from pathlib import Path
 
 from entrovouch import __version__
-from entrovouch.no_egress_auditor import verify_report
+import hashlib
+
+from entrovouch.no_egress_auditor import reproducible_body, verify_report
 
 REPO = Path(__file__).resolve().parents[1]
 SIGNED = REPO / "examples" / "signed" / "egress.json"
@@ -43,13 +50,43 @@ def test_the_examples_page_pins_the_same_root():
     assert f"examples/signed/egress.json --root {_published_root()}" in page
 
 
+def _version(v: str) -> tuple[int, ...]:
+    assert re.fullmatch(r"\d+(\.\d+)*", v), f"version {v!r} is not dotted numbers; compare it some other way"
+    return tuple(int(x) for x in v.split("."))
+
+
 def test_the_signed_example_is_the_current_unsigned_audit():
     signed = json.loads(SIGNED.read_text(encoding="utf-8"))
     unsigned = json.loads(UNSIGNED.read_text(encoding="utf-8"))
-    assert signed["tool_version"] == __version__, "the signed example is from another version: sign it again"
-    assert signed["findings_digest"] == unsigned["findings_digest"], (
-        "the signed example no longer matches the regenerated audit: sign it again")
+    assert unsigned["tool_version"] == __version__
+    assert _version(signed["tool_version"]) <= _version(__version__), "the signed example claims a later version"
     assert signed["target"] == unsigned["target"] and signed["subject_digest"] == unsigned["subject_digest"]
+    if signed["tool_version"] == __version__:
+        assert signed["findings_digest"] == unsigned["findings_digest"], (
+            "the signed example no longer matches the regenerated audit: sign it again")
+        return
+    # signed by an earlier release: the same audit, with only the version changed
+    assert signed["findings_digest"] == hashlib.sha3_256(reproducible_body(signed)).hexdigest()
+    as_current = dict(signed, tool_version=__version__)
+    assert hashlib.sha3_256(reproducible_body(as_current)).hexdigest() == unsigned["findings_digest"], (
+        "the signed example is a different audit from the current one, not only an earlier version: sign it again")
+    page = (REPO / "examples" / "README.md").read_text(encoding="utf-8")
+    assert f"signed by version {signed['tool_version']}, and {__version__} changed no" in page, (
+        "the examples page must say which version signed it, and name this version as the one that changed nothing")
+
+
+def test_the_version_rule_fails_on_a_changed_finding():
+    """The earlier-version branch above is not a pass for anything older: a signed copy whose findings differ from
+    the current audit fails it."""
+    signed = json.loads(SIGNED.read_text(encoding="utf-8"))
+    unsigned = json.loads(UNSIGNED.read_text(encoding="utf-8"))
+    changed = copy.deepcopy(signed)
+    changed["tool_version"] = __version__
+    if changed["findings"]:
+        changed["findings"][0]["detail"] += " "
+    else:
+        changed["verdict"] = "changed"
+    assert hashlib.sha3_256(reproducible_body(changed)).hexdigest() != unsigned["findings_digest"]
 
 
 def test_a_root_that_is_not_64_hex_digits_is_refused_not_called_tampered():

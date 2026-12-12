@@ -368,6 +368,65 @@ Ten public repositories in no earlier set (checked by name), none owned by Meta 
 
 `key_provenance`: 1,624 findings, 198 claims; 1,443 false, 155 either way: **11.15% (1.60%)**, Wilson lower bounds 9.71% (1.09%); by claim 28.28% (5.05%). cloud-custodian is 1,560 of the findings: its recorded cloud API responses and policies hold identifiers in fields named like secrets. Without it 64 findings, 27 false, 35 either way, **57.81% (3.13%)**, lower bound 45.61% (0.86%); 2 of the 64 are true outright. No one figure describes this set; all three are given. False: an identifier in a field named like a token (`ClientToken` 267, `LockToken` 108, `CreationToken`, `UpdateToken`, `ChangeToken`, pagination and sequence tokens, 591); a `key` field holding an identifier or a label (a rate-limit rule name 224, object and tag keys 96, hash-key ranges 39, key ARNs and templates, 443); a label or setting value in a variable named like a key (`annotation_key = 'c7n:...'`, header names, `input_token: 'NextToken'`, 218); a reference or address standing in for the value (an endpoint map's `"Token"` URL 112, an ARM template expression `[parameters('...')]`, a Key Vault URI, 125); a value public by design (Application Insights instrumentation keys 35, a DNS validation token, a `Sec-WebSocket-Key` nonce, 38); a zeroed placeholder GUID (25); a file path (2); a message (1). Either way: test and placeholder credentials (112); AWS access key ids (32); a pairing key (3); a "no value" default such as `'none'` (8). True: 8 private keys with bodies, recorded secret access keys and session tokens, publishing passwords, a generated database password, 3 Google API keys, auth tokens and a recorded JWT, an HMAC secret in a test (26 in all). Seen while reading, not precision: a value under a key-named keyword argument or parameter default is reported on the line where its call or `def` starts (stated in docs/TOOLS.md).
 
+## Set 54 (`pq_discover` and `pq_triage`, 2026-12-05; measured on a pre-release build of 1.1.7; `pq_discover` held out, no change was made from it; tuning data now for `pq_triage`)
+
+The first measurement of the two tools 1.1.7 adds. Installed packages and published crates, read as text from where
+they were installed, never run: they are pinned by version, not by commit. Python packages from the Python 3.14 user
+site and a Python 3.12 install on Windows; crates from the local cargo registry. `pq_triage` was run on `cbom` reports
+of the first eight and on `pq_discover` reports of the rest, with `--root` at the installed folder. One reader, an AI
+model; no person and no blind second reader. Owners were not checked against the sourcing rule beyond the reader's own
+knowledge of who publishes each package (none known to be Meta or based in China); python-jose's repository is also in
+an earlier set, for other tools.
+
+| Package | Version | Run through |
+|---|---|---|
+| pyOpenSSL (`OpenSSL`) | 26.4.0 | `cbom`, `pq_triage` |
+| aiohttp | 3.14.3 | `cbom`, `pq_triage` |
+| asyncua | 2.0.1 | `cbom`, `pq_triage` |
+| cryptography | 50.0.1 | `cbom`, `pq_triage` |
+| ecdsa | 0.19.2 | `cbom`, `pq_triage` |
+| python-jose (`jose`) | 3.5.0 | `cbom`, `pq_triage` |
+| passlib | 1.7.4 | `cbom`, `pq_triage` |
+| rsa | 4.9.1 | `cbom`, `pq_triage` |
+| certifi (`cacert.pem`) | 2026.7.22 | `pq_discover`, `pq_triage` |
+| fips204 (crate) | 0.4.6 | `pq_discover`, `pq_triage` |
+| fips205 (crate) | 0.4.1 | `pq_discover`, `pq_triage` |
+| tls_codec (crate) | 0.5.0 | `pq_discover` (no rows) |
+
+**`pq_discover`, 792 rows, none false at its line.** certifi's 242 rows (121 certificates, each a key row and a
+signature row) were checked against an outside parser, not by reading: `cryptography`'s
+`load_pem_x509_certificates` on the same file gives 121 certificates, and the key algorithm and size and the signature
+algorithm of every one match the rows exactly (RSA-2048 21, RSA-4096 59, P-256 3, P-384 37, P-521 1; sha1WithRSA 3,
+sha256WithRSA 53, sha384WithRSA 20, sha512WithRSA 4, ecdsa-with-SHA256 6, -SHA384 34, -SHA512 1). The 550 token rows
+of fips204 and fips205 were checked mechanically: every row's token is on its cited line. Where the rows are: 250 are
+on comment lines (doc comments and the specification links), 38 on attributes such as `cfg` and 262 on code; 215 are in
+`tests/` or `benches/`. A row says the line names the algorithm, which is true of all 792 (Wilson 95% lower bound
+99.3% over the 550 token rows, 96.9% over the 121 certificates); it does not say the line uses it. fips204's 9
+`REVIEW` rows (a pre-standard name) are all comments citing the round-3 Dilithium specification or PQClean, so 0 of 9
+is pre-standard code in use; triage marks them `comment line`. Labelling the three SHA-1 root self-signatures
+`BROKEN` is the IR 8547 reading of the algorithm; a root's self-signature is not what a client relies on.
+
+**`pq_triage`, 3,606 rows.** A stratified read: up to 12 rows drawn per class (seed 5454) from every report except
+certifi's, with the line read at its source, and the class judged against the class definitions in the module.
+109 rows were drawn from the ten classes other than OTHER; 104 were graded right (95.4%, Wilson 95% lower bound
+89.7%). The five wrong, and what 1.1.7 changed for them, so these classes are tuning data now:
+- 3 of 12 `CLASSICAL-ROOT-SIZE` rows were brainpoolP384r1 / brainpoolP384t1 in python-ecdsa, graded as P-384 because
+  the name contains `p384`. NSA's ask names P-384 and P-521 only. Fixed: a new class `CURVE-OTHER` (brainpool, X448,
+  secp160/192/224), denied by `top-level-2026-12` and allowed until 2030-12-31 by `transitional-ir8547`.
+- 1 of 12 `PQ-TOP` rows was a fips205 bench line listing 128f to 256f, graded by its strongest token. Fixed: a line
+  naming several levels takes the weakest.
+- 1 of 12 `RSA-SIZE-UNKNOWN` rows was an `ECDSA/EC` row in python-jose on `import ec, padding, rsa`. Fixed: an RSA
+  token on the line does not override a primitive that names another family.
+The 12 OTHER rows drawn held two misses: an X448 row (now `CURVE-OTHER`) and python-ecdsa's `generator_256, curve_256`
+(P-256 under a library-specific name, still OTHER: a recall miss, not fixed). certifi's 121 key rows were checked
+against the outside parse above: RSA-2048 is `RSA-LT-3072` (21), RSA-4096, P-384 and P-521 are `CLASSICAL-ROOT-SIZE`
+(97), P-256 is `CURVE-256` (3), all exact; the 121 signature rows are OTHER, carrying `cbom`'s status.
+After the fixes, on the same reports: python-ecdsa `CLASSICAL-ROOT-SIZE` 7 -> 3 and `CURVE-OTHER` 27; cryptography
+`CURVE-OTHER` 16; fips205 `PQ-TOP` 83 -> 80. The precision of the fixed build on code it was not tuned on is not
+measured; the next held-out set measures it.
+The triage rules changed after this measurement (classes from the row's own primitive, `PQ-PRE-STANDARD`,
+`CURVE-256-CA`, RSA sizes from call literals), and no held-out measurement exists for the released build.
+
 ## Set 38 (no_egress_auditor, held out at version 1.1.0 as shipped, 100%; 99.88% counting either-way findings as false; later builds were compared against it, so it is tuning data now)
 
 | Repository | Commit |

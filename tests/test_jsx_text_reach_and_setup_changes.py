@@ -78,12 +78,12 @@ def test_the_jsx_look_back_costs_linear_time_on_a_bundle():
     def bundle(n):
         return 'var t="</div>";' + "".join(f"a{k}=>`x${{a}}`;" for k in range(n)) + "\n"
     small, large = bundle(4000), bundle(32000)
-    start = time.perf_counter()
+    start = time.process_time()
     _strip_js_comments(small + "<p/>")
-    t_small = time.perf_counter() - start
-    start = time.perf_counter()
+    t_small = time.process_time() - start
+    start = time.process_time()
     _strip_js_comments(large + "<p/>")
-    t_large = time.perf_counter() - start
+    t_large = time.process_time() - start
     assert t_large < max(20 * t_small, 2.0), (t_small, t_large)
 
 

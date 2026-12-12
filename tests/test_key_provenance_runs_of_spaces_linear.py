@@ -115,9 +115,9 @@ def _child(argv, input=None):
          "glue-mixed"])
 def test_each_pattern_reads_a_long_run_of_spaces_in_linear_time(rx, text):
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); from entrovouch import key_provenance as kp; "
-            "text = sys.stdin.buffer.read().decode(); t = time.perf_counter(); "
+            "text = sys.stdin.buffer.read().decode(); t = time.process_time(); "
             "{'join': kp.has_base64_armour_marker, 'glue': lambda s: kp._B64_GLUE_RE.sub('', s), "
-            "'config': kp._CONFIG_LINE_RE.match}[sys.argv[2]](text); print(time.perf_counter() - t)")
+            "'config': kp._CONFIG_LINE_RE.match}[sys.argv[2]](text); print(time.process_time() - t)")
     p = _child([sys.executable, "-I", "-c", code, ROOT, rx], input=text.encode())
     assert p.returncode == 0, p.stderr
     assert float(p.stdout) < 2.0
@@ -143,8 +143,8 @@ def _files(n):
 def test_a_one_megabyte_run_of_spaces_is_read_in_a_few_seconds(tmp_path, name, text):
     (tmp_path / name).write_text(text, encoding="utf-8", newline="")
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); "
-            "from entrovouch.key_provenance import scan_key_provenance; t = time.perf_counter(); "
-            "r = scan_key_provenance(sys.argv[2]); print(time.perf_counter() - t, r.verdict, len(r.findings))")
+            "from entrovouch.key_provenance import scan_key_provenance; t = time.process_time(); "
+            "r = scan_key_provenance(sys.argv[2]); print(time.process_time() - t, r.verdict, len(r.findings))")
     p = _child([sys.executable, "-I", "-c", code, ROOT, str(tmp_path)])
     assert p.returncode == 0, p.stderr
     took, verdict, found = p.stdout.decode().split()

@@ -27,27 +27,28 @@ So the work is split, and the split is the honest part:
 
 You choose the authority. We never learn who you asked, because we never ask.
 
-WHAT THIS DOES NOT DO, STATED PLAINLY
-----------------------------------------
-It does **not** verify the TSA's signature on the returned token. Doing that means
-parsing CMS/PKCS#7 and validating an X.509 chain against a trust root: real work,
-and more importantly a **trust root this package would have to import**, which is
-the property the rest of it is built to avoid.
+WHAT IT CHECKS, AND WHAT IT DOES NOT, STATED PLAINLY
+----------------------------------------------------
+`check` always verifies **that the token's message imprint is the digest of your
+report.** That catches a token pasted from a different document, which is the
+realistic mistake. On its own it does not catch a forged token.
 
-What it verifies is narrower and worth stating exactly: **that the token's message
-imprint is the digest of your report.** That catches a token pasted from a different
-document, which is the realistic mistake. It does not catch a forged token, and a
-forged token is exactly what signature verification would catch.
+`check --tsa-cert tsa.crt` also verifies the TSA's signature on the token against
+the certificate you pin (`entrovouch.tsa_verify`, stdlib only, offline). That
+catches a forged token.
 
-So the honest description is: this makes a timestamp CHECKABLE, not VERIFIED.
-Feed the token to `openssl ts -verify` with your TSA's certificate for the other
-half. The report says which half it did.
+It does **not** build or validate an X.509 chain. Doing that needs a **trust root
+this package would have to import**, which is the property the rest of it is built
+to avoid. The certificate you pin is trusted as given, so take it from a source you
+trust. Without `--tsa-cert`, feed the token to `openssl ts -verify` with your TSA's
+certificate for the signature; the output says which checks it ran.
 
 Usage:
     python -m entrovouch.timestamp request  report.json --out req.tsq
     #   curl -s -H "Content-Type: application/timestamp-query" \\
     #        --data-binary @req.tsq <your-tsa-url> -o resp.tsr
     python -m entrovouch.timestamp check    report.json --token resp.tsr
+    python -m entrovouch.timestamp check    report.json --token resp.tsr --tsa-cert tsa.crt
 """
 from __future__ import annotations
 
@@ -58,6 +59,7 @@ import secrets
 import sys
 from pathlib import Path
 
+from . import tsa_verify
 from ._cli import missing_folder, run
 from ._version import __version__
 from .no_egress_auditor import (
@@ -402,11 +404,14 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--token", type=Path, required=True, metavar="resp.tsr")
     c.add_argument("--nonce", type=_nonce, default=None,
                    help="the nonce `request` printed; the token must echo it, or it may be a replay")
+    c.add_argument("--tsa-cert", type=Path, default=None, metavar="tsa.crt",
+                   help="the TSA's own certificate (PEM or DER), pinned: also verify the token's signature "
+                        "against it (entrovouch.tsa_verify; no chain is built)")
 
     args = ap.parse_args(argv)
     if getattr(args, 'out', None) is not None:
         clash = missing_folder(args.out, inputs=(args.report, getattr(args, 'token', None)))
-        if clash and ("reads" in clash or "is a folder" in clash):   # a missing folder is named when written
+        if clash and not clash.startswith("error: the folder for "):   # a missing folder is named when written
             print(clash, file=sys.stderr)       # a report converted onto itself would be destroyed
             return 2
     if args.report.is_dir():
@@ -421,6 +426,18 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         if not args.token.is_file():
             print(f"error: no such token: {args.token}", file=sys.stderr)
+            return 2
+        if args.tsa_cert is not None and not args.tsa_cert.is_file():
+            print(f"error: no such TSA certificate: {args.tsa_cert}", file=sys.stderr)
+            return 2
+    pinned = None
+    if getattr(args, "tsa_cert", None) is not None:
+        # a file that is not one readable certificate is the caller's mistake, not a failed signature
+        try:
+            pinned = tsa_verify.load_certificate(args.tsa_cert.read_bytes())
+        except (tsa_verify.Refused, OSError) as exc:
+            print(f"error: {args.tsa_cert} is not a usable TSA certificate ({exc}). Nothing was checked.",
+                  file=sys.stderr)
             return 2
 
     raw = args.report.read_bytes()
@@ -512,7 +529,26 @@ def main(argv: list[str] | None = None) -> int:
             print("This token does NOT echo the nonce you sent. It may be a replayed token, or the answer")
             print("to another request.")
             return 1
+    verified = None
+    if ok and pinned is not None:
+        try:
+            verified = tsa_verify.verify_token(token, pinned, report_digest=digest)
+        except tsa_verify.Refused as exc:
+            print(f"signature        : REFUSED ({exc})")
+            print()
+            print("The token carries this report's digest, but its signature does NOT verify against the")
+            print(f"certificate you pinned ({args.tsa_cert}). Do not rely on its time.")
+            return 1
+        print(f"signature        : VERIFIED, {verified.signature}, by the pinned certificate")
+        print(f"signed time      : {tsa_verify.format_time(verified.gen_time)}")
     print()
+    if ok and verified is not None:
+        print("The token's signed TSTInfo carries this report's digest, and the signature verifies under the")
+        print("certificate you pinned. No chain was built: the pinned certificate is trusted as given, so pin")
+        print("the TSA's own certificate from a source you trust.")
+        if args.nonce is None:
+            print("The nonce was not checked: pass --nonce with the value `request` printed.")
+        return 0
     if ok:
         if _signed_imprint(token) is not None:
             print("The token's TSTInfo carries this report's digest. That is an IMPRINT match,")
@@ -523,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
         print("certificate chain, and says so rather than implying it did.")
         if args.nonce is None:
             print("The nonce was not checked: pass --nonce with the value `request` printed.")
-        print("For the other half:")
+        print("For the other half: pass --tsa-cert with the TSA's certificate, or run")
         given = "-token_in -in" if _is_bare_token(token) else "-in"
         print(f"  openssl ts -verify {given} {args.token} -data {args.report} -CAfile <tsa-ca.pem>")
         return 0

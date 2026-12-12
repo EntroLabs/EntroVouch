@@ -15,8 +15,8 @@ WHAT IT CLAIMS, AND WHAT IT DOES NOT
 - It verifies the 4 published test cases of RFC 9858 Appendix A, one or more for each hash RFC 9858 adds
   (SHA-256/192, SHAKE256/192 and SHAKE256/256). It does not sign with those sets, so the signatures are verified and
   not reproduced (`tests/test_lms_rfc9858.py`).
-- It gives the published answer on the 8 LMS sigVer vectors NIST publishes in its ACVP-Server repository, which cover two SHA-256/192
-  parameter sets only: both valid signatures verify and the six altered ones are refused (`tests/test_lms_acvp.py`).
+- It gives the published answer on the 16 LMS sigVer vectors NIST publishes in its ACVP-Server repository (8 in each of two files, LMS 1.0 and
+  SP800-208), which cover SHA-256/192 parameter sets only: the valid signatures verify and the altered ones are refused (`tests/test_lms_acvp.py`).
   Running published vectors is not CAVP validation, and no CAVP validation has been run. These three sets of vectors
   are the whole of its conformance claim.
 - It is NOT validated under NIST SP 800-208. SP 800-208 permits LMS signing only inside a hardware cryptographic

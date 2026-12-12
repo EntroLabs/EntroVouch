@@ -29,7 +29,7 @@ python -m entrovouch.no_egress_auditor examples/sample_service --label entrovouc
 ```
 
 Compare the `findings_digest` it prints with the table in [examples/README.md](examples/README.md). To install
-the tools instead, without the examples: `python -m pip install "entrovouch @ git+https://github.com/EntroLabs/EntroVouch@v1.1.6"`.
+the tools instead, without the examples: `python -m pip install "entrovouch @ git+https://github.com/EntroLabs/EntroVouch@v1.1.7"`.
 
 The label names what was audited and is covered by the digest: pass ours to reproduce our value, and your own
 (`org/repo@commit`) for your own code.
@@ -37,11 +37,11 @@ The label names what was audited and is covered by the digest: pass ours to repr
 The tools need Python 3.11 or later and nothing else. The test suite needs `pytest`:
 
 ```bash
-python -m pytest -q      # 10420 tests, pytest only, exit 0
+python -m pytest -q      # 11808 tests, pytest only, exit 0
 ```
 
 Some tests skip where the machine lacks something, such as `jsonschema`. 32 more need the optional extras:
-run `pip install -e ".[test]"`, then re-run for 10452. A test asserts both counts.
+run `pip install -e ".[test]"`, then re-run for 11840. A test asserts both counts.
 
 ## Use
 
@@ -69,6 +69,34 @@ takes `--label`. `no_egress_auditor`, `cbom` and `sbom` sign their report with `
 - `sbom` inventories the top-level dependencies the tree declares, before any build, and writes them as CycloneDX
   1.6 with `--cdx`.
 
+### Post-quantum migration
+
+```bash
+python -m entrovouch.pq_discover /path/to/project --json pq.json            # Rust, Go, Java, JS/TS, C/C++, configs, certificates
+python -m entrovouch.pq_triage cbom.json pq.json --root /path/to/project --policy top-level-2026-12
+```
+
+`pq_discover` lists the cryptography `cbom` does not read: source in Rust, Go, Java, Kotlin, Scala, JavaScript,
+TypeScript, C and C++, TLS and SSH configuration, `Cargo.toml` and `package.json`, certificates, certificate requests
+and public keys, OpenSSH public keys, and PKCS #12 and Java keystores (read without a password), in `cbom`'s
+component shape. Its scope is a list of file names ([docs/TOOLS.md](docs/TOOLS.md)); a file of any other name (YAML,
+a Dockerfile, `pom.xml`) is not read and not listed. A row says a line names an algorithm, not that the code calls
+it, and the rules do not name every API: a clean result is not proof of absence. It does not follow links or junctions and counts them, as `cbom` does.
+A file it could not read or parse, a folder it could not list and a block it does not read are listed, and none of
+them leaves a clean result; it reports `NOT-ANALYSED` (exit 2) when it read no file in scope. `pq_triage` gives each
+component of either report a class from that row's own primitive, and a row parsed from a key from that key alone (a
+P-256 CA key, a 256-bit curve, RSA below 3072, an RSA size that only text states, a classical root size, a
+pre-standard name such as Kyber, a hybrid, a
+post-quantum level below or at the top, and so on), and checks the result against a policy, exiting 1 on any FAIL so
+it can gate a CI run. The check fails closed: a row whose kind or contents were not read, a row whose cited line was
+not read (so every such row without `--root`), and each file the report lists as not read or not parsed is REVIEW,
+not PASS. Its two
+built-in policies are drafts written from the NSA's and the Cryptography Incident Review Group's statements of late
+2026, not any
+authority's policy. Their precision was measured once, by one AI reader, on a pre-release build (set 54 in
+[PRECISION_CORPUS.md](PRECISION_CORPUS.md)); the rules of both tools changed after that read, and this build has
+no measurement on code it was not tuned on. A person reads every row before a report states a finding.
+
 What each tool reads and reports: [docs/TOOLS.md](docs/TOOLS.md). How `no_egress_auditor` reads each kind of file,
 and what it lists as not read: [docs/WHAT_IS_READ.md](docs/WHAT_IS_READ.md).
 
@@ -85,7 +113,7 @@ python -m entrovouch.vex cbom.json --out vex.cdx.json               # in_triage,
 python -m entrovouch.csaf cbom.json --publisher-name "Example Ltd" \
     --publisher-namespace https://example.com --out vex.csaf.json   # CSAF 2.0 VEX, under_investigation
 python -m entrovouch.timestamp request report.json --out req.tsq    # RFC 3161; you send this, we never open a socket
-python -m entrovouch.timestamp check report.json --token resp.tsr --nonce N   # imprint and nonce, not TSA-chain verify
+python -m entrovouch.timestamp check report.json --token resp.tsr --nonce N --tsa-cert tsa.crt   # imprint, nonce, TSA signature; no chain
 ```
 
 ### Reproducing a report
@@ -202,7 +230,9 @@ With the root pinned, a signature shows who issued a report and that its content
 about whether the verdict is correct.
 
 The package also verifies RFC 8554 LMS and HSS signatures and the RFC 9858 parameter sets, and keeps an issuance
-log in C2SP tlog-tiles form that a buyer checks offline with this tool. The log has no witnesses. Both, with what they do not do: [docs/SIGNING.md](docs/SIGNING.md) and
+log in C2SP tlog-tiles form that a buyer checks offline with this tool. The log has no witnesses.
+`python -m entrovouch.lms_report sign REPORT --key KEY.json --label LABEL` adds a detached RFC 8554 LMS signature
+beside any report, checked against a pinned public key; the report and its own signature are unchanged. Both, with what they do not do: [docs/SIGNING.md](docs/SIGNING.md) and
 [CONFORMANCE.md](CONFORMANCE.md).
 
 ### The publisher's public root

@@ -18,8 +18,12 @@ one up.
 These are errors before anything is signed:
 
 - an output whose folder does not exist, or an output that is a folder;
-- an output that is the signing key's own file, or another output of the same run;
-- an output that is a file of the scanned tree, or a hard link to one, and is not a file this tool wrote;
+- an output that is the signing key's own file, or another output of the same run (two hard links to one file, and
+  two names in one folder that differ only in case, in Unicode form or in the dots and spaces at their end, are
+  one file, on every system; case is compared as Unicode folds it, so `ß` is `ss`);
+- an output that is a file the run reads (a report, a policy), or on Windows a stream of a file (`r.json::$DATA`);
+- an output that is a file of the scanned tree, or a hard link to one, and is not a file this tool wrote (a
+  report under one of its titles, or a JSON document that names it as its tool);
 - a CycloneDX `--serial` that is not `urn:uuid:` and a UUID.
 
 A file name that is not valid UTF-8 is written escaped. Text taken from the audited tree (names, paths, lines) is
@@ -597,6 +601,519 @@ A tree in which `key_provenance` read nothing but archives it could not open (an
 bzip2 or lzma, such as zstd, a `.7z`, or an
 archive holding only such an archive) is `NOT-ANALYSED`, exit 2. An archive holding one it cannot open is listed as
 not fully read, and `key_provenance` gives `REVIEW`. `cbom` does not open archives.
+
+## `pq_discover` (1.1.7)
+
+`cbom` reads Python; `pq_discover` reads what `cbom` does not: Rust, Go, Java, Kotlin, Scala, JavaScript, TypeScript,
+C and C++ source, TLS and SSH configuration files, `Cargo.toml` and `package.json` dependencies, PEM and DER
+certificates, certificate requests and public keys, OpenSSH public keys and keystores. It writes the component shape
+`cbom` writes (file, line, primitive, category, quantum, detail), so `pq_triage` grades both.
+
+**What is in scope, by name.** A file is read when its name is one of these, and only then.
+
+| Read as | Names |
+|---|---|
+| Source | `.rs` · `.go` · `.java` `.kt` `.kts` `.scala` `.sc` · `.js` `.mjs` `.cjs` `.jsx` `.ts` `.mts` `.cts` `.tsx` · `.c` `.h` `.cc` `.cpp` `.cxx` `.c++` `.hpp` `.hh` `.hxx` `.h++` `.ipp` `.inl` |
+| Configuration | every `*.conf` and `*.cnf`, `*.nginx`, `haproxy.cfg`, `sshd_config`, `ssh_config` |
+| Keys | `.pem` `.crt` `.cer` `.der` `.key` `.pub`, and `authorized_keys`, `authorized_keys2`, `administrators_authorized_keys`, `known_hosts`, `known_hosts2`, `ssh_known_hosts`, `ssh_known_hosts2` |
+| Keystores | `.p12` `.pfx` `.jks` `.jceks` `.keystore` `.truststore` |
+| Manifests | `Cargo.toml` and `package.json`, by those exact names |
+
+A file whose whole name is one of those extensions (`.rs`, `.pem`) is read as that kind. A file of any other name is
+outside the scope: YAML, `.env`, a Dockerfile, `pom.xml`, `build.gradle`, `go.mod`,
+`java.security`, a lock file, a `.bks` keystore, C#, Swift. It is not read and not listed, and a clean result says
+nothing about it.
+
+**Source and configuration.** Names are matched at the line: a name in a comment, a string or an identifier counts
+as a call does, and no data flow is followed. Every line is read, whatever its length (a minified script is one
+line), and the time a line takes grows with its length and no faster. A file in UTF-16 or UTF-32 is decoded by its
+byte-order mark; a file with a NUL byte and no byte-order mark is binary and is listed in `files_not_read`. Lines
+are numbered as an editor numbers them: a line ends at a line feed, a carriage return or the two together. The bytes
+FF FE 00 00 open both a UTF-32 file and a UTF-16 file that starts with U+0000: the file is read as UTF-32 when it
+decodes as UTF-32, and as UTF-16 otherwise. The rules
+name the common APIs of each language and are not complete, so a clean result is not proof of absence. RSA, ECDSA,
+ECDH, Ed25519, Ed448, EdDSA, X25519 and X448 are matched as a word and as a whole part of an identifier
+(`Ed25519KeyPair`, `mbedtls_rsa_gen_key`, `KEY_ALGORITHM_RSA`, `TLS_DHE_RSA_WITH_AES_256_GCM_SHA384`). A part
+ends at an underscore, before a capital that follows a lower-case letter or a digit, and before a capital that a
+lower-case letter follows (`RSAKey` is `RSA` and `Key`; `ED25519X_INIT` is `ED25519`, `X` and `INIT`). DSA,
+Diffie-Hellman and a bare EC are matched by the names the rules list (`DSAKeyPairGenerator`, `EVP_EC_gen`,
+`KEY_ALGORITHM_EC`, `CryptoPP::DH`, `mbedtls_dhm_init`), not inside any identifier. OpenSSL's cipher-string names
+`EECDH`, `AECDH`, `EDH`, `DHE`, `ADH`, `aDH`, `kDHr`, `kDHd` and `aDSS`, written in that case, a `dhparam` file,
+and `default_bits` (the RSA key size of a `req` section) are rows; a name is a row wherever it stands in a cipher
+string, after `!` or `-` too. A
+curve below 256 bits or a binary curve (`secp224r1`, `P-192`, `sect571r1`) is a row. In a configuration file a TLS
+group list is accounted for member by member: after `ssl_ecdh_curve`, `ssl_conf_command Groups` or `Curves` (and
+nginx's `proxy_ssl_conf_command`, `grpc_ssl_conf_command` and `uwsgi_ssl_conf_command`), `SSLOpenSSLConfCmd Groups`
+or `Curves`, `ssl-default-bind-curves`, `ssl-default-server-curves`, `Groups =` and `Curves =`, a member no rule
+names is a `REVIEW` row `group not named by this tool` (one a line, on the directive's line, naming the first five),
+so such a list is never graded by its known members alone. The words of a directive may stand any white space apart
+(`Groups         = ...`), and the option name may be quoted (`SSLOpenSSLConfCmd "Groups" "..."`,
+`"Groups" = ...`), as may the directive's own name (`"ssl_ecdh_curve" ...`). A directive starts a line or follows white space, `;`, `{` or `}`. A
+list ends at a `;` and where the next directive starts, so a directive's name is no member of the list before it. A
+list is read
+with the file's `#` comments taken out: a comment is no member, and a directive in a comment is no list. The two
+words of a directive may stand a line end apart, after a backslash too (`ssl_conf_command` on one line and `Groups`
+on a later one). A member is named
+when a rule matches the whole of it: `X25519MLKEM768junk` and `BogusMLKEM768` hold a known name and are not one.
+`DEFAULT` and `auto` stand for the library's own list, which the tool does not know, so they are members it does not
+name. `?` and `*` before a name are list syntax, and a name after `-` is taken out of the list, not added. A list
+goes on to the next line after a backslash at the end of its line, and, for a directive that takes its list as an
+argument, when its own line holds no member; eight lines are followed past the line the directive's words end on,
+blank and comment lines among them (a blank or comment line is passed over, after a backslash too, and the list
+goes on with the line after it), and a list that goes on past them is a row that says so. Any other list (SSH `KexAlgorithms`, haproxy's per-bind `curves`, a list in source code) is read by
+the names in it and nothing more. An RSA row's
+`key_size=` is the smallest size its line states: a size keyword that is a whole name (`bits`, `key_size`,
+`rsa_bits`, `default_bits`, `modulusLength`), OpenSSL's `rsa:` (`-newkey rsa:4096`), the `-b` option of an
+`ssh-keygen` command on the line (another command's `-b` is not a size), or a literal of the generating call; a
+number after a keyword that ends another name (`hashbits = 1024`,
+`aes_key_size = 1024`) or follows a qualifier (`aes.key_size = 1024`) only lowers it. A size is a whole decimal
+number in the digits `0` to `9` (a digit of another script ends it): one
+written with a digit separator, a fraction or an exponent (`4096_000`, `4096.5`, `4096e3`) states none, and neither
+does one that starts with `0` (`04000` is an octal number in C, Go and Java, `0x1000` a hexadecimal one).
+
+A `key_size=` is what the text of a line states and no more: the tool does not work out an expression, follow a
+value to another line or know what a program does with the number, so `pq_triage` grades no row as a key of
+3072 bits or more on it (below). A
+size of 3072 or more is shown only where the number is seen to end. The rule
+names what ends a number and nothing else does: the end of the line, a closing bracket, a comma, a semicolon, a
+quote, a `#` or `//` comment (`##`, which pastes two tokens together in C, ends nothing), a template's end (`%}`),
+each after the type suffix a language lets a number carry
+(`4096u32;`, `4096UL)`) and after a `/* */` comment closed on the line (`4096 /* RSA */;`). So a number written in code that anything
+else follows states no size: an operator after any run of white space (`4096         * n`), an operator after a
+type suffix (`4096u32 * n`), `4096.e3`, `4096.`, a word (`4096 if strong else n`), a path, a comment that an operator
+follows (`4096 /* base */ * n`). A number at the end of its line, before a comment that ends the line, or before a backslash that ends the
+line, states
+none where the next line starts with an operator (`*`, `/`, `%`, `+`, `<`, `>`, `&`, `|`, `^`, `?`, `.`, or `-`
+and a number or a bracket, as below), unless the number's own line starts as a comment does (`#`, `//`, `/*`, `*`, `--`,
+`;`); `-` and a word on the next line is taken for a list item or an option. A next line that starts with `/` is
+taken for the rest of the expression also when it starts a comment. One line after the number's own is looked at
+and no more: an expression that goes on past a blank line, a comment line or a line that starts with a word is not
+followed. A number written the way a command line or a sentence writes it, with
+no `=` after a name, no `(` and no `:` and white space before it (`-b 4096`, `rsa:4096`, `rsa_keygen_bits:4096`,
+`--rsa-key-size 4096`, `--rsa-key-size=4096`), is ended as well by an option (`4096 -t rsa`), a word
+(`4096 bits`, `4096-bit`), a full stop that ends a sentence, and a redirection, a pipe, `&&` or `||` before
+something that is not a number (`4096 >> log`, `4096 && chmod 600 key`); a name and `:` with no white space after it is read this way in every
+file, a struct or object field included (`{modulusLength:4096 >> n}` shows 4096). What follows the character that ends a
+number is not read (`f(4096) * n`, `"-b 4096" + suffix`). The `-b` of an `ssh-keygen` command is read up to a `$`,
+a backtick or a bracket, so a size inside a command substitution on that line is not its size. A number below
+3072, which can only lower a row's size, is taken wherever it is whole and no arithmetic operator and operand
+follow it: `*`, `**` or `+` before a number, a name or a bracket; `-`, `/` or `%` before a number or a bracket, or before a name with white space right after the operator; `//`, `<<` or `>>` before a number or a bracket; a bracket is `(`, `[` or `{`; the operand may carry signs, with white space after them,
+or start with a point, three or more dashes in a row are no operator, and white space of any length may stand before the operator
+(`4096 / 2`, `2048 * 2` and `2048 ** n` state none; `2048 in the old build` lowers). No other operator is looked
+for after it, since a pipe, a redirection or a here-document follows a size on a command line
+(`genrsa 2048 > key.pem`): `2048 << n`, `2048 | 4096` and `2048 > n` lower too. A hybrid group name (`X25519MLKEM768`,
+`mlkem768x25519-sha256`) is a row of its own and its classical half is not read out of it; a classical group named
+beside it (`X25519MLKEM768:X25519`, `mlkem768x25519-sha256,curve25519-sha256`) is a row of its own. The hybrid
+names read are `X25519MLKEM768`, `SecP256r1MLKEM768` or `P256MLKEM768`, `SecP384r1MLKEM1024` or `P384MLKEM1024`,
+with `-` or `_` between any two of the parts or nothing (`P256-MLKEM-768`, `x25519_mlkem768`), `mlkem768x25519` and
+`sntrup761x25519`, and the Kyber drafts; `pq_triage` reads the same names. A name
+in another spelling (`P-256-MLKEM768`, `X25519-ML-KEM-768`) is read as its halves, each a row. nginx's
+`ssl_ecdh_curve` directive is not itself an ECDH row; the groups it names are rows. The round-3 names Kyber,
+Dilithium and SPHINCS+ (`pqcrypto_kyber::kyber_768`, `OQS_KEM_alg_kyber_768`, `OQS_SIG_alg_dilithium_3`) are rows of
+their own and are never read as ML-KEM, ML-DSA or SLH-DSA. `Cargo.toml` dependencies are read from the parsed file:
+`[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` (and the spellings `[dev_dependencies]` and
+`[build_dependencies]`, which Cargo took before the 2024 edition), `[workspace.dependencies]` and
+`[target.*.dependencies]`, as a table (`[dependencies.rsa]`), a dotted key (`p256.workspace = true`) or a renamed
+dependency (by its `package`). A dependency row, from `Cargo.toml` or `package.json`, carries a `dependency` field
+(the package) and names a library, not a key: `pq_triage` grades it from its primitive alone, so no number on its
+line and no name it was given states a key size, and a dependency on a package of one algorithm (`p384`,
+`ed25519-dalek`) is graded as that algorithm is. Its line is a pointer for the reader: the first line where the name
+stands as a key (`rsa = ...`, `[dependencies.rsa]`, `dependencies.rsa = ...`, with or without white space around
+the dots and inside the brackets), which may be a key of the same name in
+another table, and line 1 when none is found. In `package.json` it is the first line that starts with the name as a
+key (`"node-forge":`), which may be that key in another object; else the first line that holds the quoted name; else
+line 1. The search for those lines has a budget of characters read in proportion to the file's
+size, and in a manifest built to exhaust it the remaining rows cite line 1. Every dependency is a row either way. A
+file of many keys, tables or rows takes time in proportion to their number.
+
+**Certificates and keys.** Certificates, certificate requests and public keys are parsed for key type, RSA modulus
+size (the bit length of the modulus, RSASSA-PSS keys included; the modulus and the exponent are positive numbers
+written in the fewest bytes, and a key with a negative one is an `unparsed` row), curve (P-192, P-224, P-256, P-384, P-521, secp256k1
+and brainpoolP256r1/P384r1/P512r1; a key on another curve is named by the curve's object identifier and is a
+`REVIEW` row in the policy check, and so is an EC key whose parameter is the identifier of something that is not
+a curve, a post-quantum algorithm's included; a key on a curve the tool names is a point of that curve,
+uncompressed or compressed, of the curve's size, and bytes of another length are an `unparsed` row), signature
+algorithm and basicConstraints' cA flag (the `ca` field
+of a certificate key row). A certificate that holds basicConstraints more than once is a CA when any of them says
+so. The extensions are read in the shape RFC 5280 gives them: one list, each extension an identifier, at most one
+critical flag of one byte and one value, and basicConstraints one structure of at most the flag and a path length. A `ca` of
+null means the extensions are in another shape (a second list, a second value) or could not be read: the flag was
+not read, the certificate gains an `unparsed extensions of a certificate` row and the file is listed in
+`files_not_parsed`, and `pq_triage` grades the key as an end-entity key. A signature algorithm whose name holds SHA-1, MD5, MD4 or MD2 is `BROKEN`; one the tool does
+not name is a `REVIEW` row that gives its object identifier. A certificate names its signature algorithm twice (RFC
+5280 4.1.1.2); one whose two names differ is an `unparsed` row. The parts that stand between the ones read are
+held to their shapes too: a certificate's version is 1, 2 or 3 and its validity two times, a request's version is
+one byte, a signature algorithm's parameters are NULL or absent, and the parameters of an RSASSA-PSS or RSAES-OAEP
+identifier, a key's or a signature's, are NULL or the identifiers, counts and label RFC 4055 gives them (held as a
+keystore's attributes are, under Keystores below); one written otherwise is an `unparsed` row. An ML-KEM, ML-DSA, SLH-DSA, Ed25519, Ed448, X25519
+or X448 key is the size FIPS 203, 204 and 205 and RFC 8410 give it and its identifier carries no parameters: bytes
+of another length, or parameters, under such an identifier are an `unparsed` row. The PEM labels parsed are `CERTIFICATE`,
+`TRUSTED CERTIFICATE`, `X509 CERTIFICATE`, `PUBLIC KEY`, `RSA PUBLIC KEY`, `CERTIFICATE REQUEST` and
+`NEW CERTIFICATE REQUEST`, in any case (`Public Key` is read as `PUBLIC KEY`, as a decoder that takes any label
+reads it). A private key block is reported by type and line and never decoded. Any other label
+(`PKCS7`, `CMS`, `X509 CRL`, `DH PARAMETERS` and the rest) is a `REVIEW` row named `PEM block <LABEL>`, and a block
+that does not parse, whose body holds a byte that is neither base64 nor white space, or that holds no element (an
+empty body, white space, padding alone), is an `unparsed <LABEL>` row listed in `files_not_parsed`: a body is
+base64 in groups of four, padded at its end and nowhere else, and nothing in it is passed over. In a key file a BEGIN line whose
+label the tool does not read (longer than 80 characters in all, its spaces and hyphens counted; empty; not
+printable; or with two spaces or hyphens
+together) is an `unparsed PEM block` row, one a file with the number of such lines, and the file is listed in
+`files_not_parsed`: no block is dropped. A key file
+(`.pem`, `.crt`, `.cer`, `.der`, `.key`, `.pub`) in UTF-16 or UTF-32 is decoded by its byte-order mark; one with no
+PEM block is read as DER (certificates, certificate requests, public keys), a `.pub` file as OpenSSH keys (below);
+one that is neither is listed in `files_not_parsed`, unless it holds nothing: no bytes, white space alone, or a
+byte-order mark of UTF-16 or UTF-32 alone. A DER file or a PEM
+block that holds several certificates one after another gives the rows of each; bytes after one that do not parse are
+an `unparsed` row. A certificate, a certificate request and a public key hold the elements their formats give them:
+one with an element beside those is an `unparsed` row and is not read further. That covers an algorithm identifier
+of more than an identifier and one parameter, an optional field of a certificate (an issuer or subject identifier,
+the extensions) that stands twice or out of order, an RSA key that is not exactly two integers with nothing
+after them (its size is read from the modulus of such a key and from nothing else), and an RSA key whose
+`rsaEncryption` identifier carries parameters other than NULL or none (RFC 3279). A length and an object
+identifier are read as DER writes them and in no other encoding: a short length written in the long form, a length
+with a leading zero byte, or an identifier with a number written with a leading zero byte makes the element an
+`unparsed` row, so every identifier this tool reads is one the sweep below finds.
+
+What the tool does not read is swept for the object identifiers of the key algorithms it names (RSA, RSASSA-PSS,
+RSAES-OAEP, elliptic-curve keys, Ed25519, Ed448, X25519, X448, DSA, Diffie-Hellman, ML-KEM, ML-DSA and SLH-DSA),
+as those identifiers stand in DER. A certificate, a request or a public key that names one more often than its key
+and its signature algorithms account for (an alternative key in an extension, a key among a request's attributes)
+keeps its rows and gains an `unparsed part of a certificate` row (`of a certificate request`, `of a public key`),
+and the file is listed in `files_not_parsed`. The sweep finds an identifier written as it stands in DER: a key
+under an identifier the tool does not name, or encoded again inside a part not read (compressed, or as text), is
+not found, and a key written with no identifier (the two numbers of an RSA key alone) is not looked for in the
+parts that are not read: a name, a serial number, a signature's value, a unique identifier, a request's attribute,
+the value of an extension and the numbers of a DSA key's parameters. After the certificate of a
+`TRUSTED CERTIFICATE` block the trust data OpenSSL writes is expected and not read (its fields once each and in
+OpenSSL's order, each a label, an identifier or a list of object identifiers, as under Keystores below); anything
+else there, a value of another kind or a longer one, a certificate or public key inside it, and
+a key algorithm's identifier anywhere in it, is an `unparsed TRUSTED CERTIFICATE` row beside the certificate's
+rows. In a
+key file that holds PEM blocks, what stands outside them (on the two sides of a block on one line too, as words
+apart) is the text tools write around a block and is not read,
+with two exceptions: a line that holds an OpenSSH key (a type this tool reads, followed by a blob that is exactly
+a key of that type, as under OpenSSH keys below) is a row (a type followed by a blob in the key format, its bytes
+length-prefixed fields or its first field a key type this tool reads, that is not exactly a key of that type, one
+of another type or curve or one that holds more than its key, is an `unparsed OpenSSH key lines` row, and so is
+any other word that holds the start every key blob has, `AAAA` and the length and first letters of a type's
+name, such as a blob cut short, one a full stop or a sign touches, or one with no type before it), and bytes
+that are not text (a NUL or another control byte, as DER written after a block) are an
+`unparsed bytes outside the PEM blocks` row, with the file listed in `files_not_parsed`. A key file in UTF-16 or
+UTF-32 is swept before it is decoded, with or without PEM blocks, so a key algorithm's identifier among its bytes
+is that row too, whatever characters the bytes decode to; and so is any character beyond U+00FF in its decoded
+text, which is what bytes written beside the text decode to (a PKCS #1 RSA key names no algorithm), so a comment in
+such a file in a script beyond Latin-1 gives the row too. An X448 key is a row like
+an X25519 key. Every row that describes a key or a signature algorithm this tool parsed (of a certificate, a
+certificate request, a public key, an OpenSSH key, a certificate in a keystore) carries a `key` field holding the
+parsed description and nothing else, which `pq_triage` grades alone; a row for a part that was not read (a private
+key, an encrypted key or container, a check value) carries none, but for two `REVIEW` rows whose `key` field says
+what was not read: an OpenSSH certificate's signing key and signature, and an X.509 SSH key's certificate. Every row that stands for a thing held in a file and not for a name on a line of
+text (a key, a certificate, a PEM block in any file, a keystore entry, an OpenSSH key line, an `unparsed` row of
+one) carries `evidence: "file"`: `pq_triage` grades it from the row alone and does not read the line it cites,
+which holds encoded bytes.
+
+**OpenSSH keys.** Public keys in `*.pub`, `authorized_keys`, `administrators_authorized_keys`, `known_hosts` and
+`ssh_known_hosts` (and `authorized_keys2`, `known_hosts2` and `ssh_known_hosts2`) are read line by line, whatever its length, and RFC 4716 (SSH2) public key blocks are read too; a file in UTF-16 or
+UTF-8 with a byte-order mark is decoded. The types read are `ssh-ed25519`, `ssh-ed448`,
+`sk-ssh-ed25519@openssh.com`, `ecdsa-sha2-nistp256/384/521`, `sk-ecdsa-sha2-nistp256@openssh.com`, `ssh-dss` and
+`ssh-rsa`, and their OpenSSH certificate types. A line is a key when a type this tool reads is followed by a blob
+that is exactly a key of that type: the blob names the type, holds the fields that type gives a key and no field or
+byte after them. An `ssh-rsa` key is an exponent and a modulus and an `ssh-dss` key four numbers, each a positive
+number written in the fewest bytes; an Ed25519 key is 32 bytes and an Ed448 key 57; an ECDSA key is the curve name
+its type gives and an uncompressed point of that curve's size (RFC 5656); a security key also holds its
+application, a label. The size of an `ssh-rsa` key is the bit length of that modulus. A type with no blob after it,
+a blob that is not base64 or is cut short, a blob of another type or curve, a number written as a negative one or
+with a zero byte it does not need, and a blob that holds a field or bytes more than its key (a second key written
+after the first) is not a key, and a line with text and no key is a line with no key this tool reads. Every key
+on a line is a row, one written after another key included: OpenSSH takes what follows a key as its comment, and a
+key written there is a key the file holds all the same. Beside a key that is read, a word that looks like a key
+blob and is not one read (it holds the start every key blob has, above, or 40 base64 characters in a row: a blob
+cut short, one a full stop, a sign or one `=` too many touches, one of a type not read, one with no type before
+it) is an `unparsed OpenSSH key lines` row, so a comment that holds a long path or a digest is one too. An
+OpenSSH certificate is its certified key, read as above, and the certificate's own fields,
+which are walked to the end of the blob and not read: the key that signed the certificate and its signature are a
+`REVIEW` row of their own, `OpenSSH certificate signature (not read)`, so a certificate is never graded by its
+certified key alone. An RFC 4716 block is read by the same rule, from the type its blob names, and each of its
+header lines (a line with a `:`, and the lines that continue one) is read as a line is, so a key written in a
+header is a row. An `x509v3-*` key
+(RFC 6187) is a `REVIEW` row of category `key`; its certificate is not read. In a
+`.pub` file that holds PEM blocks, the lines outside them are read as OpenSSH keys too, each on the line number an
+editor gives it. The words of a line are what stands between white space and any character that is part of
+neither a key type nor base64 (a quote, a backslash, a bracket, a comma, `_`; an `=` before the end of its word,
+since base64 padding stands at a blob's end), so a key written inside quotes or brackets, or after a name and
+`=`, is read as any key is. One thing is taken out of a line of an OpenSSH key file first: the double-quoted value
+of an authorized_keys option (`command="..."`, a quote that follows `=` in the line's first word), which is never
+read as a key; outside the blocks of a `.pem`, `.crt`, `.cer` or `.key` file nothing is taken out. A header line
+of an RFC 4716 block that gives no key and names a key type (a word that is one, the points, signs and `=` at its
+ends apart) or holds such a word counts as a line with text and no key. A key file with text and no readable key is listed in `files_not_parsed`, and so is one where some lines
+give keys and other lines with text do not (an unknown type, a type with no key of that type after it, a damaged
+blob, an RFC 4716 block with no END line):
+the first five such line numbers and their count are named. A line that holds a control character no text holds
+(a NUL or another control byte, as DER written into a line) is such a line wherever it stands, in a comment and
+in a `.pub` file beside PEM blocks too, whatever else is read from it; in a UTF-16 or UTF-32 file a character
+beyond U+00FF, which is what bytes written into a line decode to there, makes its line such a line as well. An empty or comments-only file with no
+such line is not listed.
+`sshd_config` and `ssh_config` are read as configuration, `HostKey` paths named `ssh_host_<type>_key` included.
+
+**Keystores.** `.p12`, `.pfx`, `.jks`, `.jceks`, `.keystore` and `.truststore` files are read without a password:
+every certificate stored in the clear (a PKCS #12 certificate bag outside an encrypted container, every JKS
+certificate, and every JCEKS certificate that stands before a secret key entry), the algorithm of an unencrypted PKCS #12 key bag (named in a `private key block` row, `REVIEW`;
+never the key), and the algorithm protecting
+each encrypted part, which is reported `REVIEW` (its contents are unread, so they cannot be called safe) or `BROKEN`
+for RC2, RC4 and triple DES, in PKCS #12's own schemes and under PBES2; the PKCS #12 integrity MAC and JKS's SHA-1
+check are named. A PKCS #12 file holds one
+structure at each level (the file, its authenticated safe, a data container, a bag value) and the elements RFC 7292
+gives each structure (a container's type and content, whatever its type; an encrypted container's version, and its content's type (data),
+algorithm and bytes, each of its own kind; an encrypted key bag's algorithm and bytes; a bag's type, value and attributes; a certificate bag's type
+and value; the MAC's digest, salt and count), the algorithm that protects a part is an identifier and one
+parameter of identifiers, salts and counts (under PBES2 always a key derivation function and an encryption scheme, each
+such an algorithm), and a JKS or JCEKS file
+ends with its 20-byte digest after the entries its header counts, each private key entry one protected key (an
+algorithm and the encrypted bytes) and its certificates: an element or bytes beside those are not read,
+and the file gets an `unparsed keystore` row beside the rows that were read and is listed in `files_not_parsed`.
+A JKS file holds private key entries and trusted certificates and no other kind of entry, and a header that counts
+more entries than the file holds is read into the digest: both are that `unparsed keystore` row. A JCEKS file holds
+secret key entries too. One is a serialized Java object with no length written before it, so it is a `REVIEW` row,
+`JCEKS secret key entry`, and neither it nor the entries after it in the file are read; the row says so.
+A bag's attributes, the MAC's values and a JKS or JCEKS alias are not read, and they are held to what such a
+place holds: a label (a friendly name, an alias: text of at most 256 characters with no control character, in a
+BMPString, UTF8String, PrintableString or IA5String, or a JKS alias in UTF-8), an identifier, a salt or a digest
+(an OCTET STRING of at most 64 bytes), a count (an INTEGER of at most 8 bytes), an object identifier (well formed,
+of at most 64 bytes), a BOOLEAN of one byte or an empty NULL, in SEQUENCEs, SETs and context-tagged groups. A value of another kind (a BIT STRING, another string type), a longer one, a
+value that is a certificate or a public key whole, and a key algorithm's object identifier anywhere in them
+(inside a string or a number too) is an element the format does not hold there. The rule says what a label or an identifier
+may be, and nothing is searched for inside one: bytes that make text of that length are a label whatever they
+were written to hold, text is not decoded, and data spread over several values is not put together. Where the tool looks for a key, a SEQUENCE whose length is not written in DER counts as one, since
+it is not read. A PKCS #12 CRL bag is a `REVIEW` row, `certificate revocation list`: the list and the algorithm that signs
+it are not read.
+Tested against nine
+keystores OpenSSL 3.5.9 and the JDK's keytool wrote, held to what those tools print (`tests/vectors/keystores/`).
+Keystores are not in set 54, so their precision on real trees is not measured.
+
+**What is not read, and what that does to the verdict.** Vendored and build folders (names matched
+case-sensitively) are not read and are listed in `not_scanned`, and so are folders named `archive`, `archives` or
+`archived`, in any case and with or without `_` in front, alone or followed by a separator (`-`, `_`, `.`, a space)
+or a digit (`_archives`, `Archive`, `ARCHIVED-2024`); a folder named
+`archiver` is read. Symbolic links, Windows junctions and mount points are not followed and are counted in
+`symbolic_links`, by the same rule `cbom` uses, and the markdown says how many links were not followed. Under that
+rule a file whose whole text is one path naming a file in the tree counts as a link that git checked out as text;
+here such a file in scope is read when its line names an algorithm this tool reports (`curve.conf` holding
+`x25519` beside a folder of that name) or, in a configuration file, a group list member it does not name, so the
+rule hides no row. On Windows,
+folders and files whose names end in a dot or a space are read. Files over 2,000,000 bytes, binary files (a NUL
+byte and no byte-order mark) and anything that is not a regular file (a named pipe or a device, which is never opened) are listed in
+`files_not_read`. A PKCS #12 file whose SafeContents nest more than 8 deep, a `package.json` or `Cargo.toml` that
+does not parse, a key file with no key the tool reads, or any other file that cannot be parsed, is listed in
+`files_not_parsed` and the scan goes on; so is a folder that cannot be listed, by name, since the cryptography under
+it was not inventoried.
+
+Verdicts: `BROKEN-CRYPTO`, `MIGRATION-NEEDED`, `REVIEW-NEEDED`, `NOTHING-VULNERABLE-FOUND`, and `NOT-ANALYSED` when
+no file in scope was read (the report gives the number of files read). `NOTHING-VULNERABLE-FOUND` needs every file
+in scope read and every part of it accounted for: a file in `files_not_read` or `files_not_parsed`, a folder that
+could not be listed, or a `REVIEW` row gives `REVIEW-NEEDED`. Exit code 0 when nothing quantum-vulnerable or broken
+was found, 1 when something was, 2 when the run did not complete or no file in scope was read, as `cbom` does.
+
+On set 54 (PRECISION_CORPUS.md), read on a pre-release build, every one of 792 rows named the algorithm at its line;
+250 of the 550 source rows were on comment lines, so a row says a line names an algorithm, not that the code uses it.
+This build has no precision measurement of its own.
+
+## `pq_triage` (1.1.7)
+
+`python -m entrovouch.pq_triage REPORT.json [...] --root TREE [--policy NAME|FILE] [--date YYYY-MM-DD]` gives each
+component of a `cbom` or `pq_discover` report one class: `CURVE-256-CA`, `CURVE-256`, `EDDSA`, `CURVE-OTHER`,
+`RSA-LT-3072`, `RSA-SIZE-UNKNOWN`, `RSA-SIZE-STATED`, `DH-OR-DSA`, `CLASSICAL-ROOT-SIZE`, `PQ-PRE-STANDARD`,
+`HYBRID-RFC10024`,
+`HYBRID-TOP`, `PQ-BELOW-TOP`, `PQ-TOP`, `PQ-LEVEL-UNSTATED`, `HASH-BASED-SIG` or `OTHER`. The classes follow the asks
+published in the week of 2026-11-30: the NSA's inventory list of 2026-12-02 and the statement of the Cryptography Incident
+Review Group (CIRG, cirg.org, 2026-11-30) asking for the highest security level an application supports.
+
+**A report is taken as given.** The classes are only as good as the report: a hand-edited report (a `key` or a
+detail naming another algorithm than the row's primitive) is outside what this tool checks.
+
+**How a row gets its class.** A row's class comes from its own primitive and detail. The cited line refines that
+primitive only: the parameter sets of the same post-quantum family, the curves named for an elliptic-curve or EdDSA
+primitive that names none, an RSA modulus, and a hybrid group the primitive is one half of. Another algorithm on the
+same line never moves a row, so an X25519 row on a line that also names ML-KEM-1024 is `CURVE-256` and the
+ML-KEM-1024 row is `PQ-TOP`; an X25519 row whose line names `X25519MLKEM768`, and no X25519 on its own, is
+`HYBRID-RFC10024`. A row that names a library and, in brackets, the algorithms it holds
+(`libsodium/NaCl (Curve25519/Ed25519)`) is no half of a group: a hybrid's name on the line of an import does
+not move it. A half stands on its own when the line names it outside the hybrid's name, in a spelling read
+here or as the token the row quotes in its detail (a `CURVEP256` row beside `SecP256r1MLKEM768` is `CURVE-256`). A
+token a row quotes that stands on its line only inside a hybrid group's name (`MLKEM1024`, a part of
+`SecP384r1MLKEM1024`) is the group's and states no level for a name that stands on its own: an ML-KEM row on
+`ML-KEM, or SecP384r1MLKEM1024` is `PQ-LEVEL-UNSTATED`, on `ML-KEM-512, or SecP384r1MLKEM1024` it is
+`PQ-BELOW-TOP`, and on a line that names the group alone it takes the group's class. A row the report calls
+`VULNERABLE` or `BROKEN` is of the family its primitive names: a curve's name inside the detail of a row whose
+primitive is of no elliptic-curve family (the token `RSA_P256_SIGN` of an RSA row) states no curve, a
+Diffie-Hellman or DSA word inside the detail of an RSA or elliptic-curve row (`RSA_FFDHE_GROUP`) states no family, and a
+post-quantum, hybrid or hash-based name inside its detail (the token `RSA_MLKEM1024_select`, the argument in
+`EVP_PKEY_CTX_new_from_name(app->lms, "EC"`) never makes a classical row post-quantum or hash-based. Where the
+line names several levels of the row's family, the weakest is taken, and a hybrid row takes
+the weakest of the hybrids its line names (a `SecP384r1MLKEM1024` row on a line that also accepts `X25519MLKEM768`
+is `HYBRID-RFC10024`, and on a line that also accepts `mlkem768x25519` it is `PQ-BELOW-TOP`). Weakest is by this
+order, which is not the order a report lists its rows in: `CURVE-256-CA`, `CURVE-256`, `EDDSA`, `CURVE-OTHER`,
+`RSA-LT-3072`, `DH-OR-DSA` (the classes the built-in policies deny), `RSA-SIZE-UNKNOWN`, `RSA-SIZE-STATED`,
+`PQ-PRE-STANDARD`, `PQ-LEVEL-UNSTATED`, `OTHER` (the ones neither passes), `CLASSICAL-ROOT-SIZE`,
+`HYBRID-RFC10024`, `PQ-BELOW-TOP` (allowed to a date), `HYBRID-TOP`, `HASH-BASED-SIG`, `PQ-TOP`. A file name on the
+line counts as text: `see mlkem1024.go` gives a generic ML-KEM row the level 1024. A row with a `key` field (a key,
+certificate or keystore entry parsed by `pq_discover`) is graded from its primitive and that field alone: no line,
+subject, alias or neighbouring key is read for it. A key the report calls `VULNERABLE` or `BROKEN` is of the family
+its primitive names there too: a post-quantum name in its `key` field never makes it post-quantum. A row with a `dependency` field (a `Cargo.toml` or `package.json`
+dependency) is graded from its primitive alone: it names a library, so its line, its detail and the name it was
+given state no key size and no level. A row whose `evidence` is `file` (a PEM block, a keystore entry, an OpenSSH
+key line) is graded from its primitive and detail alone: no number and no name beside it on its line is read for
+it. A line that starts with `#`, `//`, `/*`, `*`, `--` or `;` keeps its class and is marked `comment line`; a C
+preprocessor line starts with `#` and carries the mark too.
+
+**RSA sizes.** A row parsed from a key (a certificate, a public key, an OpenSSH key, a keystore entry) has the
+length of its modulus, whatever that length is: `RSA-LT-3072` below 3072 bits (a 384-bit key too) and
+`CLASSICAL-ROOT-SIZE` from 3072 (a 20000-bit key too). Every other RSA row has
+only what text states, and text never makes a row `CLASSICAL-ROOT-SIZE`: a stated size below 3072 is `RSA-LT-3072`, a
+stated size of 3072 or more is `RSA-SIZE-STATED`, and no stated size is `RSA-SIZE-UNKNOWN`. The built-in policies
+give both of the last two REVIEW. `RSA-LT-3072` is the class of every RSA key below 3072 bits, which
+`top-level-2026-12` fails and `transitional-ir8547` allows until 2030-12-31, so under the transitional policy a
+line that states a small size moves its row from REVIEW to that allowance (a small number before an operator
+that is not looked for, `2048 << n`, too), and under neither policy does text
+give an RSA row a PASS that lasts past it. A number on a line is an operand of whatever the code goes on to do with it
+(`4096 / 2` on the next line, a later assignment), and a smaller number needs no name to be reported by, so a
+stated size is shown to the reviewer and is not a measurement; a policy of your own can allow `RSA-SIZE-STATED`
+if a line of text is evidence enough for you. A size is stated by the report's `key_size=`, by a size keyword that is a whole name in the row's
+detail or on the cited line (`key_size=`, `bits`, `rsa_bits`, `default_bits`, `modulusLength`, `RSA-2048`, `RSA4096`;
+not `hashbits`, `aes_key_size`, `aes.key_size` or the token `RSA_HASHBITS4096`; after `rsa` the number ends the
+name, so `rsa_4096_vectors` states none), or by a literal argument of the
+generating call on that line (`Rsa::generate(2048)`, `rsa.GenerateKey(rand.Reader, 2048)`, Java's `initialize(2048)`
+on that line or the next when the line names RSA, `generateKeyPairSync('rsa', { modulusLength: 2048 })`,
+`RSA_generate_key_ex`, `EVP_RSA_gen`, `EVP_PKEY_CTX_set_rsa_keygen_bits`). Of several, the smallest is the row's
+size. Any other number after a size keyword, at the end of another name or on the two lines either side, can only lower
+it (a number before the keyword is not its size): one below 3072 is taken, one of 3072 or more states nothing. So a key sized by a variable is `RSA-SIZE-UNKNOWN`
+whatever large number stands near it. A row parsed from a key has its parsed size alone (`RSA-3072`), of any
+length. In text a whole
+decimal number from 512 to 16384 is taken; a variable, a longer number, a number written with a digit separator, a
+fraction or an exponent, a number that starts with `0` (`04000`, `0x1000`), a number that an arithmetic operator
+and its operand follow (`4096 / 2`, `4096 * n`, `4096 >> 1`; after a number below 3072 the operators looked for are
+the ones `pq_discover` looks for, above), or a value outside that range gives `RSA-SIZE-UNKNOWN`. A
+number of 3072 or more is stated (`RSA-SIZE-STATED`) only where it is seen to end, by the rule `pq_discover`
+reads sizes with (above):
+the end of the line, a closing bracket, a comma, a semicolon, a quote, a comment or a template's end, and for a
+number written as a command line or a sentence writes it an option, a word or a full stop; anything else after it
+(`4096         * n`, `4096u32 * n`, `4096.e3`, `4096 if strong else n`, an operator at the start of the next
+line) gives `RSA-SIZE-UNKNOWN`. In a `.py`, `.pyw`, `.pyi`, `.lua` or `.jl` file `//` is an operator and ends no
+number (`key_size=4096 // n`). A type suffix leaves a whole number what it is (`Rsa::generate(4096usize)`,
+`Rsa::generate(4096_u32)`, `EVP_RSA_gen(4096UL)`, `rsa_bits = 4096u32;`). In a generating call the literal is the whole argument: up to eight
+white-space characters and the closing bracket or comma follow it.
+
+**Curves and levels.** Curve names are read with their boundaries (`P-256`, `P256`, `nistp256`, `secp256r1`,
+`prime256v1`, `CurveP256`, `EcdsaP256Sha256`; not `app-256`, `gp256` or `p2560`). On an elliptic-curve row the JWS
+names `ES256` and `ES256K` are `CURVE-256`, and `ES384` and `ES512` are `CLASSICAL-ROOT-SIZE`. Brainpool curves are
+`CURVE-256` at 256 bits and `CURVE-OTHER` at 384 or 512, also when written `brainpool_p256r1` or `brainpool256r1`.
+`EDDSA` is EdDSA named with no curve size, Ed448 included; Ed25519 and X25519 are `CURVE-256`.
+`CURVE-OTHER` is also X448 and every curve below 256 bits or binary: P-192, P-224, `secp160r1`, `prime239v1`,
+`sect571r1`, `c2pnb163v1`. The classes follow the post-quantum asks and do not grade classical strength: RSA-1024
+shares a class with RSA-2048, and P-192 with P-224, so a policy that allows the class until a date allows both.
+A level written with a space (`ML-KEM 768`) or after the top level and a `/` (`ML-KEM-1024/768`,
+`SLH-DSA-SHAKE-256f/128f`) lowers a row that another name gives the top level; alone it states none, since the
+number may count something else (`ML-KEM 768 bytes`). An SLH-DSA level is the number followed by `s` or `f` in its parameter set (`SLH-DSA-SHA2-128s` is `PQ-BELOW-TOP`,
+`SLH-DSA-SHAKE-256f` is `PQ-TOP`); the hash name's number is not a level. ML-KEM, ML-DSA or SLH-DSA named with no
+parameter set is `PQ-LEVEL-UNSTATED`. `HASH-BASED-SIG` is the stateful schemes: LMS, HSS and XMSS.
+`PQ-PRE-STANDARD` is a round-3 name, which is not the FIPS 203, 204 or 205 algorithm: Kyber512/768/1024, Dilithium,
+SPHINCS+, the draft hybrids X25519Kyber768Draft00 and SecP256r1Kyber768Draft00, and OpenSSH's `sntrup761x25519`;
+OpenSSH's `mlkem768x25519` is graded at ML-KEM-768's level, `PQ-BELOW-TOP`.
+
+**P-256 CA keys.** `CURVE-256-CA` is a CA certificate with a P-256 key. The Chrome Root Program's notice of
+2026-12-03 says Chrome stops trusting certificate chains that contain such a key from 2027-03-15; the keys of
+end-entity certificates are outside that notice, and so are CA keys on secp256k1 or brainpoolP256r1, which are
+`CURVE-256`. The class needs the `ca` field `pq_discover` writes (a `cbom` report has none) and is read from the
+certificate file alone: whether that certificate sits in a chain a browser's root store trusts, or in a private one
+the notice does not reach, is not read. A key whose `ca` is null (the flag could not be read) is graded as an
+end-entity key; `pq_discover` gives that certificate an `unparsed extensions of a certificate` row, which is
+REVIEW.
+
+**Reading the cited lines.** `--root` is read as `pq_discover` read it: each part of a cited path is matched against
+the folder's own listing by its Unicode NFC form (a name stored decomposed is found; where a folder holds two names
+of one NFC form, the report's path names both, so neither is opened); on Windows a name ending
+in a dot or a space is reached by its extended-length path; a link, a junction, `..` or an absolute path is never
+followed; anything that is not a regular file is never opened. Lines are decoded and numbered as `pq_discover` does
+it. A row whose cited line cannot be read carries the hint `cited line not read`, is classed from its primitive and
+detail alone, and is never PASS. One line is read for at most 100 of the rows that cite it (`pq_discover` gives a
+line one row a primitive, far fewer); the rows past that carry the same hint. Rows that say the same of a line
+(one primitive, detail, status, category and `ca`) are graded once, and what a cited line and the two lines either
+side of it hold is read once for that line, not once for each row. A file is read once and its lines
+are counted by the file, under whatever spellings of its name a report cites it. So a cited line is read at most
+100 times whatever the report holds, and the time a report takes is bounded by its size plus 100 readings of the
+lines it cites. Without `--root` no cited line is read, a warning says so, and no
+row that cites a line is PASS; a row parsed from a key, a dependency row, a row whose `evidence` is `file` and a
+row that cites no line (its line is 0, or the row has no `line`) are graded from the row alone, with or without `--root`.
+
+**The policy check.** With a policy, each row gets FAIL, REVIEW or PASS and the command exits 1 on any FAIL, so it
+can run as a CI gate. Two draft policies are built in, `top-level-2026-12` and `transitional-ir8547`; they are
+written from the advisories and are no authority's policy. `transitional-ir8547` takes its two dates from IR 8547,
+which deprecates the quantum-vulnerable algorithms after 2030 and disallows them after 2035; which class ends at
+which of the two is this draft's choice: `CLASSICAL-ROOT-SIZE` is allowed to the later date and the other classical
+classes to the earlier.
+
+| Class | `top-level-2026-12` | `transitional-ir8547` |
+|---|---|---|
+| `CURVE-256-CA` | FAIL | PASS until 2027-03-14 |
+| `CURVE-256`, `EDDSA`, `CURVE-OTHER`, `RSA-LT-3072`, `DH-OR-DSA` | FAIL | PASS until 2030-12-31 |
+| `CLASSICAL-ROOT-SIZE` | PASS until 2031-12-31 | PASS until 2035-12-31 |
+| `HYBRID-RFC10024` | PASS until 2030-12-31 | PASS for key establishment |
+| `PQ-BELOW-TOP` | PASS until 2030-12-31 | PASS for key establishment and signatures |
+| `HYBRID-TOP` | PASS for key establishment | PASS for key establishment |
+| `PQ-TOP` | PASS for key establishment and signatures | PASS for key establishment and signatures |
+| `HASH-BASED-SIG` | PASS for signatures | PASS for signatures |
+| `PQ-PRE-STANDARD`, `PQ-LEVEL-UNSTATED`, `RSA-SIZE-UNKNOWN`, `RSA-SIZE-STATED`, `OTHER` | REVIEW for key establishment or signatures | REVIEW for key establishment or signatures |
+
+A status of `BROKEN` is FAIL under both. A class allowed for one purpose is REVIEW for the other, and a row that
+may be either (its category is `signature/kem`) passes on a class allowed for both; a `HYBRID-` class is
+key establishment's, since such a row is the half of a group its line names (a hybrid group of another class,
+`mlkem768x25519` or a pre-standard one, passes such a row on a class allowed for both). The check fails
+closed: a row that is neither key establishment nor a signature is PASS only when its status says what it is (`SAFE`,
+or `cbom`'s `112-BIT` and `WEAK-RNG`, which are not quantum findings), and an allowance until a date passes key
+establishment and signature rows only: a private key in source is not read, and the class a name beside it gives
+it passes nothing. A row whose kind or contents were not read (a
+private key, an encrypted keystore part, a library of more than one algorithm, a block that did not parse), a
+key establishment or signature row that names a library and, in brackets, the algorithms it holds with `/`
+between them, as `cbom` and `pq_discover` write one
+(`NaCl (Curve25519/Ed25519)`, `noble curves (ECC/EdDSA)`, with brackets inside the list or an open one too: which
+of them is used was not read), a row that lacks its primitive (one with no letter and no digit, white space alone
+included),
+category or status, a row whose status is not one a report gives (`SAFE`, `112-BIT`, `WEAK-RNG`, `PQ-PENDING`,
+`REVIEW`, `VULNERABLE`, `BROKEN`, spelled so), a row whose line is not a line number (text, `null`, or below zero), a row
+whose class is not one of
+the seventeen above, and a row whose cited line was not read are REVIEW. A denial comes first, and an allowance
+that has run out is one: a row whose class or status the policy denies, or whose class was allowed until a date
+now past, is FAIL whatever it lacks (a row graded with no `--root` too, on the class its own words give it). A row whose status in the report is `REVIEW`, or is not one a report gives,
+is never PASS, whatever its class: it is FAIL where the policy denies its class or an allowance has run out, and
+REVIEW otherwise, so a block or a list member the report did not read does not pass on a name its label or detail
+quotes. Each file
+the report lists in `files_not_read` or `files_not_parsed` is a REVIEW row of its own (`file not read`, `file not
+parsed`; one name or one object where a report writes a list is a list of one, and only an `unparsed` row whose
+own status is `REVIEW` stands in for its file's), and a report whose verdict is `NOT-ANALYSED` gives a REVIEW row too, so the check never comes out all PASS
+over a report that lists a file as not read or not parsed. What a report leaves out by its rule is not a row: the
+folders it skips (`not_scanned`) and the links it does not follow are named in the result (`out_of_scope`, and a
+line of the markdown; a link count is a whole number up to 10^12, and anything else in its place is not counted),
+and nothing in them is graded. `--skip-tests` leaves out the rows of files in a folder named `test`,
+`tests`, `testing`, `fixture` or `fixtures`, of files whose name starts with `test_` or ends with `_test.py`,
+`_test.go` or `_test.rs`, and of `conftest.py`, in any case; a file the report did not read or parse is a REVIEW
+row with it too, and the result records `skip_tests`. The command refuses a file that is not a report, a
+`--policy` given an empty name, and a
+report or policy file nested deeper than 900 levels (exit 2); called from
+Python, `build` gives an input that is not a report one REVIEW row, `not a report`, sets no limit on depth, and
+takes as its policy what `load_policy` returned. The fields this tool writes (`report`, `triage`, `hint`,
+`incomplete`, `policy_verdict`, `policy_reason`) are its own: one that a report's row carries is dropped, never
+shown as a result. The command prints in UTF-8; `main` called from Python prints in the encoding of the
+stream it is given, a character it cannot hold escaped. An output file that cannot be written is an error,
+exit 2. REVIEW does not change the exit code: read
+`policy_counts`. `--policy FILE` takes your own in the same JSON
+shape: `deny`, `kem` and `signature` are lists of classes, `deny_quantum` a list of statuses, `allow_until` an object
+of class to a date written YYYY-MM-DD, and `name` its name. A field of another name (a misspelled `deny` would
+deny nothing) or one given twice, an unknown class or status, a value of another type and a date in another
+form are refused, exit 2.
+
+On set 54, on a pre-release build, a stratified read of 109 rows outside `OTHER` found 104 graded right. The rules
+of this release were then written with those rows in view (the class `CURVE-OTHER`, the weakest-level rule, the
+primitive's family over a stray RSA token, and the rules above), so those figures are tuning data: this build's
+precision on code it was not tuned on is not measured.
 
 ## `sbom`
 

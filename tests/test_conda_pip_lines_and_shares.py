@@ -74,12 +74,12 @@ def test_many_long_same_host_addresses_on_one_line_are_swept_in_time_in_proporti
     def text(n):
         return "channels: [!!str x, " + ", ".join(host + f"{i:06d}" + "x" * 150 for i in range(n)) + "]\n"
 
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     _, remotes, errors, _ = _read(text(6000))
-    first = time.perf_counter() - t0
-    t0 = time.perf_counter()
+    first = time.process_time() - t0
+    t0 = time.process_time()
     _read(text(12000))
-    second = time.perf_counter() - t0
+    second = time.process_time() - t0
     assert errors and len(remotes) >= 6000
     assert second < 4 * first + 1.0
 

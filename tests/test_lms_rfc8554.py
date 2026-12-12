@@ -165,13 +165,18 @@ def test_a_key_is_never_overwritten_and_is_exhausted_at_the_last_leaf(tmp_path):
 
 
 def test_reports_are_not_signed_with_lms():
-    """The report signer and the report format are unchanged: nothing outside this module and its tests uses it."""
+    """The report signer and the report format are unchanged: nothing outside this module, its tests and
+    `lms_report` (1.1.7, a DETACHED signature written beside a report, never into it) uses it."""
     from entrovouch import signer
     assert signer.ALGORITHM == "Lamport-Merkle-SHA3-256 (hash-based, post-quantum)"
     import re
     for p in (REPO / "entrovouch").glob("*.py"):
-        if p.name != "lms.py":
-            assert not re.search(r"\blms\b", p.read_text(encoding="utf-8")), p.name
+        # pq_discover and pq_triage name LMS as an algorithm they DETECT; what is held here is that no module but
+        # lms_report imports the LMS module
+        if p.name not in ("lms.py", "lms_report.py"):
+            text = p.read_text(encoding="utf-8")
+            assert not re.search(r"^\s*from\s+(\.|entrovouch)\s*(\.?lms\b|import\s+lms\b)", text, re.M), p.name
+            assert not re.search(r"^\s*import\s+entrovouch\.lms\b", text, re.M), p.name
 
 
 def test_conformance_states_the_scope_of_the_claim():

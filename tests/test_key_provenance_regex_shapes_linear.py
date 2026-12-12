@@ -42,8 +42,8 @@ def _child(argv, input=None):
 
 def _timed(call, text):
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); from entrovouch import key_provenance as kp; "
-            "text = sys.stdin.buffer.read().decode(); t = time.perf_counter(); "
-            f"r = ({call})(text); print(time.perf_counter() - t, bool(r))")
+            "text = sys.stdin.buffer.read().decode(); t = time.process_time(); "
+            f"r = ({call})(text); print(time.process_time() - t, bool(r))")
     p = _child([sys.executable, "-I", "-c", code, ROOT], input=text.encode())
     assert p.returncode == 0, p.stderr
     took, answer = p.stdout.decode().split()
@@ -233,8 +233,8 @@ def _files(n):
 def test_a_one_megabyte_run_in_a_value_or_a_name_is_read_in_a_few_seconds(tmp_path, name, text, want):
     (tmp_path / name).write_text(text, encoding="utf-8", newline="")
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); "
-            "from entrovouch.key_provenance import scan_key_provenance; t = time.perf_counter(); "
-            "r = scan_key_provenance(sys.argv[2]); print(time.perf_counter() - t, r.verdict, len(r.findings))")
+            "from entrovouch.key_provenance import scan_key_provenance; t = time.process_time(); "
+            "r = scan_key_provenance(sys.argv[2]); print(time.process_time() - t, r.verdict, len(r.findings))")
     p = _child([sys.executable, "-I", "-c", code, ROOT, str(tmp_path)])
     assert p.returncode == 0, p.stderr
     took, verdict, found = p.stdout.decode().split()

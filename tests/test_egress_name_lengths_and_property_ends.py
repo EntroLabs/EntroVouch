@@ -128,9 +128,9 @@ names = "".join(f"var {'a' * j} = new Image();\n" for j in range(1, k + 1))
 line = "x = " + run * k + ".src = 'https://evil.example.com/x';"
 lines = [line] * 700
 made = m._created_element_src_re(names)
-t = time.perf_counter()
+t = time.process_time()
 found = sum(1 for ln in lines for _ in made.finditer(ln))
-print(found, time.perf_counter() - t)
+print(found, time.process_time() - t)
 '''
 
 
@@ -177,9 +177,9 @@ d = Path(tempfile.mkdtemp())
 p = d / fname
 p.parent.mkdir(parents=True, exist_ok=True)
 p.write_text(text, encoding="utf-8", newline="\n")
-t = time.perf_counter()
+t = time.process_time()
 r = m.audit(d)
-print(len(r.findings), time.perf_counter() - t)
+print(len(r.findings), time.process_time() - t)
 '''
 
 

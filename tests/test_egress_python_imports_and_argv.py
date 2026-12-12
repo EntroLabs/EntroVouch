@@ -529,19 +529,28 @@ def test_a_long_cell_type_is_shown_with_both_quotes(tmp_path):
 
 
 # ---------------------------------------------------------------- a long dotted module name costs what its parse does
-def test_a_long_dotted_import_is_read_in_linear_time(tmp_path):
+def test_a_long_dotted_import_is_read_in_linear_time(tmp_path, monkeypatch):
+    # Python's own parser takes seconds on the longer name, so its time is measured inside the reading and left out
     import ast
     import time
+    parse, parsing = ast.parse, []
+
+    def timed(*args, **kwargs):
+        t0 = time.process_time()
+        try:
+            return parse(*args, **kwargs)
+        finally:
+            parsing.append(time.process_time() - t0)
+
+    monkeypatch.setattr(ast, "parse", timed)
     times = []
     for k in (10000, 40000):
         src = "import socket\nimport a" + ".b" * k + "\n"
-        t0 = time.perf_counter()
-        ast.parse(src)
-        parse = time.perf_counter() - t0
-        t0 = time.perf_counter()
+        parsing.clear()
+        t0 = time.process_time()
         found = _kinds(tmp_path, src)
-        times.append(time.perf_counter() - t0 - parse)
-        assert "network-import" in found
+        times.append(time.process_time() - t0 - sum(parsing))
+        assert "network-import" in found and parsing
     # four times the components: well under the sixteen times a cost that grows with the square would take
     assert times[1] < max(8 * times[0], 0.5), times
 
@@ -572,9 +581,9 @@ def test_a_tree_of_dotted_imports_is_read_in_linear_time(tmp_path):
         root = tmp_path / str(files)
         root.mkdir()
         _package_tree(root, files)
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         rep = audit(root, label="t")
-        times.append(time.perf_counter() - t0)
+        times.append(time.process_time() - t0)
         assert len(rep.findings) == 8 * files // 5
     # eight times the files: a cost that grows with the square would take sixty-four times as long
     assert times[1] < max(10 * times[0], 1.5), times
@@ -1012,9 +1021,9 @@ def test_calls_after_a_run_of_unknown_star_imports_are_read_in_linear_time(tmp_p
     times = []
     for k in (3000, 12000):
         src = "from os import *\n" + "".join(f"from mylib{i} import *\n" for i in range(k)) + "system('x')\n" * k
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         found = _kinds(tmp_path, src)
-        times.append(time.perf_counter() - t0)
+        times.append(time.process_time() - t0)
         assert found.count("unresolved-call") == k
     # four times the star imports and four times the calls: a cost that grows with their product takes sixteen times
     assert times[1] < max(8 * times[0], 1.0), times
@@ -1312,9 +1321,9 @@ def test_compound_body_imports_before_a_run_of_maybe_bindings_are_read_in_linear
     for k in (1500, 6000):
         src = ("".join(f"if X{i}:\n    from os import system\n" for i in range(k))
                + "".join(f"if Y{i}:\n    from platform import *\n" for i in range(k)) + "system = print\n")
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         assert not _kinds(tmp_path, src)
-        times.append(time.perf_counter() - t0)
+        times.append(time.process_time() - t0)
     # four times the imports and four times the star imports: a cost that grows with their product takes sixteen times
     assert times[1] < max(8 * times[0], 1.0), times
     # the window still opens past the run: a call there that may run a handing-on function is not resolved

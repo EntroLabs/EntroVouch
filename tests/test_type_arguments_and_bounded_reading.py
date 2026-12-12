@@ -144,9 +144,9 @@ def _best_time(fn, arg, runs=3):
     """The fastest of a few timings: interference from other processes only ever adds time."""
     best = float("inf")
     for _ in range(runs):
-        start = time.perf_counter()
+        start = time.process_time()
         fn(arg)
-        best = min(best, time.perf_counter() - start)
+        best = min(best, time.process_time() - start)
     return best
 
 

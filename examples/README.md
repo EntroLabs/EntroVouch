@@ -16,10 +16,10 @@ Then compare **one value** per report:
 
 | Report | Value to compare | Expected |
 |---|---|---|
-| `reports/egress.json` | `findings_digest` | `7dd70a50cce436a2267e6fa677b1b183a114c0bf2ccef4b829b863fbe3199777` |
+| `reports/egress.json` | `findings_digest` | `e64b89874a200790d0dc57cb45e5c7e1978731d4f5ce87938b023e1c2c3f5c73` |
 | `reports/egress.json` | `subject_digest` | `0b1c519d12ce52b1801691b769d9eb3dbeda3f1d5c88d47da5b9174f9c113b2f` |
-| `reports/cbom.json` | `findings_digest` | `f2704efb8a127424a6c63bc4212760fec8a2828df0420f3a08fb9e2bb3f8239e` |
-| `reports/sbom.json` | `findings_digest` | `7f21656608b2415b4c81cdc1822bf4970378be8fd4b5031616682a4d470a2c1e` |
+| `reports/cbom.json` | `findings_digest` | `ec2dffd0993d4f374b6b816e86080ad68c0e9bcb48d33e8ae29d7bf15e8dfc85` |
+| `reports/sbom.json` | `findings_digest` | `5ebdd43b7c71561fa11e11704840a0fa9275b09921d03db4251dd7d7102a0bf8` |
 
 ```bash
 python -c "import json;print(json.load(open('examples/reports/egress.json'))['findings_digest'])"
@@ -61,12 +61,13 @@ python -m entrovouch.verify examples/signed/egress.json --root eb309717634b3a9bd
 
 It prints `ATTESTED`. Without `--root` it prints `UNVERIFIED`, and after any change to a value in the file, `TAMPERED` (or an error, exit 2, if `tool` no longer
 names a report this tool signs);
-reformatting the JSON does not change what is signed. Its
-`findings_digest` is the one in the table above, because it is the same audit. The key is not in this repository,
-so `regenerate.py` does not re-sign it. The two tests hold it to the current audit together:
-`tests/test_signed_example.py` fails when the signed copy is from another version or no longer matches
-`reports/egress.json`, and `tests/test_examples_reproduce.py` fails when that report no longer matches the current
-audit.
+reformatting the JSON does not change what is signed. It was signed by version 1.1.6, and 1.1.7 changed no
+finding, so it was not signed again: its findings, verdict, target and subject digest are the current audit's, and
+its `findings_digest` differs from the one in the table above only because the digest covers `tool_version`. The key
+is not in this repository, so `regenerate.py` does not re-sign it. The two tests hold it to the current audit
+together: `tests/test_signed_example.py` fails when the signed copy, with its version set to the current one, no
+longer hashes to `reports/egress.json`'s digest, and `tests/test_examples_reproduce.py` fails when that report no
+longer matches the current audit.
 
 Exit codes for the scanners are in the [root README](../README.md#exit-codes).
 `sbom` exits 0 if it ran and read every manifest, and 1 when its verdict is `INCOMPLETE`; whether the BOM lists

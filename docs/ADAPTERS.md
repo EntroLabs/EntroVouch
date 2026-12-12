@@ -85,8 +85,16 @@ that were checked. The request asks the Timestamp Authority to put its certifica
 nonce field holds the value `request` printed. A TSTInfo or an integer anywhere else in the token, such as in an
 unsigned attribute, does not count. Without `--nonce`, any other file that is one DER sequence passes when it holds
 the digest anywhere, and the command says that is containment, not an imprint match; with `--nonce` it fails,
-because there is no TSTInfo to read a nonce from. Without `--nonce` it says the nonce was not checked. The TSA's
-signature and certificate chain are not verified; the command prints the `openssl ts -verify` line that checks them.
+because there is no TSTInfo to read a nonce from. Without `--nonce` it says the nonce was not checked.
+
+With `--tsa-cert tsa.crt` (1.1.7) it also verifies the TSA's signature against the certificate you pin
+(`entrovouch/tsa_verify.py`, stdlib only, offline): exactly one SignerInfo naming that certificate, the content-type
+and message-digest attributes, a signing-certificate attribute (v1 or v2) whose hash is the pinned certificate's, the
+certificate's extended key usage exactly one critical id-kp-timeStamping, the signature (RSA PKCS #1 v1.5, or ECDSA
+on P-256 or P-384; RSASSA-PSS is refused, not verified), and genTime inside the certificate's validity. It builds no
+chain: the pinned certificate is trusted as given, and a token from another certificate of the same authority fails.
+The certificate is DER or PEM; a file holding several certificates is refused (exit 2) rather than guessed from.
+Without `--tsa-cert` the signature is not verified, and the command prints the `openssl ts -verify` line that does.
 
 ## SARIF
 

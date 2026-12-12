@@ -136,7 +136,7 @@ import sys, time
 sys.path.insert(0, sys.argv[1])
 import entrovouch.no_egress_auditor as m
 name, n = sys.argv[2], int(sys.argv[3])
-t = time.perf_counter()
+t = time.process_time()
 if name == "created":
     lines = [f"var a{k} = new Image();" for k in range(n)] + ["a1.src = 'https://evil.example.com/x';"]
     made = m._created_element_src_re("\n".join(lines))
@@ -144,7 +144,7 @@ if name == "created":
 elif name == "process":
     text = "".join(f"const c{k} = require('child_process');\n" for k in range(n)) + "c1.exec('curl x');\n"
     found = sum(f.kind == "subprocess-shell" for f in m._js_expression_findings(text, m._strip_js_comments(text), "a.js"))
-print(found, time.perf_counter() - t)
+print(found, time.process_time() - t)
 '''
 
 

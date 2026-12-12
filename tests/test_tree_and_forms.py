@@ -111,9 +111,9 @@ PORTABLE_TREE = {
     "notes.rst": "not read\n",
 }
 PORTABLE_DIGESTS = {
-    "egress": "e6bd6f6cad9aae02c298a7ee8dbaa8404530edcd5e851525a5cd174f665f4f20",
-    "cbom": "ab9d34b511522d0012d8a1832aa8b5655b898da509a6d57c33864817018b3ddd",
-    "sbom": "c9131a8ff6560877b89cf24ac2daed9d3a0bcd713c08990be3d236ebdc58d449",
+    "egress": "9012a32ab42eb5cc9b287421b949cd8b8d6e0484b459266e3730d8e1c5e92691",
+    "cbom": "e08f5aea87e041ed479fd5170e300091b668442c1ccb3656113afd302f497b08",
+    "sbom": "305587afb001bd647d7ddf8fedd38a8eb8e5be8f83391b759547e5a06e7d0d16",
 }
 
 

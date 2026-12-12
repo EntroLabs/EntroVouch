@@ -15041,7 +15041,12 @@ def _audit(target: Path, label: str | None, signer: "MerkleSigner | None") -> Au
 
 _MD_SPECIAL = re.compile(r"([\\`*_{}\[\]()<>#+!|~])")
 # What a GitHub-flavoured renderer turns into a link on its own: a scheme URL, a `www.` name, an e-mail address.
-_MD_AUTOLINK = re.compile(r"(?i)[a-z][a-z0-9+.-]*://\S+|\bwww\.\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+_MD_AUTOLINK = re.compile(r"(?i)[a-z][a-z0-9+.-]*://\S+|(?<![A-Za-z0-9])www\.\S+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+# The characters that reorder the text around them (Unicode's bidirectional controls): shown as escapes, so a name
+# cannot be shown as another.
+_REORDERS = re.compile(r"[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
 
 
 def markdown_cell(text, in_table: bool = True) -> str:
@@ -15051,6 +15056,7 @@ def markdown_cell(text, in_table: bool = True) -> str:
     # every control character but the tab (a line break, an escape sequence a terminal would act on), the C1
     # controls (NEL among them, which `str.splitlines` breaks at) and the line and paragraph separators
     t = re.sub(r"[\x00-\x08\x0a-\x1f\x7f-\x9f  ]", " ", str(text))
+    t = _REORDERS.sub(lambda m: f"\\u{ord(m.group(0)):04x}", t)
     out, at = [], 0
     for m in _MD_AUTOLINK.finditer(t):
         link = m.group(0).rstrip(".,:;!?*_~'\")]")      # trailing punctuation is not part of a link
@@ -15079,7 +15085,7 @@ def markdown_code(text, in_table: bool = True, note: bool = True) -> str:
     # (the C1 controls too: U+0085, NEL, breaks a line wherever `str.splitlines` or a terminal reads the text)
     t = re.sub(r"[\x00-\x1f\x7f-\x9f]", lambda m: f"\\x{ord(m.group(0)):02x}", str(text))
     # (and the line and paragraph separators, U+2028 and U+2029)
-    t = re.sub(r"[؜‎‏‪-‮⁦-⁩  ]", lambda m: f"\\u{ord(m.group(0)):04x}", t)
+    t = re.sub(_REORDERS.pattern[:-1] + r"\u2028\u2029]", lambda m: f"\\u{ord(m.group(0)):04x}", t)
     shown = t.replace("|", "\\|") if in_table else t
     run = max((len(r) for r in re.findall(r"`+", shown)), default=0)
     pad = " " if run else ""

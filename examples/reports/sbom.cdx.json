@@ -3,7 +3,7 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-30T01:32:01.511842+00:00",
+    "timestamp": "2026-12-05T08:18:18.106482+00:00",
     "lifecycles": [
       {
         "phase": "pre-build"
@@ -14,7 +14,7 @@
         {
           "type": "application",
           "name": "ENTROVOUCH SBOM",
-          "version": "1.1.6"
+          "version": "1.1.7"
         }
       ]
     },
@@ -42,7 +42,7 @@
       },
       {
         "name": "entrovouch:findingsDigest",
-        "value": "7f21656608b2415b4c81cdc1822bf4970378be8fd4b5031616682a4d470a2c1e"
+        "value": "5ebdd43b7c71561fa11e11704840a0fa9275b09921d03db4251dd7d7102a0bf8"
       },
       {
         "name": "entrovouch:subjectDigest",

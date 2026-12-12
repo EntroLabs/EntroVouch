@@ -281,9 +281,9 @@ def test_one_bracket_pass_finds_what_the_bounded_scan_finds(code):
 
 def test_a_megabyte_of_calls_is_read_in_one_bracket_pass(tmp_path):
     text = "fetch(" * ((1 << 20) // 6) + "\n"
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     found = _found(tmp_path, "x.js", text)
-    elapsed = time.perf_counter() - t0
+    elapsed = time.process_time() - t0
     assert found == [(1, "network-call")]
     assert elapsed < 12 * SLOW, elapsed
 

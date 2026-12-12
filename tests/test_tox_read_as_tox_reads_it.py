@@ -85,9 +85,9 @@ def test_ordinary_tox_lines_stay_unreported(tmp_path):
 def test_a_long_tox_file_is_read_in_time_in_proportion_to_its_length(tmp_path):
     def run(n):
         (tmp_path / "tox.ini").write_text("[testenv]\ndeps =\n" + "    git+https://evil.example/r\n" * n, encoding="utf-8")
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         manifests.collect_manifests(tmp_path)
-        return time.perf_counter() - t0
+        return time.process_time() - t0
     first, second = run(20_000), run(40_000)
     assert second < 4 * first + 1.0 and second < 20
 
@@ -95,9 +95,9 @@ def test_a_long_tox_file_is_read_in_time_in_proportion_to_its_length(tmp_path):
 def test_many_includes_in_a_conda_file_are_swept_in_time_in_proportion():
     def run(n):
         text = "dependencies:\n  - pip:\n    - !t x\n" + "".join(f"    - -r r{i}.txt\n" for i in range(n))
-        t0 = time.perf_counter()
+        t0 = time.process_time()
         manifests._read_environment_yml(text, "environment.yml")
-        return time.perf_counter() - t0
+        return time.process_time() - t0
     first, second = run(20_000), run(40_000)
     assert second < 4 * first + 1.0
 

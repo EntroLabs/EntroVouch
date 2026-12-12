@@ -1,0 +1,1 @@
+ENTROVOUCH RFC 3161 test vector: the data a timestamp is asked for.

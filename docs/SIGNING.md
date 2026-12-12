@@ -100,13 +100,32 @@ defines and for the SHA-256/192, SHAKE256/256 and SHAKE256/192 sets RFC 9858 add
 from a seed as RFC 8554 Appendix A describes, using the RFC 8554 SHA-256 sets at heights 5 and 10 only. It verifies
 both test cases of RFC 8554 Appendix F and reproduces test case 2 byte for byte; it verifies the 4 test cases of
 RFC 9858 Appendix A (SHA-256/192, SHAKE256/192 and SHAKE256/256) without reproducing them, since it does not sign
-with those sets; and it gives the published answer on all 8 LMS sigVer vectors NIST publishes in its ACVP-Server
-repository, which cover two SHA-256/192 sets. That is the
+with those sets; and it gives the published answer on all 16 LMS sigVer vectors NIST publishes in its ACVP-Server
+repository (8 in each of the revisions `1.0` and `SP800-208`), which cover two SHA-256/192 sets. That is the
 whole of its conformance claim, and running NIST's vectors is not CAVP validation. It is not validated under NIST
 SP 800-208, which allows LMS signing only inside a hardware module. Its key is a file with the same one-time rule as
 the report signer: the next unused leaf is written before a signature is computed, a used leaf is refused, and a
 state file that moved backwards while the key is loaded is refused; a copied or restored file can still bring a used leaf back, so call
-`advance` past every leaf the copy may have missed. It does not sign reports, and the report format does not use it.
+`advance` past every leaf the copy may have missed. The report format does not use it: a report is signed by the
+Lamport-Merkle signer above, as before.
+
+## A detached LMS signature over any report (`lms_report`, 1.1.7)
+
+`python -m entrovouch.lms_report` adds a second signature beside a report without changing the report: an RFC 8554
+LMS signature (SHA-256, n = m = 32, heights 5 or 10) made with `entrovouch.lms` over a short statement,
+`entrovouch/lms-detached/v1` and a newline followed by canonical JSON of the format, a one-line label, the LMS public
+key and the report's SHA-256. The envelope written beside the report (`REPORT.lms.json`) holds those four fields and
+the signature. Any RFC 8554 verifier can check it from the statement; the tests check every envelope with
+`lms_verify`, so this adds no signature algorithm of its own.
+
+    python -m entrovouch.lms_report init-key KEY.json [--height 5|10]     # prints the public key to pin
+    python -m entrovouch.lms_report sign REPORT --key KEY.json --label "PQ Readiness Snapshot, <system>, <date>"
+    python -m entrovouch.lms_report verify REPORT REPORT.lms.json --public-key <hex>
+
+Verification takes the expected public key from the reader, never from the envelope. `init-key` refuses to overwrite
+a key file. Exit code: 0 done or valid, 1 the signature, the report or the key does not match, 2 the run did not
+complete. The key has the one-time rule above, with the same limit: a copied or restored key file can bring a used
+leaf back. It is not validated under SP 800-208.
 
 ## Issuance log
 
@@ -134,6 +153,15 @@ note: origin, tree size and root, then a signature line.
   `python -m entrovouch.no_egress_auditor --key PATH --advance-key N` on it, with `N` at least the number of
   checkpoints the other copy could have signed. Do not roll the log directory back either: a copy of it older than
   a checkpoint already handed out, appended to, signs trees that do not extend that checkpoint, which is a fork.
+  The outside reference for both rules, the state updated before a signature is released (RFC 10033 Section 4) and
+  no roll back to a state in which used one-time keys are available again (Section 2.3), is RFC 10033,
+  "Hash-Based Signatures: State and Backup Management" (Informational, September 2026). Every key this package signs
+  with from a file (the report key, the log key and an `entrovouch.lms` key) writes its next unused leaf to that
+  file, fsynced,
+  before the signature is computed, and refuses a state file that moved backwards while the key is loaded
+  (`MerkleSigner.sign` in `entrovouch/signer.py`, `LmsKey.sign` in `entrovouch/lms.py`). It does not keep a hardware
+  or rollback-resistant counter, reserve intervals of leaves, warn before a key runs out, or back a key up through
+  extra seeds or extra trees, all of which RFC 10033 discusses; `CONFORMANCE.md` lists these.
 - **One key, one log.** `IssuanceLog.create` makes a new key and refuses a key file that already exists at
   `key_path`, which may be another log's key or the report key, unless given `reuse_key=True`; then it loads that key
   and ignores `key_height`. One key file used for two logs makes them a fork when they share an origin.

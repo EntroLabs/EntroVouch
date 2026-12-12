@@ -44,7 +44,7 @@ def test_cyclonedx_still_validated_and_1_7_not_claimed():
 def test_rfc3161_and_vex_and_lamport_are_named_with_disclaimers():
     assert "### RFC 3161" in DOC
     ts = _section("RFC 3161 (trusted timestamps)")
-    assert "NOT VERIFIED" in ts or "not validate" in ts.lower()
+    assert "CHAIN NOT VALIDATED" in ts and "NO CHAIN" in ts          # the signature is verified (1.1.7); a chain is not
     vex = _section("VEX (CycloneDX-native)")
     assert "in_triage" in vex
     assert "CWE-" in vex
@@ -196,8 +196,11 @@ def test_bsi_tr_03183_2_is_cited_as_not_met_with_what_is_and_is_not():
 
 def test_the_rfc_3161_section_names_the_openssl_files_and_does_not_call_them_a_suite():
     sec = " ".join(_section("RFC 3161 (trusted timestamps)").split())
-    assert "TSA SIGNATURE NOT VERIFIED" in sec
+    assert "TSA SIGNATURE AGAINST A PINNED CERTIFICATE; NO CHAIN" in sec
     assert "tests/test_timestamp_openssl_vectors.py" in sec and "tests/vectors/openssl_rfc3161/" in sec
+    assert "tests/test_tsa_verify.py" in sec and "tests/vectors/openssl_rfc3161_tsa/" in sec
+    assert "not against Wycheproof's or NIST's signature vectors" in sec and "RSASSA-PSS is refused" in sec
+    assert (REPO / "tests" / "test_tsa_verify.py").is_file()
     assert "not a conformance suite" in sec
     assert (REPO / "tests" / "test_timestamp_openssl_vectors.py").is_file()
 

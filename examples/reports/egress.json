@@ -1,8 +1,8 @@
 {
   "tool": "ENTROVOUCH no-egress auditor",
-  "tool_version": "1.1.6",
+  "tool_version": "1.1.7",
   "target": "entrovouch/examples/sample_service",
-  "scanned_at_utc": "2026-11-30T01:31:59.973286+00:00",
+  "scanned_at_utc": "2026-12-05T08:18:17.357036+00:00",
   "files_scanned": 7,
   "files_not_read": 1,
   "verdict": "FINDINGS",
@@ -52,8 +52,8 @@
     "symbolic_links": 0
   },
   "subject_digest": "0b1c519d12ce52b1801691b769d9eb3dbeda3f1d5c88d47da5b9174f9c113b2f",
-  "findings_digest": "7dd70a50cce436a2267e6fa677b1b183a114c0bf2ccef4b829b863fbe3199777",
-  "content_hash": "f56c23904ba6dc12a97c14b4fb5d3af970f86197fa3f6505102495efe62ecef5",
+  "findings_digest": "e64b89874a200790d0dc57cb45e5c7e1978731d4f5ce87938b023e1c2c3f5c73",
+  "content_hash": "8df63493b427235428cbb3005bf9b6b7b20f26a9bfb92ff6d79c76ee5100151c",
   "integrity_tag": "",
   "signature_algorithm": "UNSIGNED - content hash only, origin NOT attested",
   "signature": null,

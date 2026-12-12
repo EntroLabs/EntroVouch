@@ -1,0 +1,37 @@
+#!/bin/sh
+# Throwaway keystores made by OpenSSL and the JDK's keytool, for entrovouch.pq_discover's keystore tests.
+# Every password is "throwaway"; no key here protects anything.
+set -e
+export MSYS_NO_PATHCONV=1
+P=throwaway
+openssl req -x509 -newkey rsa:2048 -keyout rsa.key -out rsa.crt -days 3650 -nodes -subj "/CN=throwaway RSA" 2>/dev/null
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-384 -keyout ec.key -out ec.crt -days 3650 -nodes -subj "/CN=throwaway P-384" 2>/dev/null
+# PKCS#12, OpenSSL 3 defaults: certificates and key under PBES2 / AES-256-CBC
+openssl pkcs12 -export -in rsa.crt -inkey rsa.key -out openssl_default.p12 -passout pass:$P
+# PKCS#12 with the certificate bag in the clear, key shrouded
+openssl pkcs12 -export -in ec.crt -inkey ec.key -out openssl_certs_clear.p12 -certpbe NONE -passout pass:$P
+# PKCS#12 certificates only, nothing encrypted (a trust store)
+openssl pkcs12 -export -in rsa.crt -nokeys -out openssl_trust_only.p12 -certpbe NONE -passout pass:$P
+# PKCS#12 in the legacy algorithms (RC2-40 for certificates, 3DES for the key)
+openssl pkcs12 -export -in rsa.crt -inkey rsa.key -out openssl_legacy.pfx -legacy -passout pass:$P
+# JKS made by keytool: an RSA key entry, and a trusted EC certificate
+keytool -genkeypair -alias k -keyalg RSA -keysize 3072 -dname "CN=throwaway JKS RSA" -validity 3650 -storetype JKS -keystore keytool.jks -storepass $P -keypass $P 2>/dev/null
+keytool -importcert -noprompt -alias ec -file ec.crt -storetype JKS -keystore keytool.jks -storepass $P 2>/dev/null
+# PKCS#12 made by keytool (the JDK default store type)
+keytool -genkeypair -alias k -keyalg EC -groupname secp256r1 -dname "CN=throwaway keytool P-256" -validity 3650 -storetype PKCS12 -keystore keytool.p12 -storepass $P -keypass $P 2>/dev/null
+for f in openssl_default.p12 openssl_certs_clear.p12 openssl_trust_only.p12 openssl_legacy.pfx keytool.p12; do
+  printf '%s: ' $f; openssl pkcs12 -in $f -info -noout -passin pass:$P 2>&1 | tr '\n' ' ' | head -c 300; echo
+done
+printf 'keytool.jks: '; keytool -list -keystore keytool.jks -storepass $P 2>&1 | grep -E "Entry|entries" | tr '\n' ' '; echo
+# Added the same day, same keys (review of the first reader)
+# PKCS#12 with the RFC 9579 PBMAC1 integrity MAC
+openssl pkcs12 -export -in rsa.crt -inkey rsa.key -out openssl_pbmac1.p12 -pbmac1_pbkdf2 -passout pass:$P
+# PKCS#12 with single DES (legacy provider)
+openssl pkcs12 -export -in rsa.crt -inkey rsa.key -out openssl_des.p12 -legacy -keypbe PBE-SHA1-DES -certpbe PBE-SHA1-DES -passout pass:$P
+# JCEKS made by keytool: an EC key entry, then a secret key entry
+keytool -genkeypair -alias k -keyalg EC -groupname secp384r1 -dname "CN=throwaway JCEKS P-384" -validity 3650 -storetype JCEKS -keystore keytool.jceks -storepass $P -keypass $P 2>/dev/null
+keytool -genseckey -alias s -keyalg AES -keysize 256 -storetype JCEKS -keystore keytool.jceks -storepass $P -keypass $P 2>/dev/null
+for f in openssl_pbmac1.p12 openssl_des.p12; do
+  printf '%s: ' $f; openssl pkcs12 -in $f -info -noout -passin pass:$P -legacy 2>&1 | grep -E "MAC|Encrypted data|Shrouded|bag|PKCS7 Data" | tr '\n' ';'; echo
+done
+printf 'keytool.jceks: '; keytool -list -v -storetype JCEKS -keystore keytool.jceks -storepass $P 2>&1 | grep -E "Alias|Entry type|Signature algorithm|Subject Public Key Algorithm" | tr '\n' ';'; echo

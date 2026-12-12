@@ -78,8 +78,8 @@ def test_a_suite_name_is_still_read_part_by_part(text, suites):
     ("TLS_" * 250_000 + "WITH_RC4_128_MD5", 1)], ids=["no-with", "underscore-prefixes", "with-at-the-end", "prefixes"])
 def test_a_long_chain_is_read_in_linear_time(text, found):
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); from entrovouch import cbom; "
-            "text = sys.stdin.buffer.read().decode(); t = time.perf_counter(); "
-            "n = len(list(cbom._tls_suites(text))); print(time.perf_counter() - t, n)")
+            "text = sys.stdin.buffer.read().decode(); t = time.process_time(); "
+            "n = len(list(cbom._tls_suites(text))); print(time.process_time() - t, n)")
     p = _child([sys.executable, "-I", "-c", code, ROOT], input=text.encode())
     assert p.returncode == 0, p.stderr
     took, n = p.stdout.decode().split()
@@ -98,8 +98,8 @@ def test_a_one_megabyte_chain_in_a_python_file_is_read_in_a_few_seconds(tmp_path
     algorithm's; the components are the ones the same file gives with a chain of 1,000 parts."""
     (tmp_path / "m.py").write_text(text, encoding="utf-8")
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); from entrovouch.cbom import build_cbom; "
-            "t = time.perf_counter(); r = build_cbom(sys.argv[2]); "
-            "print(time.perf_counter() - t, r.verdict, len(r.components))")
+            "t = time.process_time(); r = build_cbom(sys.argv[2]); "
+            "print(time.process_time() - t, r.verdict, len(r.components))")
     p = _child([sys.executable, "-I", "-c", code, ROOT, str(tmp_path)])
     assert p.returncode == 0, p.stderr
     took, verdict, n = p.stdout.decode().split()

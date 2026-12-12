@@ -5,6 +5,10 @@ The file is `gen-val/json-files/LMS-sigVer-1.0/internalProjection.json` from usn
 cases, both SHA-256/192 (RFC 9858) parameter sets, and only 2 of the 8 cases are valid signatures. A verifier that
 refused everything would agree with 6 of 8, so the test also asserts that both valid signatures verify.
 
+The second revision, `gen-val/json-files/LMS-sigVer-SP800-208/internalProjection.json` from the same commit, is
+copied unchanged beside it and pinned the same way. It holds 2 groups of 4 cases over the same two parameter sets,
+gives each message's length in bits (`messageLength`), and again only 2 of its 8 cases are valid signatures.
+
 Running NIST's published vectors is not CAVP validation. No CAVP validation has been run.
 """
 from __future__ import annotations
@@ -105,3 +109,61 @@ def test_shake_and_truncated_hashes_are_what_the_rfc_names():
     assert lms._hash("sha256", 24)(b"a", b"b") == hashlib.sha256(b"ab").digest()[:24]
     assert lms._hash("shake256", 32)(b"ab") == hashlib.shake_256(b"ab").digest(32)
     assert lms._hash("shake256", 24)(b"ab") == hashlib.shake_256(b"ab").digest(24)
+
+
+SP800_208_VECTORS = Path(__file__).resolve().parent / "vectors" / "acvp_lms_sigver_sp800_208_internalProjection.json"
+SP800_208_VECTORS_SHA256 = "015bb30cb60d4fb24bc69d0cb074965c5fd10d1c70b01d09a5914d4947e2dedf"
+
+
+def _load_sp800_208() -> dict:
+    data = SP800_208_VECTORS.read_bytes()
+    assert hashlib.sha256(data).hexdigest() == SP800_208_VECTORS_SHA256, "the vendored ACVP SP800-208 file changed"
+    return json.loads(data.decode("utf-8"))
+
+
+def _sp800_208_cases():
+    doc = _load_sp800_208()
+    assert (doc["algorithm"], doc["mode"], doc["revision"]) == ("LMS", "sigVer", "SP800-208")
+    for group in doc["testGroups"]:
+        pub = bytes.fromhex(group["publicKey"])
+        for case in group["tests"]:
+            yield group, pub, case
+
+
+def test_the_sp800_208_file_is_the_pinned_one_and_holds_eight_cases():
+    doc = _load_sp800_208()
+    groups = doc["testGroups"]
+    assert [(g["lmsMode"], g["lmOtsMode"]) for g in groups] == [
+        ("LMS_SHA256_M24_H5", "LMOTS_SHA256_N24_W1"), ("LMS_SHA256_M24_H10", "LMOTS_SHA256_N24_W2")]
+    assert sum(len(g["tests"]) for g in groups) == 8
+
+
+def test_every_sp800_208_case_gets_the_published_answer():
+    ran, verified = 0, []
+    for group, pub, case in _sp800_208_cases():
+        assert lms.LMS_VERIFY_TYPES[int.from_bytes(pub[:4], "big")][0] == group["lmsMode"]
+        assert lms.LMOTS_VERIFY_TYPES[int.from_bytes(pub[4:8], "big")][0] == group["lmOtsMode"]
+        message = bytes.fromhex(case["message"])
+        # messageLength is the message's length in bits; every message in this file is whole bytes
+        assert case["messageLength"] == 8 * len(message), case["tcId"]
+        got = lms.lms_verify(pub, message, bytes.fromhex(case["signature"]))
+        assert got is case["testPassed"], (case["tcId"], case["reason"])
+        ran += 1
+        if got:
+            verified.append(case["tcId"])
+    assert ran == 8
+    assert verified == [1, 6], "both published valid signatures must verify; a verifier refusing all scores 6 of 8"
+
+
+def test_a_valid_sp800_208_vector_fails_when_one_byte_of_it_changes():
+    checked = 0
+    for _, pub, case in _sp800_208_cases():
+        if not case["testPassed"]:
+            continue
+        msg, sig = bytes.fromhex(case["message"]), bytearray.fromhex(case["signature"])
+        assert lms.lms_verify(pub, msg, bytes(sig))
+        sig[-1] ^= 1
+        assert not lms.lms_verify(pub, msg, bytes(sig))
+        assert not lms.lms_verify(pub, msg + b"\x00", bytes.fromhex(case["signature"]))
+        checked += 1
+    assert checked == 2

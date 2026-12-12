@@ -150,11 +150,11 @@ def test_an_address_is_named_once_when_its_escapes_spell_it_two_ways():
 def test_a_long_run_of_escaped_line_breaks_is_swept_in_time_in_proportion_to_its_length():
     lines = ['name: "x\\'] + ["https://e.example/a\\"] * 40_000 + ['"', "channels:", "  - conda-forge"]
     text = "\n".join(lines) + "\n"
-    t0 = time.perf_counter()
+    t0 = time.process_time()
     _, _, errors, _ = _read(text)
-    first = time.perf_counter() - t0
-    t0 = time.perf_counter()
+    first = time.process_time() - t0
+    t0 = time.process_time()
     _read("\n".join(lines[:1] + lines[1:-3] * 2 + lines[-3:]) + "\n")
-    second = time.perf_counter() - t0
+    second = time.process_time() - t0
     assert errors
     assert second < 4 * first + 1.0

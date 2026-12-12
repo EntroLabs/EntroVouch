@@ -169,11 +169,20 @@ def read_head(path, n: int) -> bytes:
 def decode_text(data: bytes) -> str:
     """Bytes as the text a program reading them sees: UTF-32 and UTF-16 by their byte-order mark (Windows PowerShell
     runs a UTF-16 script; pip reads a UTF-16 requirements file), otherwise UTF-8 (a UTF-8 byte-order mark dropped).
-    Without a byte-order mark neither pip nor PowerShell reads a file as UTF-16, and neither does this. Undecodable
+    Without a byte-order mark neither pip nor PowerShell reads a file as UTF-16, and neither does this. The bytes
+    FF FE 00 00 open both a UTF-32 file and a UTF-16 file that starts with U+0000: they are read as UTF-32 when the
+    file decodes as UTF-32, and as UTF-16 otherwise. Undecodable
     bytes become U+FFFD; universal newlines."""
     import codecs
     if data.startswith((codecs.BOM_UTF32_LE, codecs.BOM_UTF32_BE)):
         enc = "utf-32"
+        if data.startswith(codecs.BOM_UTF16_LE):
+            # FF FE 00 00 opens a UTF-32 file, and also a UTF-16 file whose first character is U+0000: the bytes
+            # are UTF-32 when they decode as UTF-32, and UTF-16 otherwise
+            try:
+                data.decode("utf-32")
+            except UnicodeDecodeError:
+                enc = "utf-16"
     elif data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         enc = "utf-16"
     elif data.startswith(codecs.BOM_UTF8):

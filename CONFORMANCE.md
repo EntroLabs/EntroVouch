@@ -75,10 +75,10 @@ fields this tool writes; no in-toto schema, test data or verifier was run agains
 
 ### RFC 3161 (trusted timestamps)
 
-**REQUEST AND IMPRINT CHECK ONLY: TSA SIGNATURE NOT VERIFIED.**
+**REQUEST, IMPRINT CHECK, AND (1.1.7) TSA SIGNATURE AGAINST A PINNED CERTIFICATE; NO CHAIN.**
 `entrovouch/timestamp.py` builds a timestamp query and checks that a returned token carries
-this report's digest. It does **not** validate the TSA's CMS/X.509 chain, because that would
-import a trust root this package exists to avoid. The middle hop (sending the query) is the
+this report's digest, and with `--tsa-cert` the TSA's signature (below). It does **not** validate an X.509 chain
+(CHAIN NOT VALIDATED), because that would import a trust root this package exists to avoid. The middle hop (sending the query) is the
 operator's, because a tool that opened a socket to prove it has no socket would refute itself.
 Tests: `tests/test_timestamp_and_vex.py`, whose tokens are built by the test itself, and
 `tests/test_timestamp_openssl_vectors.py`, which holds the module to files OpenSSL 3.5.9 wrote
@@ -88,7 +88,22 @@ response, a bare token and a response without a nonce are read as binding the da
 token over SHA-512 and a rejection bind nothing. That is one other implementation, one key and one data file, not a
 conformance suite. Use `openssl ts -verify` for the other half.
 
-<sub>Named in: `README.md`, `docs/ADAPTERS.md`, `entrovouch/timestamp.py`</sub>
+From 1.1.7, `timestamp check --tsa-cert` verifies the TSA's signature (`entrovouch/tsa_verify.py`, RFC 3161 section
+2.4, RFC 5652 sections 5.3 to 5.6, RFC 2634 and RFC 5035 for the signing-certificate attributes) against a
+certificate the operator pins. Tests: `tests/test_tsa_verify.py`, against tokens OpenSSL 3.5.9's `ts -reply` signed
+with four throwaway certificates (`tests/vectors/openssl_rfc3161_tsa/`, pinned by SHA-256 in its `MANIFEST.md`, with
+the script that made them): ECDSA P-256 / SHA-256, ECDSA P-384 / SHA-384, RSA PKCS #1 v1.5 / SHA-256, the v1
+signing-certificate attribute and the v2 one with an explicit SHA-384 hash, each of which `openssl ts -verify`
+printed `Verification: OK` for; plus the four RSA tokens above. A signer named by subject key identifier is tested
+by rewriting the (unsigned) identifier of an OpenSSL token, since OpenSSL names signers by issuer and serial. Every single-byte change to each token is refused, except the response's unsigned status (0 to 1, both
+granted) and the certificates the token carries but the verifier does not read. A token under another certificate, a
+certificate whose time-stamping usage is not critical, a genTime outside the validity and a different report digest
+are refused. The RSA and ECDSA arithmetic is checked against OpenSSL's signatures only, not against Wycheproof's or
+NIST's signature vectors. RSASSA-PSS is refused: OpenSSL's `ts -reply` cannot sign one, so no outside-made vector
+exists here. No chain is built, and no CRL or OCSP is read. Unlike `openssl ts -verify`, the certificate's validity
+is checked at the token's genTime, not at the current time, and its own signature and keyUsage are not read.
+
+<sub>Named in: `README.md`, `docs/ADAPTERS.md`, `entrovouch/timestamp.py`, `entrovouch/tsa_verify.py`</sub>
 
 
 ### VEX (CycloneDX-native)
@@ -154,7 +169,7 @@ restored key file can reuse a one-time leaf, and nothing in a signature reveals 
 ### RFC 8554 and RFC 9858 (LMS and HSS hash-based signatures)
 
 **VERIFIED, FOR THE PARAMETER SETS THOSE VECTORS COVER, AGAINST THE PUBLISHED TEST VECTORS OF RFC 8554 AND RFC 9858
-AND THE 8 LMS SIGVER VECTORS NIST PUBLISHES IN ACVP-SERVER (SHA-256/192 ONLY).**
+AND THE 16 LMS SIGVER VECTORS NIST PUBLISHES IN ACVP-SERVER, 8 IN EACH OF TWO REVISIONS (SHA-256/192 ONLY).**
 **NOT CAVP-VALIDATED; NO CAVP OR CMVP VALIDATION AGAINST NIST SP 800-208 HAS BEEN RUN. IT DOES NOT SIGN REPORTS.**
 `entrovouch/lms.py` verifies LMS and HSS signatures for the SHA-256 parameter sets RFC 8554 defines (LM-OTS W1, W2,
 W4 and W8; LMS heights 5, 10, 15, 20 and 25) and for the parameter sets RFC 9858 adds (SHA-256/192, SHAKE256/256 and
@@ -183,13 +198,23 @@ slip in one would fail its signature check; the two digests are held by
 `tests/test_conformance_claims.py`. Test: `tests/test_lms_rfc9858.py`. No
 published vector has been run for an RFC 9858 parameter set other than these four and the two ACVP sets below.
 
-It gives the published answer on all 8 LMS sigVer vectors NIST publishes in its ACVP-Server repository
-(`gen-val/json-files/LMS-sigVer-1.0/internalProjection.json` at commit `2972def23bf9f3680c2c531561ed9bdd0f1086ad`,
-vendored unchanged as `tests/vectors/acvp_lms_sigver_1_0_internalProjection.json` and pinned by SHA-256). They cover
-two SHA-256/192 sets, `LMS_SHA256_M24_H5` with `LMOTS_SHA256_N24_W1` and `LMS_SHA256_M24_H10` with
-`LMOTS_SHA256_N24_W2`, and only 2 of the 8 are valid signatures, so the test also asserts that both of those verify:
-a verifier that refused everything would agree with 6 of 8. Running NIST's published vectors is not CAVP validation,
-and no CAVP validation has been run. Test: `tests/test_lms_acvp.py`.
+It gives the published answer on all 8 LMS sigVer vectors of each of the two sigVer revisions NIST publishes in its
+ACVP-Server repository, 16 cases in all:
+
+- revision `1.0`: `gen-val/json-files/LMS-sigVer-1.0/internalProjection.json`, vendored unchanged as
+  `tests/vectors/acvp_lms_sigver_1_0_internalProjection.json` (SHA-256
+  `298bf08f3dab576483b731dc58a4feab18b93e1e741bc6192133285962cf77dd`);
+- revision `SP800-208`: `gen-val/json-files/LMS-sigVer-SP800-208/internalProjection.json`, vendored unchanged as
+  `tests/vectors/acvp_lms_sigver_sp800_208_internalProjection.json` (SHA-256
+  `015bb30cb60d4fb24bc69d0cb074965c5fd10d1c70b01d09a5914d4947e2dedf`). It gives each message's length in bits
+  (`messageLength`); every message in it is whole bytes, and the test checks that each length matches its message.
+
+Both files are as of commit `2972def23bf9f3680c2c531561ed9bdd0f1086ad` (RELEASE/v1.1.0.43, committed 2026-07-20; the
+GitHub release v1.1.0.43 is dated 2026-08-12), the last commit to change either file, and both are pinned by
+SHA-256 in the test. Each covers the same two SHA-256/192 sets, `LMS_SHA256_M24_H5` with `LMOTS_SHA256_N24_W1` and
+`LMS_SHA256_M24_H10` with `LMOTS_SHA256_N24_W2`, and in each only 2 of the 8 are valid signatures, so the test also
+asserts that both of those verify: a verifier that refused everything would agree with 6 of 8. Running NIST's
+published vectors is not CAVP validation, and no CAVP validation has been run. Test: `tests/test_lms_acvp.py`.
 
 SP 800-208 permits LMS signing only inside a hardware cryptographic module that keeps the state and never exports
 the key. This module keeps its state in a file: it writes the next unused leaf before a signature is computed and
@@ -197,10 +222,33 @@ refuses a used leaf, and a state file that moved backwards while the key is load
 still bring a used leaf back. No CAVP or other validation has been run. Reports are signed with the Lamport-Merkle
 construction above, which claims conformance to no standard, and nothing in the report format uses this module.
 
+The outside reference for these state rules is RFC 10033, "Hash-Based Signatures: State and Backup Management"
+(Informational, September 2026; https://www.rfc-editor.org/rfc/rfc10033, read 2026-12-02). Its Section 4 says a
+system must not release a signature without irrevocably and correctly updating the state, and Section 2.3 asks
+backup management not to roll back to a state in which used one-time keys are available again. What this package
+does against those two rules, in both `entrovouch/lms.py` (`LmsKey.sign`) and `entrovouch/signer.py`
+(`MerkleSigner.sign`):
 
-Vector revision (checked 2026-10-29): the vendored sigVer file is byte-identical to the newest one in ACVP-Server
-(git blob `f3e956b9`, last changed by commit `2972def`, RELEASE/v1.1.0.43). That release adds a `messageLength`
-registration property and a Q-uniqueness check for LMS; the sigVer file carries no `messageLength` field.
+- the next unused leaf is written to the state file (a temporary file, flushed and fsynced, then renamed over it)
+  before any secret-derived value is computed or returned, and a failed write returns no signature;
+- signing holds a file lock on the state file, reloads it, and refuses with `IndexReuse` when the file on disk
+  holds a lower next-unused leaf than the key in memory, so a state file that moved backwards while the key is
+  loaded is refused;
+- a used leaf passed explicitly is refused, and `advance` marks leaves spent without signing, for use after a
+  restore.
+
+What RFC 10033 describes and this package does not do: it does not detect a state file restored or copied before
+the key was loaded (only the operator's `advance` covers that); it keeps no hardware or rollback-resistant counter
+(Section 4 recommends dedicated hardware); it reserves no interval of leaves (Section 5.9); it has no warning
+threshold before exhaustion (Section 3.4; it stops with `KeyExhausted`); and it implements none of the state and
+backup schemes of Sections 5 and 6 (multiple public keys, distributed multi-trees, sectorization, pre-assigned or
+time-based states, or backup through extra seeds signed into a top-level tree). RFC 10033 is Informational guidance,
+and this package claims no conformance to it.
+
+
+Vector revisions (read 2026-12-02 at ACVP-Server `master`, commit `c719d09`, RELEASE/v1.1.0.44): ACVP-Server holds
+two LMS sigVer directories, `LMS-sigVer-1.0` and `LMS-sigVer-SP800-208`, and both vendored files are byte-identical
+to the files there (git blobs `f3e956b9` and `aabbd1c5`).
 
 <sub>Named in: `README.md`, `entrovouch/lms.py`, `docs/SIGNING.md`</sub>
 
@@ -242,7 +290,14 @@ The specification read is C2SP `tlog-tiles.md` as of commit `b2dd989` (2026-10-0
 2026-10-01 removed the requirement that the log signature be Ed25519 (#293), allowed several URL
 prefixes (#359), and spelled out pruning and partial tiles (#371). This log does not prune, keeps older partial tiles
 where they are (`_write_new`), so a partial tile stays available for every tree size a checkpoint was signed at, as
-the 2026-10-01 text requires, and writes no empty tile. C2SP had not re-tagged these specifications when read.
+the 2026-10-01 text requires, and writes no empty tile.
+
+C2SP's tags for these specifications point at that same commit `b2dd989`: `tlog-tiles/v1.0.0`,
+`tlog-checkpoint/v1.1.0` and `signed-note/v1.1.0` (read at https://github.com/C2SP/C2SP on 2026-12-02; the pages
+are c2sp.org/tlog-tiles@v1.0.0, c2sp.org/tlog-checkpoint@v1.1.0 and c2sp.org/signed-note@v1.1.0). So the
+versions this log follows are tlog-tiles v1.0.0, tlog-checkpoint v1.1.0 and signed-note v1.1.0. `tlog-tiles.md`,
+`tlog-checkpoint.md` and `signed-note.md` had the same content at C2SP's `main` on that date (git blobs `938710f8`,
+`9177fc7a` and `46ded983`).
 
 The checkpoint is signed with this package's signer, which claims conformance to no standard. signed-note reserves the
 signature type byte 0xff for types it assigns no identifier and recommends following it with a longer identifier

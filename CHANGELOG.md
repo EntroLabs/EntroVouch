@@ -5,6 +5,118 @@ report on some tree can change, so two reports of one version came from the same
 1.0.0 came from several revisions of the code and can differ. Each entry says what can make a report differ from the
 version before.
 
+## 1.1.7
+
+Every command now refuses, with exit 2 and before anything is written, an output that is another name of a file the
+run writes or reads or of the signing key (a hard link, or a name that differs only in case, in Unicode form or in
+the dots and spaces at its end), a stream of a file on Windows, and a document of the scanned tree that is headed
+with this tool's name and is not one of its reports. A command whose output does not reach standard output (its
+reader has closed the pipe) ends with exit 2 and one line on standard error. A markdown report shows a character that
+reorders the text around it as its escape, in text as in a code span.
+
+No existing tool finds anything differently: on every tree, `no_egress_auditor`, `key_provenance`, `cbom` and `sbom`
+give the findings, components and verdicts 1.1.6 gives. Every report's `findings_digest` differs from 1.1.6's,
+because the digest covers `tool_version`. Three commands are new:
+
+- `pq_discover`: cryptography discovery in Rust, Go, Java, Kotlin, Scala, JavaScript, TypeScript, C and C++ source,
+  TLS and SSH configuration, `Cargo.toml` and `package.json`, in `cbom`'s component shape
+  ([docs/TOOLS.md](docs/TOOLS.md), which lists the file names in scope; a file of another name is not read and not
+  listed). Every line is read, whatever its length, in time that grows with the length and no faster; UTF-16 and
+  UTF-32 source is decoded by its byte-order mark. It parses certificates, certificate
+  requests and public keys (PEM or DER, every certificate of a file that holds several, the cA flag of each
+  certificate, the RSA modulus as its bit length), names
+  every PEM block it does not read, and reads PKCS #12, JKS and JCEKS keystores without a password: clear
+  certificates and the algorithms that protect the rest. It reads OpenSSH public keys in `*.pub`, `authorized_keys`,
+  `administrators_authorized_keys` and `known_hosts`, line by line or in RFC 4716 blocks, in UTF-8 or UTF-16. A
+  key line is a type and a blob that is exactly a key of that type, with no field or byte after the key, and every
+  key on a line is a row, one written inside quotes or brackets, after a name and `=`, or in a header line of
+  an RFC 4716 block too (the quoted value of an authorized_keys option apart), and a line that holds a control
+  character is named, in a comment too; an OpenSSH
+  certificate is its certified key and a `REVIEW` row for the key that signed it and its signature, which are not
+  read. A classical group named beside a hybrid group on one line is a row of its own, and so is a curve below 256 bits or
+  a binary curve. RSA, ECDSA, ECDH, Ed25519, Ed448, EdDSA, X25519 and X448 are matched as a whole part of an
+  identifier too (`Ed25519KeyPair`, `KEY_ALGORITHM_RSA`). In a configuration file a TLS group list is accounted for
+  member by member, in every spacing and quoting of its directive, with the directive's words on one line or a
+  line end apart, with comments taken out, up to its `;` or the next directive, and onto the lines it goes on to: a
+  member no rule names whole is a `REVIEW` row, and so are `DEFAULT` and `auto`. Every row parsed from a key carries a `key` field,
+  a dependency row carries a `dependency` field (it names a library and is graded from its primitive alone), and a
+  row that stands for a thing held in a file carries `evidence: "file"` and is graded without the line it cites. A
+  PEM block that holds no element or whose body holds a byte that is neither base64 nor white space, and a certificate, a certificate request, a public key or a keystore that holds
+  an element or bytes beside the structure its format holds, are `unparsed` rows; so are bytes after a trusted
+  certificate that are not OpenSSL's trust data, and bytes that are not text outside the PEM blocks of a key file.
+  What it does not read in a certificate, a request, a public key, trust data, a keystore's attributes, MAC values
+  and aliases, or a key file in UTF-16 or UTF-32, is swept for the object identifiers of the key algorithms it
+  names: one found there is an `unparsed` row, and a certificate that names a key algorithm outside its key and its
+  signature keeps its rows and gains an `unparsed part of a certificate` row. An RSA key is read as two integers
+  and nothing else, under an identifier whose parameters are NULL or absent. A certificate's version and validity,
+  a request's version, a signature algorithm's parameters and the parameters of an RSASSA-PSS or RSAES-OAEP
+  identifier are held to the shapes their standards give them, and an object identifier, a BOOLEAN and a NULL among
+  a keystore's unread values to theirs. A PKCS #12 container of any type is its type and content and
+  an encrypted one a version and three elements, a JKS or JCEKS private key entry holds one protected key, and a JKS file holds private key entries
+  and trusted certificates and no other kind of entry; a JCEKS secret key entry is a `REVIEW` row, and it and the
+  entries after it are not read. Lengths and object identifiers are read in DER only; a certificate's extensions are read in the
+  shape RFC 5280 gives them, and one in another shape gains an `unparsed extensions of a certificate` row; an EC
+  key's parameter is a curve or is named by its identifier, and its key is a point of that curve's size; an RSA
+  modulus is a positive number; a certificate names one signature algorithm in both places; a key of a fixed
+  size (ML-KEM, ML-DSA, SLH-DSA, Ed25519, Ed448, X25519, X448) is that size and its identifier has no
+  parameters; a keystore's attributes, MAC values and aliases, and OpenSSL's trust data, are held to labels and
+  identifiers of a bounded size; an OpenSSH ECDSA key is read when its blob holds the
+  curve of its type, in a `.pub` file and beside a PEM block. A certificate request in a DER file is read, and
+  so are Cargo's `dev_dependencies` and `build_dependencies` tables.
+  A PKCS #12 CRL bag is a `REVIEW` row. Links, junctions and mount points are not followed and are counted, by `cbom`'s rule; a named pipe or
+  device is never opened. A file it cannot parse, such as a keystore nested too deep, a manifest that does not parse
+  or a key file with a line it cannot read, and a folder it cannot list, are listed in `files_not_parsed` and the
+  scan goes on. The clean verdict needs every file in scope read and accounted for: a file not read or not parsed
+  gives `REVIEW-NEEDED`. With no file in scope read, the verdict is `NOT-ANALYSED`, exit 2.
+- `pq_triage`: a class per component for the post-quantum asks of late 2026, and a policy check that can fail a CI
+  run; two draft policies built in ([docs/TOOLS.md](docs/TOOLS.md)). A row's class comes from its own primitive, and a
+  row parsed from a key is graded from that key alone; for other rows the cited line refines only that primitive (its
+  parameter set, its curve, its RSA modulus, or the hybrid group it is half of). An RSA row's size is the smallest
+  size stated for it, a whole-number literal from 512 to 16384 in the generating call included; a number near it that belongs to
+  another name can lower the size and never raise it, and a number that starts with `0` or that an arithmetic
+  operator and its operand follow states none. Text never makes an RSA row `CLASSICAL-ROOT-SIZE`: a size below 3072 that a line states is
+  `RSA-LT-3072`, a size of 3072 or more that a line states is `RSA-SIZE-STATED`, which neither built-in policy
+  passes, and `CLASSICAL-ROOT-SIZE` is a parsed key's modulus of 3072 bits or more. A parsed key of any length is
+  graded by the length of its modulus. A token a row quotes that stands on its line only inside a hybrid group's
+  name states no level for a name beside the group, and a hash-based name inside a classical row's detail gives
+  the row nothing. A size of 3072 or more is
+  stated only where the number is seen to end (the end of the
+  line, a closing bracket, a comma, a semicolon, a quote, a comment; on a command line an option too), so a form
+  the rule does not name states none. Of several classes a row could take, the weakest is taken by an order of
+  its own (denied, not established, allowed to a date, allowed). A row whose status is not one a report gives is
+  never PASS: REVIEW, and FAIL where the policy denies its class or an allowance has run out. An allowance that
+  has run out fails a row whatever it lacks, and an allowance passes key establishment and signature rows only. A
+  row that may be key establishment or a signature passes on a class allowed for both. A row that names a library
+  and the algorithms it holds is no half of a hybrid group and is never PASS: which algorithm is used was not read. A cited line is read at most 100 times whatever the report holds. Round-3 names (Kyber,
+  Dilithium, SPHINCS+ and the draft Kyber hybrids) have their own class, `PQ-PRE-STANDARD`, which neither built-in
+  policy passes, and a CA certificate with a P-256 key has `CURVE-256-CA`, which `top-level-2026-12` fails and
+  `transitional-ir8547` passes until 2027-03-14, the day before the date in the Chrome Root Program's notice of
+  2026-12-03. ML-KEM, ML-DSA or SLH-DSA named with no parameter set is `PQ-LEVEL-UNSTATED`. The policy check fails
+  closed: a row whose kind or contents were not read (a private key, an encrypted keystore part, a library of
+  more than one algorithm) is REVIEW, and so is a row that lacks a field. `--skip-tests` leaves out the rows of
+  test folders and test files and never a file the report did not read. The folders a report skips and the links
+  it does not follow are named in the result (`out_of_scope`) and are not rows. A report or policy file nested deeper
+  than 900 levels is refused. A row whose status in the report is `REVIEW` is never PASS, whatever
+  its class. The cited lines are read from `--root` as `pq_discover` read them; a
+  row whose line cannot be read says so and is REVIEW, as is every row that cites a line when no `--root` is given.
+  One line is read for at most 100 of the rows that cite it and a file is read once, under any spelling of its
+  name, so a report takes time in proportion to its size.
+  Each file a report lists as not read or not parsed is a REVIEW row in the check, in whatever shape the report
+  writes the list. An empty `--policy` is refused. A result field that a
+  report's row carries (`policy_verdict`, `hint`) is dropped, and a curve's name in the token of an RSA row states
+  no curve, nor a Diffie-Hellman word a family. An output file that cannot be written is an error, exit 2.
+- `lms_report`: a detached RFC 8554 LMS signature over any report file, checked against a pinned public key
+  ([docs/SIGNING.md](docs/SIGNING.md)). Reports are still signed by the existing signer, unchanged.
+
+`timestamp check` takes `--tsa-cert`: with it, the TSA's signature on the token is verified against the certificate
+you pin, offline and with no new dependency; no chain is built ([docs/ADAPTERS.md](docs/ADAPTERS.md)). Without it,
+`timestamp check` prints what 1.1.6 printed, with one line naming the new option.
+
+Precision of the two new tools: PRECISION_CORPUS.md, set 54 (one AI reader, pre-release build).
+
+The signed example, `examples/signed/egress.json`, is still the one version 1.1.6 signed. Its findings, verdict,
+target and subject digest are 1.1.7's; it was not signed again, so its `tool_version` is 1.1.6.
+
 ## 1.1.6
 
 Every report's `findings_digest` differs from 1.1.5's on every tree, because the digest covers `tool_version`.

@@ -104,9 +104,9 @@ def test_many_masked_shapes_are_read_in_time_in_proportion_to_the_text(unit, tai
     rx = kp._CREDENTIAL_SHAPES[6 if unit.startswith("Bearer") else 0][0]
     real = " Bearer abcDEF123456ghiJKL7890mno" if unit.startswith("Bearer") else " " + K
     text = unit * (1_000_000 // len(unit)) + tail + real
-    t = time.perf_counter()
+    t = time.process_time()
     m = kp._unmasked_shape(rx, text)
-    took = time.perf_counter() - t
+    took = time.process_time() - t
     assert m is not None and m.end() == len(text)
     assert took < 5.0 * SLOW, took
 

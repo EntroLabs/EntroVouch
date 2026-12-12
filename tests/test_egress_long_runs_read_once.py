@@ -442,9 +442,9 @@ ROWS = {
     "scheme": lambda: every(inline("_offline_install", "finditer", r"\)://$").finditer("a" + "x" * N + "!")),
 }
 row = ROWS[name]
-t = time.perf_counter()
+t = time.process_time()
 row()
-print(time.perf_counter() - t)
+print(time.process_time() - t)
 '''
 TIMED = ["duration", "duration_hex", "css_url", "jsx_close", "markup_attr", "remote_spec", "docker_host", "install_finditer",
          "install_match", "make_append", "ps_remote_member", "db_settings", "db_settings_typeset", "command_prefix", "command_prefix_if",
@@ -482,8 +482,8 @@ def test_a_short_alias_line_of_many_options_is_read_at_once(tmp_path):
     (tmp_path / "t").mkdir()
     (tmp_path / "t" / "a.ps1").write_text("Set-Alias a b " + "-a:" * 60 + " ]\ncurl " + EVIL + "\n", encoding="utf-8")
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import entrovouch.no_egress_auditor as m; "
-            "t = time.perf_counter(); r = m.audit(sys.argv[2]); print(sorted((f['line'] if isinstance(f, dict) else "
-            "f.line) for f in r.findings), time.perf_counter() - t)")
+            "t = time.process_time(); r = m.audit(sys.argv[2]); print(sorted((f['line'] if isinstance(f, dict) else "
+            "f.line) for f in r.findings), time.process_time() - t)")
     try:
         r = subprocess.run([sys.executable, "-c", code, ROOT, str(tmp_path / "t")], capture_output=True, text=True,
                            timeout=60)
@@ -494,7 +494,7 @@ def test_a_short_alias_line_of_many_options_is_read_at_once(tmp_path):
 
 
 AUDIT_CHILD = ("import sys, time; sys.path.insert(0, sys.argv[1]); import entrovouch.no_egress_auditor as m; "
-               "t = time.perf_counter(); r = m.audit(sys.argv[2]); print(len(r.findings), time.perf_counter() - t)")
+               "t = time.process_time(); r = m.audit(sys.argv[2]); print(len(r.findings), time.process_time() - t)")
 MB = 1 << 20
 
 

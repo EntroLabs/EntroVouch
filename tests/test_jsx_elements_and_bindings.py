@@ -75,12 +75,12 @@ def test_a_type_parameter_is_not_an_element(tmp_path):
 def test_one_long_identifier_costs_linear_time():
     # sixteen times the text: linear time is about sixteen times as long, quadratic about 256
     small, large = "a" * 25_000 + "\n", "a" * 400_000 + "\n"
-    start = time.perf_counter()
+    start = time.process_time()
     _strip_js_comments(small + "<p/>")
-    t_small = time.perf_counter() - start
-    start = time.perf_counter()
+    t_small = time.process_time() - start
+    start = time.process_time()
     _strip_js_comments(large + "<p/>")
-    t_large = time.perf_counter() - start
+    t_large = time.process_time() - start
     assert t_large < max(30 * t_small, 1.5), (t_small, t_large)
 
 

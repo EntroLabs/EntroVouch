@@ -114,8 +114,8 @@ def test_each_shape_stands_on_its_own_line(tmp_path, nl):
 def test_four_thousand_literals_are_read_in_a_few_seconds(tmp_path):
     (tmp_path / "m.py").write_text(_many(4000), encoding="utf-8")
     code = ("import sys, time; sys.path.insert(0, sys.argv[1]); from entrovouch import key_provenance as kp; "
-            "t = time.perf_counter(); r = kp.scan_key_provenance(sys.argv[2]); "
-            "print(time.perf_counter() - t, sum(f['kind'] == 'literal-key' for f in r.findings))")
+            "t = time.process_time(); r = kp.scan_key_provenance(sys.argv[2]); "
+            "print(time.process_time() - t, sum(f['kind'] == 'literal-key' for f in r.findings))")
     try:
         p = subprocess.run([sys.executable, "-I", "-c", code, ROOT, str(tmp_path)], capture_output=True, timeout=60)
     except subprocess.TimeoutExpired:

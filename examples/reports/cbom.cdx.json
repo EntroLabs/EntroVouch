@@ -3,13 +3,13 @@
   "specVersion": "1.6",
   "version": 1,
   "metadata": {
-    "timestamp": "2026-11-30T01:32:00.729651+00:00",
+    "timestamp": "2026-12-05T08:18:17.719249+00:00",
     "tools": {
       "components": [
         {
           "type": "application",
           "name": "ENTROVOUCH CBOM generator",
-          "version": "1.1.6"
+          "version": "1.1.7"
         }
       ]
     },
@@ -33,7 +33,7 @@
       },
       {
         "name": "entrovouch:findingsDigest",
-        "value": "f2704efb8a127424a6c63bc4212760fec8a2828df0420f3a08fb9e2bb3f8239e"
+        "value": "ec2dffd0993d4f374b6b816e86080ad68c0e9bcb48d33e8ae29d7bf15e8dfc85"
       },
       {
         "name": "entrovouch:subjectDigest",

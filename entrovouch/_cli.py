@@ -7,7 +7,38 @@ ends here as exit 2 with one line on stderr.
 import sys
 
 
+def _flushed() -> bool:
+    """Whether everything printed reached standard output. Output is held in a buffer, so a reader that has closed
+    the pipe, or a full disk, shows only here; what is left is then dropped, or Python would fail on it again at
+    exit, with a code of its own."""
+    import os
+    flush = getattr(sys.stdout, "flush", None)
+    try:
+        if flush is not None:
+            flush()
+        return True
+    except (OSError, ValueError) as exc:
+        print(f"error: the output did not reach standard output ({type(exc).__name__}: {exc})", file=sys.stderr)
+        try:
+            null = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(null, sys.stdout.fileno())
+            os.close(null)
+        except (OSError, ValueError, AttributeError):
+            pass
+        return False
+
+
 def run(main) -> int:
+    try:
+        code = _run(main)
+    except SystemExit:
+        if _flushed():
+            raise
+        return 2
+    return code if _flushed() else 2
+
+
+def _run(main) -> int:
     # a file name that is not valid UTF-8 (kept by Python as a lone surrogate) is printed escaped, never a crash
     for stream in (sys.stdout, sys.stderr):
         try:
@@ -27,6 +58,17 @@ def run(main) -> int:
         return 2
 
 
+def emit(text: str, stream=None) -> None:
+    """Print `text` to standard output (or `stream`), whatever its encoding: a character it cannot hold (a file
+    name in another script on a console of one code page) is printed escaped, never a crash."""
+    stream = sys.stdout if stream is None else stream
+    try:
+        print(text, file=stream)
+    except UnicodeEncodeError:
+        encoding = getattr(stream, "encoding", None) or "ascii"
+        print(text.encode(encoding, "backslashreplace").decode(encoding), file=stream)
+
+
 def write_text(path, text: str) -> None:
     """An output file, written with LF line endings on every system, so one report is one file everywhere. A file
     name that is not valid UTF-8 is written escaped, never a crash."""
@@ -42,21 +84,35 @@ def _same_file(a, b) -> bool:
     import os
     try:
         return os.path.samefile(a, b)
-    except OSError:
+    except (OSError, ValueError):          # (a name that holds a null character is no file)
         return False
 
 
+def _one_name(a, b) -> bool:
+    """Do two output paths name one file, or would they once written? Two names in one folder that differ in case,
+    in Unicode form or in the dots and spaces at their end are one file on some system, so they are one everywhere."""
+    import unicodedata
+
+    def name(p) -> str:
+        return unicodedata.normalize("NFC", unicodedata.normalize("NFC", p.name).casefold()).rstrip(". ")
+    return a == b or _same_file(a, b) or (name(a) == name(b) and (a.parent == b.parent or _same_file(a.parent, b.parent)))
+
+
+_OWN_TITLES = tuple("# ENTROVOUCH " + t for t in ("Cryptographic Bill of Materials", "Key Provenance",
+                                                  "No-Egress Audit", "SBOM", "pq_discover", "pq_triage"))
+
+
 def _own_output(path) -> bool:
-    """Is an existing file one this tool wrote: a markdown report headed `# ENTROVOUCH`, or a JSON document whose
-    `tool` (a report) or `metadata` (a CycloneDX document) names it? A source file that only mentions the name is
-    not."""
+    """Is an existing file one this tool wrote: a markdown report headed by the title of one of its reports, or a JSON
+    document whose `tool` (a report) or `metadata` (a CycloneDX document) names it? A source file that only mentions
+    the name is not, nor a document headed with the name alone."""
     import json
     try:
         with open(path, "rb") as f:
             text = f.read().decode("utf-8")
     except (OSError, UnicodeDecodeError):
         return False
-    if text.startswith("# ENTROVOUCH"):
+    if text.startswith(_OWN_TITLES):
         return True
     try:
         doc = json.loads(text)
@@ -69,8 +125,9 @@ def missing_folder(*paths, key=None, inputs=(), tree=None) -> str | None:
     """An error line for the first output that cannot be written, checked before anything is signed (a signature
     spends a one-time key): its folder does not exist, it is a folder, it is the signing key or the key's lock file,
     it is a file this run reads (`inputs`: a report converted onto itself would be destroyed), a file of the tree
-    being scanned that this tool did not write (`tree`: a source file would be overwritten), or two outputs name the
-    same file."""
+    being scanned that this tool did not write (`tree`: a source file would be overwritten), two outputs name the
+    same file, or, on Windows, it is a stream of another file (`report.json::$DATA`)."""
+    import os
     from pathlib import Path
     guarded = set()
     if key is not None:
@@ -81,14 +138,18 @@ def missing_folder(*paths, key=None, inputs=(), tree=None) -> str | None:
     for path in paths:
         if path is None:
             continue
+        if "\0" in str(path):                        # (some Python versions raise on it below and some do not)
+            return f"error: {str(path)!r} holds a null character and names no file"
         full = Path(path).resolve()
         if not full.parent.is_dir():
             return f"error: the folder for {path} does not exist"
         if full.is_dir():
             return f"error: {path} is a folder, not a file to write"
-        if full in guarded:
+        if os.name == "nt" and ":" in str(full)[len(full.anchor):]:
+            return f"error: {path} names a stream of a file, not a file to write"
+        if any(_one_name(full, g) for g in guarded):
             return f"error: {path} is the signing key's own file; writing a report there would destroy the key"
-        if full in read or (full.exists() and any(_same_file(full, r) for r in read)):
+        if any(_one_name(full, r) for r in read):
             # (the same file under another name too: a hard link)
             return f"error: {path} is a file this run reads; writing there would destroy it"
         if tree is not None and full.is_file() and not _own_output(full) and (
@@ -98,8 +159,9 @@ def missing_folder(*paths, key=None, inputs=(), tree=None) -> str | None:
             if inside or _linked_into(full, Path(tree)):
                 return (f"error: {path} is a file of the tree being scanned, not one this tool wrote; writing there "
                         "would overwrite it")
-        if full in seen:
-            return f"error: {seen[full]} and {path} name the same file; each output needs its own"
+        for other, given in seen.items():
+            if _one_name(full, other):
+                return f"error: {given} and {path} name the same file; each output needs its own"
         seen[full] = path
     return None
 
